@@ -13,8 +13,8 @@
 
 :root {
   /* ── Typography Families ── */
-  --font-display: 'Cabinet Grotesk', system-ui, -apple-system, sans-serif;
-  --font-body: 'Instrument Sans', system-ui, -apple-system, sans-serif;
+  --font-display: 'Syne Variable', system-ui, -apple-system, sans-serif;
+  --font-body: 'Plus Jakarta Sans Variable', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', 'SF Mono', Monaco, Menlo, Consolas, monospace;
 
   /* ── Brand & Accent ── */

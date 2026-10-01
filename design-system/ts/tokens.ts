@@ -114,8 +114,8 @@ export const shadows = {
 // ─── Typography ─────────────────────────────────────────────────
 
 export const fonts = {
-  display: "'Cabinet Grotesk', sans-serif",
-  body: "'Instrument Sans', sans-serif",
+  display: "'Syne Variable', sans-serif",
+  body: "'Plus Jakarta Sans Variable', sans-serif",
   mono: "'JetBrains Mono', monospace",
 } as const;
 

@@ -8,11 +8,13 @@
     "hub": "node hub_server/server.js",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test \"hub_server/test/**/*.test.mjs\""
+    "test": "node --test \"hub_server/test/**/*.test.mjs\" \"design-system/test/**/*.test.mjs\" \"src/motion/**/*.test.mjs\""
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",
     "@fontsource-variable/geist": "^5.3.0",
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.0",
+    "@fontsource-variable/syne": "^5.3.0",
     "@supabase/supabase-js": "^2.48.1",
     "@tailwindcss/vite": "^4.3.3",
     "class-variance-authority": "^0.7.1",

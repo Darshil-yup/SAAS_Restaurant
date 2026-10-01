@@ -10,36 +10,13 @@
 @import '../design-system/css/components.css';
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "@fontsource-variable/syne";
+@import "@fontsource-variable/plus-jakarta-sans";
+@import "@fontsource-variable/plus-jakarta-sans/wght-italic.css";
 
 @custom-variant dark (&:is(.dark *));
 
-/* ── Font Loading (local files only — no CDN) ── */
-
-@font-face {
-  font-family: 'Cabinet Grotesk';
-  src: url('/fonts/CabinetGrotesk-Variable.woff2') format('woff2'),
-       url('/fonts/CabinetGrotesk-Variable.woff') format('woff'),
-       url('/fonts/CabinetGrotesk-Variable.ttf') format('truetype');
-  font-weight: 100 900;
-  font-display: swap;
-  font-style: normal;
-}
-
-@font-face {
-  font-family: 'Instrument Sans';
-  src: url('/fonts/InstrumentSans-Variable.ttf') format('truetype');
-  font-weight: 100 900;
-  font-display: swap;
-  font-style: normal;
-}
-
-@font-face {
-  font-family: 'Instrument Sans';
-  src: url('/fonts/InstrumentSans-Italic-Variable.ttf') format('truetype');
-  font-weight: 100 900;
-  font-display: swap;
-  font-style: italic;
-}
+/* ── Font Loading (self-hosted — no CDN) ── */
 
 /* ── JetBrains Mono (Monospace) ── */
 
@@ -82,8 +59,8 @@
    ─────────────────────────────────────────────────────────────── */
 
 @theme inline {
-  --font-sans: 'Instrument Sans', system-ui, -apple-system, sans-serif;
-  --font-heading: 'Cabinet Grotesk', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Plus Jakarta Sans Variable', system-ui, -apple-system, sans-serif;
+  --font-heading: 'Syne Variable', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', 'SF Mono', Monaco, Menlo, Consolas, monospace;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
