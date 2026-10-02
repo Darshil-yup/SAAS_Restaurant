@@ -33,7 +33,7 @@
   --color-on-primary: #ffffff;
   --color-on-dark: #ffffff;
   --color-star-rating: #222222;
-  --color-legal-link: #428bff;
+  --color-legal-link: #1a5fc2;
 
   /* ── Surfaces ── */
   --color-canvas: #f7f9ff;
@@ -60,7 +60,7 @@
   --color-success-border: #2ecc5f;
 
   /* ── Semantic — Warning ── */
-  --color-warning-text: #a06800;
+  --color-warning-text: #9c6500;
   --color-warning-bg: #fff8e1;
   --color-warning-border: #f0a500;
 

@@ -98,6 +98,24 @@ test('text tokens meet WCAG AA (4.5:1) on every surface, light and dark', () => 
   assert.ok(contrast(dark()['--color-primary'], dark()['--color-canvas']) >= 3);
 });
 
+test('semantic text and link tokens meet WCAG AA on their own tint and on the base surfaces', () => {
+  // --color-muted-soft is deliberately absent: it is the placeholder/disabled grey, which WCAG exempts.
+  for (const [theme, set] of [['light', light()], ['dark', dark()]]) {
+    for (const family of ['error', 'success', 'warning', 'info']) {
+      const text = set[`--color-${family}-text`];
+      const grounds = [`--color-${family}-bg`, '--color-canvas', '--color-surface-card'];
+      for (const ground of grounds) {
+        const ratio = contrast(text, set[ground]);
+        assert.ok(ratio >= 4.5, `${theme}: --color-${family}-text on ${ground} is ${ratio.toFixed(2)}:1`);
+      }
+    }
+    for (const ground of ['--color-canvas', '--color-surface-card']) {
+      const ratio = contrast(set['--color-legal-link'], set[ground]);
+      assert.ok(ratio >= 4.5, `${theme}: --color-legal-link on ${ground} is ${ratio.toFixed(2)}:1`);
+    }
+  }
+});
+
 test('glass and elevation tokens exist in both themes', () => {
   const required = ['--glass-bg', '--glass-bg-soft', '--glass-border', '--glow-ambient',
     '--shadow-card', '--shadow-card-float', '--shadow-cta'];
