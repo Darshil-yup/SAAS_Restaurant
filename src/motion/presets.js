@@ -109,3 +109,9 @@ export function formatCount(value, { decimals = 0, prefix = '', suffix = '', loc
   });
   return `${prefix}${number}${suffix}`;
 }
+
+/** Anything that is not a finite number counts as 0, so a KPI that has not loaded yet never throws. */
+export const safeNumber = (value) => (Number.isFinite(value) ? value : 0);
+
+/** Where a count-up starts: at its final value under reduced motion, otherwise at `from`. */
+export const initialShown = ({ reduce, value, from }) => (reduce ? value : from);

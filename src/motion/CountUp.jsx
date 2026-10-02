@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { animate, useReducedMotion } from 'framer-motion';
-import { DURATION, EASE, countAt, formatCount } from './presets.js';
+import { DURATION, EASE, countAt, formatCount, initialShown, safeNumber } from './presets.js';
 
 /**
  * Animated number. Counts from the previously shown value to `value`
@@ -9,6 +9,10 @@ import { DURATION, EASE, countAt, formatCount } from './presets.js';
  * value only, never the intermediate counts. The default duration is
  * DURATION.slow, which keeps the count-up inside the 150-350 ms motion
  * rule; pass `duration` to override.
+ *
+ * A value that is not a finite number (for example a KPI that has not loaded
+ * yet) is shown as 0 instead of throwing. The span reserves the width of the
+ * final text, in `ch`, so digits appearing mid-count do not shove neighbours.
  */
 export function CountUp({
   value,
@@ -22,14 +26,17 @@ export function CountUp({
   style,
 }) {
   const reduce = !!useReducedMotion();
+  const target = safeNumber(value);
+  const origin = safeNumber(from);
   const format = { decimals, prefix, suffix, locale };
-  const shown = useRef(reduce ? value : from);
+  const finalText = formatCount(target, format);
+  const shown = useRef(initialShown({ reduce, value: target, from: origin }));
   const [text, setText] = useState(() => formatCount(shown.current, format));
 
   useEffect(() => {
     if (reduce) {
-      shown.current = value;
-      setText(formatCount(value, { decimals, prefix, suffix, locale }));
+      shown.current = target;
+      setText(formatCount(target, { decimals, prefix, suffix, locale }));
       return undefined;
     }
     const start = shown.current;
@@ -37,23 +44,28 @@ export function CountUp({
       duration,
       ease: EASE.out,
       onUpdate: (progress) => {
-        shown.current = countAt(start, value, progress);
+        shown.current = countAt(start, target, progress);
         setText(formatCount(shown.current, { decimals, prefix, suffix, locale }));
       },
     });
     return () => controls.stop();
-  }, [value, reduce, duration, decimals, prefix, suffix, locale]);
+  }, [target, reduce, duration, decimals, prefix, suffix, locale]);
 
   return (
     <>
       <span
         className={className}
-        style={{ fontVariantNumeric: 'tabular-nums', ...style }}
+        style={{
+          display: 'inline-block',
+          minWidth: `${finalText.length}ch`,
+          fontVariantNumeric: 'tabular-nums',
+          ...style,
+        }}
         aria-hidden="true"
       >
         {text}
       </span>
-      <span className="sr-only">{formatCount(value, format)}</span>
+      <span className="sr-only">{finalText}</span>
     </>
   );
 }

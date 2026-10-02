@@ -85,6 +85,18 @@ test('formatCount groups digits, rounds, and adds prefix/suffix', () => {
   assert.equal(P.formatCount(28420, { prefix: '₹', locale: 'en-US' }), '₹28,420');
 });
 
+test('safeNumber turns anything that is not a finite number into 0', () => {
+  for (const bad of [undefined, null, NaN, Infinity, -Infinity, '12', {}]) assert.equal(P.safeNumber(bad), 0, String(bad));
+  assert.equal(P.safeNumber(0), 0);
+  assert.equal(P.safeNumber(-4.5), -4.5);
+  assert.equal(P.safeNumber(45904), 45904);
+});
+
+test('reduced motion starts a count-up at its final value, full motion at `from`', () => {
+  assert.equal(P.initialShown({ reduce: true, value: 90, from: 0 }), 90);
+  assert.equal(P.initialShown({ reduce: false, value: 90, from: 5 }), 5);
+});
+
 test('reduceVariants treats custom states as visible and only hidden/exit as hidden', () => {
   const custom = P.reduceVariants({ rest: { scale: 1 }, pressed: { scale: 0.96 } });
   for (const state of ['rest', 'pressed']) {
