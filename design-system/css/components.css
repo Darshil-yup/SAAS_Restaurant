@@ -1420,3 +1420,67 @@ input, select, textarea { font-family: inherit; }
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
 }
+
+
+/* ═══════════════════════════════════════════════════════════════
+   GLASS SURFACES (Stitch "Luminous Culinary OS")
+   Use sparingly — app chrome, KPI/hero cards, sheets. backdrop-filter
+   is costly on low-end handsets/KDS tablets, so never nest glass or
+   put it on long scrolling lists. Falls back to a solid card.
+   ═══════════════════════════════════════════════════════════════ */
+
+.glass {
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  backdrop-filter: blur(var(--glass-blur));
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-card);
+}
+
+.glass-soft {
+  background: var(--glass-bg-soft);
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  backdrop-filter: blur(var(--glass-blur));
+  border: 1px solid var(--glass-border);
+}
+
+.glass-float {
+  box-shadow: var(--shadow-card-float);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass,
+  .glass-soft {
+    background: var(--color-surface-card);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .glass-soft {
+    background: var(--color-surface-card);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Warm radial glow behind a hero area. Put on a `position: relative`
+   container; content above it needs `position: relative; z-index: 1`. */
+.ambient-glow {
+  position: relative;
+  isolation: isolate;
+}
+
+.ambient-glow::before {
+  content: '';
+  position: absolute;
+  top: -64px;
+  right: 0;
+  width: 550px;
+  height: 550px;
+  border-radius: 50%;
+  background: var(--glow-ambient);
+  filter: blur(48px);
+  pointer-events: none;
+  z-index: -1;
+}

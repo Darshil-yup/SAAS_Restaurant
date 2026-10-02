@@ -132,3 +132,18 @@ test('tokens.ts mirrors the light tokens', () => {
     assert.equal(m[1].toLowerCase(), light()[cssKey].toLowerCase(), `${tsKey} != ${cssKey}`);
   }
 });
+
+test('component CSS exposes glass utilities built only from tokens', () => {
+  const components = stripComments(read('design-system/css/components.css'));
+  const typography = stripComments(read('design-system/css/typography.css'));
+  for (const cls of ['.glass', '.glass-soft', '.glass-float', '.ambient-glow']) {
+    assert.ok(components.includes(`${cls} {`) || components.includes(`${cls},`), `missing ${cls}`);
+  }
+  const glass = blockBody(components, /^\.glass\s*\{/m);
+  for (const token of ['--glass-bg', '--glass-blur', '--glass-border', '--shadow-card']) {
+    assert.ok(glass.includes(`var(${token})`), `.glass should use ${token}`);
+  }
+  assert.match(components, /prefers-reduced-transparency/);
+  assert.match(components, /@supports not/);
+  assert.match(typography, /\.type-label-caps,\s*\.typography-label-caps\s*\{/);
+});

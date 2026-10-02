@@ -38,6 +38,7 @@ design-system/
 | `--color-primary` | `#ff5722` | Brand Red — CTAs, accent |
 | `--color-primary-active` | `#303841` | Brand Dark — press state |
 | `--color-primary-disabled` | `#f5f5f5` | Disabled fill |
+| `--color-primary-ink` | `#b02f00` (dark: `#ffb5a0`) | Orange text/icons on surfaces — 6:1 contrast; use instead of `--color-primary` for small text |
 | `--color-luxe` | `#76abae` | Brand Teal |
 | `--color-ink` | `#222222` | Primary text (never pure black) |
 | `--color-body` | `#3f3f3f` | Secondary text |
@@ -68,6 +69,14 @@ design-system/
 | `--shadow-flat` | Default (no shadow) |
 | `--shadow-card` | Interactive card hover state |
 | `--shadow-card-float` | Floating panels, modals |
+
+### Typography Families
+
+`--font-display` = Syne Variable · `--font-body` = Plus Jakarta Sans Variable · `--font-mono` = JetBrains Mono. All self-hosted (`@fontsource-variable/*`, no CDN).
+
+### Glass & Glow
+
+`.glass` / `.glass-soft` / `.glass-float` / `.ambient-glow` (tokens: `--glass-bg`, `--glass-bg-soft`, `--glass-blur`, `--glass-border`, `--glow-ambient`, `--shadow-card`, `--shadow-card-float`, `--shadow-cta`). Use on app chrome and hero cards only — never nested, never on long lists. `.type-label-caps` is the 11px tracked uppercase label.
 
 ## Component Library
 

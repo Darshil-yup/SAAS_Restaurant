@@ -151,3 +151,13 @@
   font-weight: 600;
   line-height: 1.25;
 }
+
+.type-label-caps,
+.typography-label-caps {
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
