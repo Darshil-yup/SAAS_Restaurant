@@ -69,7 +69,9 @@ const MOVEMENT_KEYS = new Set(['x', 'y', 'scale', 'scaleX', 'scaleY', 'rotate'])
 
 /**
  * Replace movement with a short opacity fade (and zero any stagger) for users
- * who prefer reduced motion. States are the convention hidden | show | exit.
+ * who prefer reduced motion. States named `hidden` or `exit` collapse to
+ * opacity 0; every other state (`show`, or custom ones such as `rest` /
+ * `pressed`) is treated as visible, so the fallback fails visible.
  */
 export function reduceVariants(variants) {
   const reduced = {};
@@ -81,7 +83,7 @@ export function reduceVariants(variants) {
       if (MOVEMENT_KEYS.has(key)) hadMovement = true;
       else kept[key] = value;
     }
-    if (hadMovement && !('opacity' in kept)) kept.opacity = state === 'show' ? 1 : 0;
+    if (hadMovement && !('opacity' in kept)) kept.opacity = state === 'hidden' || state === 'exit' ? 0 : 1;
     const isStagger = 'staggerChildren' in transition || 'delayChildren' in transition;
     reduced[state] = {
       ...kept,

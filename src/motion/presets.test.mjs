@@ -84,3 +84,13 @@ test('formatCount groups digits, rounds, and adds prefix/suffix', () => {
   assert.equal(P.formatCount(5, { decimals: 1 }), '5.0');
   assert.equal(P.formatCount(28420, { prefix: '₹', locale: 'en-US' }), '₹28,420');
 });
+
+test('reduceVariants treats custom states as visible and only hidden/exit as hidden', () => {
+  const custom = P.reduceVariants({ rest: { scale: 1 }, pressed: { scale: 0.96 } });
+  for (const state of ['rest', 'pressed']) {
+    assert.equal(custom[state].opacity, 1, `${state} must stay visible`);
+    assert.ok(!('scale' in custom[state]), `${state} must lose its movement`);
+  }
+  const named = P.reduceVariants({ hidden: { x: 10 }, show: { x: 0 }, exit: { x: -10 } });
+  assert.deepEqual([named.hidden.opacity, named.show.opacity, named.exit.opacity], [0, 1, 0]);
+});
