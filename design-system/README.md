@@ -146,3 +146,14 @@ design-system/
 4. **Shadows follow the elevation tiers.** `--shadow-flat` by default; `--shadow-card` for resting glass surfaces; `--shadow-card-float` for floating panels and modals only; `--shadow-cta` for primary call-to-action buttons only.
 5. **44px minimum touch targets.** All tappable elements meet WCAG compliance.
 6. **Status via domain aliases.** Use `--status-green/amber/rust/blue` for operational states.
+
+## Cascade layers
+
+Tailwind v4 puts its utilities in `@layer utilities`, and **unlayered CSS beats every layer** whatever its specificity. So:
+
+- Element-level resets (`button`, `input, select, textarea`, `:focus-visible`) live in `@layer base` in `components.css`. A bare `button { background: transparent }` outside a layer once blanked every shadcn `Button`, whose variants are utilities.
+- App component classes (`.btn`, `.card`, `.glass`, ...) stay unlayered on purpose: they are the design system's own styles.
+- New surface stylesheets (for example `src/dashboard/dashboard.css`) put everything in `@layer components`, so a utility on the same element still wins.
+- `html`, `body` and `::selection` stay unlayered; no utility targets them.
+
+`design-system/test/cascade.test.mjs` fails if a bare element selector, or a global `:focus`, `:hover`, `:active` or `:disabled` rule, appears outside a layer.

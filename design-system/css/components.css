@@ -26,25 +26,31 @@ html, body {
 
 body { min-height: 100vh; }
 
-button {
-  font-family: inherit;
-  cursor: pointer;
-  border: none;
-  background: transparent;
-  user-select: none;
-}
+/* Element-level resets live in @layer base so Tailwind utilities (and shadcn variants,
+   which are utilities) can override them. Unlayered CSS beats every layer whatever its
+   specificity, which is how a bare `button { background }` once blanked every shadcn
+   Button. Keep resets here; app component classes (.btn, .card, ...) stay unlayered. */
+@layer base {
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    user-select: none;
+  }
 
-input, select, textarea { font-family: inherit; }
+  input, select, textarea { font-family: inherit; }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+    border-radius: var(--radius-xs);
+  }
+}
 
 ::selection {
   background: var(--color-primary);
   color: var(--color-on-primary);
-}
-
-:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-  border-radius: var(--radius-xs);
 }
 
 
