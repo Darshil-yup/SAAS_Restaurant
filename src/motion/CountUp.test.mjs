@@ -10,6 +10,7 @@ const root = fileURLToPath(new URL('../..', import.meta.url));
 const server = await createServer({
   root,
   configFile: false,
+  cacheDir: 'node_modules/.vite-motion-test',
   plugins: [react()],
   appType: 'custom',
   logLevel: 'error',
