@@ -1,17 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { animate, useReducedMotion } from 'framer-motion';
-import { EASE, countAt, formatCount } from './presets.js';
+import { DURATION, EASE, countAt, formatCount } from './presets.js';
 
 /**
  * Animated number. Counts from the previously shown value to `value`
  * (so live KPI updates glide instead of restarting from 0). With reduced
  * motion it jumps straight to the value. Screen readers get the final
- * value only, never the intermediate counts.
+ * value only, never the intermediate counts. The default duration is
+ * DURATION.slow, which keeps the count-up inside the 150-350 ms motion
+ * rule; pass `duration` to override.
  */
 export function CountUp({
   value,
   from = 0,
-  duration = 0.9,
+  duration = DURATION.slow,
   decimals = 0,
   prefix = '',
   suffix = '',
