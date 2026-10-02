@@ -98,18 +98,19 @@ test('text tokens meet WCAG AA (4.5:1) on every surface, light and dark', () => 
   assert.ok(contrast(dark()['--color-primary'], dark()['--color-canvas']) >= 3);
 });
 
-test('semantic text and link tokens meet WCAG AA on their own tint and on the base surfaces', () => {
-  // --color-muted-soft is deliberately absent: it is the placeholder/disabled grey, which WCAG exempts.
+test('semantic text and link tokens meet WCAG AA on their own tint and on every base surface', () => {
+  // --color-muted-soft is deliberately absent: it is the disabled/placeholder grey and sits near 3:1.
+  // That is a known gap, listed in the follow-ups, not a compliance claim.
+  const surfaces = ['--color-canvas', '--color-surface-card', '--color-surface-soft', '--color-surface-strong'];
   for (const [theme, set] of [['light', light()], ['dark', dark()]]) {
     for (const family of ['error', 'success', 'warning', 'info']) {
       const text = set[`--color-${family}-text`];
-      const grounds = [`--color-${family}-bg`, '--color-canvas', '--color-surface-card'];
-      for (const ground of grounds) {
+      for (const ground of [`--color-${family}-bg`, ...surfaces]) {
         const ratio = contrast(text, set[ground]);
         assert.ok(ratio >= 4.5, `${theme}: --color-${family}-text on ${ground} is ${ratio.toFixed(2)}:1`);
       }
     }
-    for (const ground of ['--color-canvas', '--color-surface-card']) {
+    for (const ground of surfaces) {
       const ratio = contrast(set['--color-legal-link'], set[ground]);
       assert.ok(ratio >= 4.5, `${theme}: --color-legal-link on ${ground} is ${ratio.toFixed(2)}:1`);
     }
@@ -143,11 +144,25 @@ test('tokens.ts mirrors the light tokens', () => {
     body: '--color-body', muted: '--color-muted', canvas: '--color-canvas',
     surfaceSoft: '--color-surface-soft', surfaceCard: '--color-surface-card',
     surfaceStrong: '--color-surface-strong', hairline: '--color-hairline',
-    hairlineSoft: '--color-hairline-soft', borderStrong: '--color-border-strong' };
+    hairlineSoft: '--color-hairline-soft', borderStrong: '--color-border-strong',
+    legalLink: '--color-legal-link', errorText: '--color-error-text', successText: '--color-success-text',
+    warningText: '--color-warning-text', infoText: '--color-info-text' };
   for (const [tsKey, cssKey] of Object.entries(map)) {
     const m = tokensTs.match(new RegExp(`^\\s*${tsKey}:\\s*'(#[0-9a-fA-F]{6})'`, 'm'));
     assert.ok(m, `tokens.ts is missing ${tsKey}`);
     assert.equal(m[1].toLowerCase(), light()[cssKey].toLowerCase(), `${tsKey} != ${cssKey}`);
+  }
+});
+
+test('tokens.ts status aliases equal their semantic twins', () => {
+  const literal = (key) => {
+    const m = tokensTs.match(new RegExp(`^\\s*${key}:\\s*'(#[0-9a-fA-F]{6})'`, 'm'));
+    assert.ok(m, `tokens.ts is missing ${key}`);
+    return m[1].toLowerCase();
+  };
+  for (const [alias, twin] of [['statusGreenText', 'successText'], ['statusAmberText', 'warningText'],
+    ['statusBlueText', 'infoText'], ['statusRustText', 'errorText']]) {
+    assert.equal(literal(alias), literal(twin), `${alias} should equal ${twin}`);
   }
 });
 

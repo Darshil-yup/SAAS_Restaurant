@@ -21,7 +21,7 @@ export const colors = {
   onPrimary: '#ffffff',
   onDark: '#ffffff',
   starRating: '#222222',
-  legalLink: '#428bff',
+  legalLink: '#1a5fc2',
 
   // Surfaces
   canvas: '#f7f9ff',
@@ -46,7 +46,7 @@ export const colors = {
   successBorder: '#2ecc5f',
 
   // Semantic — Warning
-  warningText: '#a06800',
+  warningText: '#946000',
   warningBg: '#fff8e1',
   warningBorder: '#f0a500',
 
@@ -60,7 +60,7 @@ export const colors = {
   statusGreenText: '#1a7a3a',
   statusGreenBorder: '#2ecc5f',
   statusAmberBg: '#fff8e1',
-  statusAmberText: '#a06800',
+  statusAmberText: '#946000',
   statusAmberBorder: '#f0a500',
   statusBlueBg: '#f0f6ff',
   statusBlueText: '#1a5fc2',
