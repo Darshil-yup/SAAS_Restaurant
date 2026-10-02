@@ -22,7 +22,7 @@ import { colors, spacing, radii, shadows, typography, breakpoints } from './desi
 design-system/
 ├── css/
 │   ├── tokens.css        ← Color, spacing, radius, shadow, breakpoint tokens
-│   ├── typography.css     ← 17 type scale classes from style guide
+│   ├── typography.css     ← 19 type scale classes from style guide
 │   └── components.css     ← Full UI component library (40+ components)
 ├── ts/
 │   └── tokens.ts          ← TypeScript token exports
@@ -38,12 +38,12 @@ design-system/
 | `--color-primary` | `#ff5722` | Brand Red — CTAs, accent |
 | `--color-primary-active` | `#303841` | Brand Dark — press state |
 | `--color-primary-disabled` | `#f5f5f5` | Disabled fill |
-| `--color-primary-ink` | `#b02f00` (dark: `#ffb5a0`) | Orange text/icons on surfaces — 6:1 contrast; use instead of `--color-primary` for small text |
+| `--color-primary-ink` | `#b02f00` (dark: `#ffb5a0`) | Orange text/icons on surfaces — contrast of about 5.5-6.5:1 on light surfaces; use instead of `--color-primary` for small text |
 | `--color-luxe` | `#76abae` | Brand Teal |
-| `--color-ink` | `#222222` | Primary text (never pure black) |
-| `--color-body` | `#3f3f3f` | Secondary text |
-| `--color-muted` | `#6a6a6a` | Tertiary text |
-| `--color-canvas` | `#ffffff` | Page background |
+| `--color-ink` | `#141c25` | Primary text (never pure black) |
+| `--color-body` | `#4b4644` | Secondary text |
+| `--color-muted` | `#635d5b` | Tertiary text |
+| `--color-canvas` | `#f7f9ff` | Page background |
 
 ### Status Aliases (Restaurant Domain)
 
@@ -60,23 +60,24 @@ design-system/
 
 ### Border Radius
 
-`--radius-xs` (4px) → `--radius-sm` (8px, buttons) → `--radius-md` (14px, cards) → `--radius-lg` (20px) → `--radius-full` (9999px, pills)
+`--radius-xs` (4px) → `--radius-sm` (8px, buttons) → `--radius-md` (16px, cards) → `--radius-lg` (24px) → `--radius-full` (9999px, pills)
 
 ### Elevation
 
 | Token | Usage |
 |---|---|
 | `--shadow-flat` | Default (no shadow) |
-| `--shadow-card` | Interactive card hover state |
-| `--shadow-card-float` | Floating panels, modals |
+| `--shadow-card` | Resting shadow of `.glass` surfaces |
+| `--shadow-card-float` | Floating panels, modals (`.glass-float`) |
+| `--shadow-cta` | Glow under primary call-to-action buttons (opt-in: no component class applies it yet) |
 
 ### Typography Families
 
-`--font-display` = Syne Variable · `--font-body` = Plus Jakarta Sans Variable · `--font-mono` = JetBrains Mono. All self-hosted (`@fontsource-variable/*`, no CDN).
+`--font-display` = Syne Variable · `--font-body` = Plus Jakarta Sans Variable · `--font-mono` = JetBrains Mono. All self-hosted, no CDN: Syne and Plus Jakarta Sans come from `@fontsource-variable/*`; JetBrains Mono is loaded by hand-written `@font-face` rules in `src/index.css` (files in `public/fonts/`).
 
 ### Glass & Glow
 
-`.glass` / `.glass-soft` / `.glass-float` / `.ambient-glow` (tokens: `--glass-bg`, `--glass-bg-soft`, `--glass-blur`, `--glass-border`, `--glow-ambient`, `--shadow-card`, `--shadow-card-float`, `--shadow-cta`). Use on app chrome and hero cards only — never nested, never on long lists. `.type-label-caps` is the 11px tracked uppercase label.
+`.glass` / `.glass-soft` / `.ambient-glow` (tokens: `--glass-bg`, `--glass-bg-soft`, `--glass-blur`, `--glass-border`, `--glow-ambient`, `--shadow-card`, `--shadow-card-float`, `--shadow-cta`). Use on app chrome and hero cards only — never nested, never on long lists. `.glass-float` is a shadow-only modifier (stronger `--shadow-card-float`): combine it with `.glass` or `.glass-soft`, because on its own it gives no glass. `.type-label-caps` is the 11px tracked uppercase label.
 
 ## Component Library
 
@@ -140,8 +141,8 @@ design-system/
 ## Design Rules
 
 1. **No hover color changes.** Use elevation, transform, or cursor changes for hover state.
-2. **No pure black.** Text uses `#222222` (`--color-ink`).
+2. **No pure black.** Text uses `--color-ink`, which is never pure black.
 3. **No hard corners on interactive elements.** Everything gets a radius.
-4. **Single shadow tier.** `--shadow-card-float` for floating elements only.
+4. **Shadows follow the elevation tiers.** `--shadow-flat` by default; `--shadow-card` for resting glass surfaces; `--shadow-card-float` for floating panels and modals only; `--shadow-cta` for primary call-to-action buttons only.
 5. **44px minimum touch targets.** All tappable elements meet WCAG compliance.
 6. **Status via domain aliases.** Use `--status-green/amber/rust/blue` for operational states.
