@@ -11,11 +11,12 @@ export const colors = {
   primaryDisabled: '#f5f5f5',
   luxe: '#76abae',
   plus: '#303841',
+  primaryInk: '#b02f00',
 
   // Text
-  ink: '#222222',
-  body: '#3f3f3f',
-  muted: '#6a6a6a',
+  ink: '#141c25',
+  body: '#4b4644',
+  muted: '#635d5b',
   mutedSoft: '#929292',
   onPrimary: '#ffffff',
   onDark: '#ffffff',
@@ -23,15 +24,15 @@ export const colors = {
   legalLink: '#428bff',
 
   // Surfaces
-  canvas: '#ffffff',
-  surfaceSoft: '#f7f7f7',
+  canvas: '#f7f9ff',
+  surfaceSoft: '#edf4ff',
   surfaceCard: '#ffffff',
-  surfaceStrong: '#f2f2f2',
+  surfaceStrong: '#e7eefa',
 
   // Hairlines & Borders
-  hairline: '#dddddd',
-  hairlineSoft: '#ebebeb',
-  borderStrong: '#c1c1c1',
+  hairline: '#dbe3ef',
+  hairlineSoft: '#e7eefa',
+  borderStrong: '#c4ceda',
 
   // Semantic — Error
   errorText: '#c13515',
@@ -97,8 +98,8 @@ export const radii = {
   none: '0px',
   xs: '4px',
   sm: '8px',
-  md: '14px',
-  lg: '20px',
+  md: '16px',
+  lg: '24px',
   xl: '32px',
   full: '9999px',
 } as const;
@@ -107,8 +108,8 @@ export const radii = {
 
 export const shadows = {
   flat: 'none',
-  card: 'rgba(0,0,0,0.02) 0 0 0 1px, rgba(0,0,0,0.04) 0 2px 6px 0, rgba(0,0,0,0.10) 0 4px 8px 0',
-  cardFloat: 'rgba(0,0,0,0.02) 0 0 0 1px, rgba(0,0,0,0.04) 0 2px 6px 0, rgba(0,0,0,0.10) 0 4px 8px 0',
+  card: '0 1px 2px rgba(20, 28, 37, 0.04), 0 12px 32px rgba(255, 87, 34, 0.08)',
+  cardFloat: '0 20px 40px -15px rgba(255, 87, 34, 0.18), 0 0 0 1px rgba(48, 56, 65, 0.08)',
 } as const;
 
 // ─── Typography ─────────────────────────────────────────────────

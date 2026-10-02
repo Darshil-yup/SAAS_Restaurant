@@ -23,11 +23,12 @@
   --color-primary-disabled: #f5f5f5;
   --color-luxe: #76abae;
   --color-plus: #303841;
+  --color-primary-ink: #b02f00; /* orange TEXT/ICON on light surfaces (6.1:1) */
 
   /* ── Text ── */
-  --color-ink: #222222;
-  --color-body: #3f3f3f;
-  --color-muted: #6a6a6a;
+  --color-ink: #141c25;
+  --color-body: #4b4644;
+  --color-muted: #635d5b;
   --color-muted-soft: #929292;
   --color-on-primary: #ffffff;
   --color-on-dark: #ffffff;
@@ -35,15 +36,15 @@
   --color-legal-link: #428bff;
 
   /* ── Surfaces ── */
-  --color-canvas: #ffffff;
-  --color-surface-soft: #f7f7f7;
+  --color-canvas: #f7f9ff;
+  --color-surface-soft: #edf4ff;
   --color-surface-card: #ffffff;
-  --color-surface-strong: #f2f2f2;
+  --color-surface-strong: #e7eefa;
 
   /* ── Hairlines & Borders ── */
-  --color-hairline: #dddddd;
-  --color-hairline-soft: #ebebeb;
-  --color-border-strong: #c1c1c1;
+  --color-hairline: #dbe3ef;
+  --color-hairline-soft: #e7eefa;
+  --color-border-strong: #c4ceda;
 
   /* ── Semantic — Error ── */
   --color-error-text: #c13515;
@@ -115,15 +116,23 @@
   --radius-none: 0px;
   --radius-xs: 4px;
   --radius-sm: 8px;
-  --radius-md: 14px;
-  --radius-lg: 20px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
   --radius-xl: 32px;
   --radius-full: 9999px;
 
   /* ── Elevation (single shadow tier) ── */
   --shadow-flat: none;
-  --shadow-card: 0 0 0 1px rgba(0,0,0,0.02), 0 2px 6px 0 rgba(0,0,0,0.04), 0 4px 8px 0 rgba(0,0,0,0.10);
-  --shadow-card-float: 0 4px 24px -4px rgba(0,0,0,0.12), 0 0 0 1px rgba(0,0,0,0.04);
+  --shadow-card: 0 1px 2px rgba(20, 28, 37, 0.04), 0 12px 32px rgba(255, 87, 34, 0.08);
+  --shadow-card-float: 0 20px 40px -15px rgba(255, 87, 34, 0.18), 0 0 0 1px var(--glass-border);
+  --shadow-cta: 0 12px 24px -8px rgba(255, 87, 34, 0.35);
+
+  /* ── Glass surfaces & ambient glow (Stitch) ── */
+  --glass-bg: rgba(255, 255, 255, 0.85);
+  --glass-bg-soft: rgba(237, 244, 255, 0.8);
+  --glass-blur: 20px;
+  --glass-border: rgba(48, 56, 65, 0.08);
+  --glow-ambient: radial-gradient(circle at center, rgba(255, 87, 34, 0.12), transparent 70%);
 
   /* ── Breakpoints (reference — use in @media queries) ── */
   --bp-mobile: 480px;
@@ -137,21 +146,24 @@
    setting data-theme="dark" on :root. The theme toggle button
    in the app manages this. `.dark` wins even when the OS is set
    to light (and vice-versa via `data-theme="light"`).
+   Surfaces follow the Stitch KDS ramp (#191f26 → #28323c).
+   KEEP THE TWO BLOCKS BELOW IDENTICAL — tokens.test.mjs checks it.
    ─────────────────────────────────────────────────────────────── */
 
 .dark,
 :root[data-theme="dark"] {
-  /* Brand & accent — slightly warmer/lighter primary for dark ground */
-  --color-primary: #ff7043;
+  /* Brand & accent — primary stays #ff5722 on dark ground (5.2:1 on canvas) */
+  --color-primary: #ff5722;
   --color-primary-active: #ffab91;
   --color-primary-disabled: #2a2a2a;
+  --color-primary-ink: #ffb5a0;
   --color-luxe: #8ec5c8;
   --color-plus: #f5f5f5;
 
   /* Text */
-  --color-ink: #f5f5f5;
-  --color-body: #d4d4d4;
-  --color-muted: #929292;
+  --color-ink: #e9f1fd;
+  --color-body: #cdd5e0;
+  --color-muted: #9aa5b1;
   --color-muted-soft: #6a6a6a;
   --color-on-primary: #ffffff;
   --color-on-dark: #ffffff;
@@ -159,15 +171,15 @@
   --color-legal-link: #6ba3ff;
 
   /* Surfaces */
-  --color-canvas: #1a1a1a;
-  --color-surface-soft: #242424;
-  --color-surface-card: #1f1f1f;
-  --color-surface-strong: #2a2a2a;
+  --color-canvas: #191f26;
+  --color-surface-soft: #1b2229;
+  --color-surface-card: #20272f;
+  --color-surface-strong: #28323c;
 
   /* Hairlines */
-  --color-hairline: #333333;
-  --color-hairline-soft: #2a2a2a;
-  --color-border-strong: #444444;
+  --color-hairline: #35404d;
+  --color-hairline-soft: #28323c;
+  --color-border-strong: #3e4a57;
 
   /* Semantic — error / success / warning / info tuned for dark ground */
   --color-error-text: #ff6b52;
@@ -189,35 +201,50 @@
 
   /* Primary tint on dark ground */
   --color-primary-bg: #3a2018;
+
+  /* Glass & elevation */
+  --glass-bg: rgba(32, 39, 47, 0.78);
+  --glass-bg-soft: rgba(40, 50, 60, 0.7);
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --glow-ambient: radial-gradient(circle at center, rgba(255, 87, 34, 0.18), transparent 70%);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 32px rgba(255, 87, 34, 0.1);
+  --shadow-card-float: 0 20px 40px -15px rgba(0, 0, 0, 0.6), 0 0 0 1px var(--glass-border);
+  --shadow-cta: 0 12px 24px -8px rgba(255, 87, 34, 0.45);
 }
 
 /* Follow the OS when nothing has been explicitly chosen. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]):not(.light) {
-    --color-primary: #ff7043;
+    /* Brand & accent — primary stays #ff5722 on dark ground (5.2:1 on canvas) */
+    --color-primary: #ff5722;
     --color-primary-active: #ffab91;
     --color-primary-disabled: #2a2a2a;
+    --color-primary-ink: #ffb5a0;
     --color-luxe: #8ec5c8;
     --color-plus: #f5f5f5;
 
-    --color-ink: #f5f5f5;
-    --color-body: #d4d4d4;
-    --color-muted: #929292;
+    /* Text */
+    --color-ink: #e9f1fd;
+    --color-body: #cdd5e0;
+    --color-muted: #9aa5b1;
     --color-muted-soft: #6a6a6a;
     --color-on-primary: #ffffff;
     --color-on-dark: #ffffff;
     --color-star-rating: #f5f5f5;
     --color-legal-link: #6ba3ff;
 
-    --color-canvas: #1a1a1a;
-    --color-surface-soft: #242424;
-    --color-surface-card: #1f1f1f;
-    --color-surface-strong: #2a2a2a;
+    /* Surfaces */
+    --color-canvas: #191f26;
+    --color-surface-soft: #1b2229;
+    --color-surface-card: #20272f;
+    --color-surface-strong: #28323c;
 
-    --color-hairline: #333333;
-    --color-hairline-soft: #2a2a2a;
-    --color-border-strong: #444444;
+    /* Hairlines */
+    --color-hairline: #35404d;
+    --color-hairline-soft: #28323c;
+    --color-border-strong: #3e4a57;
 
+    /* Semantic — error / success / warning / info tuned for dark ground */
     --color-error-text: #ff6b52;
     --color-error-text-hover: #ff8571;
     --color-error-bg: #3a1a15;
@@ -235,6 +262,16 @@
     --color-info-bg: #142838;
     --color-info-border: #1a5fc2;
 
+    /* Primary tint on dark ground */
     --color-primary-bg: #3a2018;
+
+    /* Glass & elevation */
+    --glass-bg: rgba(32, 39, 47, 0.78);
+    --glass-bg-soft: rgba(40, 50, 60, 0.7);
+    --glass-border: rgba(255, 255, 255, 0.08);
+    --glow-ambient: radial-gradient(circle at center, rgba(255, 87, 34, 0.18), transparent 70%);
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 32px rgba(255, 87, 34, 0.1);
+    --shadow-card-float: 0 20px 40px -15px rgba(0, 0, 0, 0.6), 0 0 0 1px var(--glass-border);
+    --shadow-cta: 0 12px 24px -8px rgba(255, 87, 34, 0.45);
   }
 }
