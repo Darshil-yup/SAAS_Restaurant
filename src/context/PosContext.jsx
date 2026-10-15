@@ -10,7 +10,7 @@ import {
 } from '../services/db';
 import { lanBus } from '../services/lanBus';
 import { playKitchenChime, processCloudSync } from '../services/supabaseSync';
-import { authFetch } from '../services/hubAuth';
+import { authFetch, getHubUrl } from '../services/hubAuth';
 
 const PosContext = createContext(null);
 
@@ -163,8 +163,7 @@ export const PosProvider = ({ children }) => {
   // 1. Fetch active tickets, menu, and tables from Hub Server on load/connect
   useEffect(() => {
     const fetchHubData = async () => {
-      const hostname = typeof window !== 'undefined' ? (window.location.hostname || 'localhost') : 'localhost';
-      const hubBaseUrl = `http://${hostname}:4000`;
+      const hubBaseUrl = getHubUrl();
 
       try {
         const [activeRes, statusRes, menuRes, tablesLayoutRes] = await Promise.all([
@@ -254,9 +253,8 @@ export const PosProvider = ({ children }) => {
 
   // Outage Simulator Toggle per tenant
   const toggleCloudOutage = async () => {
-    const hostname = typeof window !== 'undefined' ? (window.location.hostname || 'localhost') : 'localhost';
     try {
-      const res = await authFetch(`http://${hostname}:4000/toggle-outage`, { method: 'POST' });
+      const res = await authFetch(`${getHubUrl()}/toggle-outage`, { method: 'POST' });
       if (res.ok) {
         const data = await res.json();
         setCloudOnline(data.online);
@@ -297,8 +295,7 @@ export const PosProvider = ({ children }) => {
     const table = tables.find(t => t.id === tableId);
     if (!table || !items.length) return null;
 
-    const hostname = typeof window !== 'undefined' ? (window.location.hostname || 'localhost') : 'localhost';
-    const hubBaseUrl = `http://${hostname}:4000`;
+    const hubBaseUrl = getHubUrl();
 
     const orderPayload = {
       table_id: table.id,
@@ -391,9 +388,8 @@ export const PosProvider = ({ children }) => {
 
   const markTicketReady = async (ticketId) => {
     const ticket = tickets.find(t => t.id === ticketId || String(t.ticket_number) === String(ticketId));
-    
-    const hostname = typeof window !== 'undefined' ? (window.location.hostname || 'localhost') : 'localhost';
-    const hubBaseUrl = `http://${hostname}:4000`;
+
+    const hubBaseUrl = getHubUrl();
 
     try {
       const res = await authFetch(`${hubBaseUrl}/orders/${ticketId}/ready`, { method: 'POST' });

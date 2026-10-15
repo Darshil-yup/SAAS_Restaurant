@@ -10,7 +10,7 @@ import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { ThemeToggle } from '../components/ThemeToggle';
-import { authFetch, authWsUrl, captureTokenFromUrl, consumePendingEnrollmentCode, enrollWithCode, hasToken } from '../services/hubAuth';
+import { authFetch, authWsUrl, captureTokenFromUrl, consumePendingEnrollmentCode, enrollWithCode, getHubUrl, hasToken } from '../services/hubAuth';
 import { heldGroups } from '../lib/ticketView';
 import { QrScannerModal } from './QrScannerModal';
 import { WaiterLogin } from './WaiterLogin';
@@ -28,24 +28,7 @@ export const WaiterApp = () => {
   const [activeTab, setActiveTab] = useState('floor');
   const [hubMenuUninitialized, setHubMenuUninitialized] = useState(false);
 
-  const defaultHub = typeof window !== 'undefined'
-    ? `${window.location.protocol}//${window.location.hostname}:4000`
-    : 'http://localhost:4000';
-
-  const [hubUrl, setHubUrl] = useState(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('mejwani_hub_url');
-      if (saved) {
-        // If saved URL is pointing to localhost but current page was opened on mobile via IP address, adapt to LAN IP
-        if (saved.includes('localhost') && window.location.hostname && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
-          return `${window.location.protocol}//${window.location.hostname}:4000`;
-        }
-        return saved;
-      }
-      return defaultHub;
-    }
-    return 'http://localhost:4000';
-  });
+  const [hubUrl, setHubUrl] = useState(() => getHubUrl());
 
   const [hubInfo, setHubInfo] = useState(null);
   const [connStatus, setConnStatus] = useState('connecting'); // 'connecting' | 'connected' | 'unauthorized' | 'disconnected'

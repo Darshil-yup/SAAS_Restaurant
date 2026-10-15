@@ -11,11 +11,9 @@
  * *again* and defeat the whole point.
  */
 
-const HUB_HOST_DEFAULT = typeof window !== 'undefined'
-  ? (window.location.port === '4000'
-      ? window.location.origin
-      : `${window.location.protocol}//${window.location.hostname}:4000`)
-  : 'http://localhost:4000';
+import { getHubUrl } from './hubAuth';
+
+const HUB_HOST_DEFAULT = getHubUrl();
 
 const RATE_LIMIT_MS = 500;
 const recentKeys = new Map(); // key → last-fired ts

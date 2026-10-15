@@ -4,6 +4,7 @@ import { ChefHat, Zap, X } from 'lucide-react';
 import { AnimatePresence, useReducedMotion } from 'framer-motion';
 import QRCodeLib from 'qrcode';
 import { installCrashReporter } from './services/crashReporter';
+import { getHubUrl } from './services/hubAuth';
 import './index.css';
 import { STATION_LABEL, onStationBoard, stationCounts, initialStation } from './lib/ticketView';
 import { mergeTicketInto, ticketKey } from './lib/kitchenBill';
@@ -58,11 +59,7 @@ const KitchenHubApp = () => {
   const [actionError, setActionError] = useState('');
 
 
-  const hubHost = typeof window !== 'undefined'
-    ? (window.location.port === '4000'
-        ? window.location.origin
-        : `${window.location.protocol}//${window.location.hostname}:4000`)
-    : 'http://localhost:4000';
+  const hubHost = getHubUrl();
 
   // 1. Fetch Pairing & QR Info
   const fetchPairing = async () => {

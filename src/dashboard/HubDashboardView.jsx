@@ -12,11 +12,10 @@ import { Button } from '../components/ui/button';
 import { Separator } from '../components/ui/separator';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { fetchCloudDashboardData, subscribeCloudRealtime, isCloudConfigured } from '../services/cloudDataService';
+import { getHubUrl } from '../services/hubAuth';
 
 export const HubDashboardView = () => {
-  const defaultHub = typeof window !== 'undefined'
-    ? `${window.location.protocol}//${window.location.hostname}:4000`
-    : 'http://localhost:4000';
+  const defaultHub = getHubUrl();
 
   const [hubData, setHubData] = useState(null);
   const [connectionMode, setConnectionMode] = useState('connecting'); // 'lan' | 'cloud' | 'disconnected'
