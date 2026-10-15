@@ -10,8 +10,59 @@
 // launches. The KDS running on the hub machine needs none of this.
 
 const TOKEN_KEY = 'mejwani_hub_device_token';
+const HUB_URL_KEY = 'mejwani_hub_url';
 
 let cachedToken = null;
+
+// The dev frontend (`npm run dev`) always serves from this port. Any other port
+// means the page is almost certainly being served by a hub itself (the hub
+// serves its own built dist/ at its root), in which case same-origin is right
+// regardless of what port that hub happens to be on.
+const VITE_DEV_PORT = '3000';
+
+/**
+ * Resolves the hub's base URL for this device. Every component that talks to the
+ * hub (waiter app, admin page, kitchen display, dashboard) must use this instead
+ * of hardcoding the conventional port -- otherwise an operator-set override (via
+ * the pairing screen, a QR scan, or a dev/test setup pointing at a non-default
+ * hub) is silently ignored by whichever caller forgot to check it, and that
+ * caller ends up polling a hub that isn't there instead of the one that is.
+ *
+ * Resolution order:
+ *   1. An operator-set override in localStorage, if present. If it points at
+ *      "localhost" but this page itself was opened over the LAN by IP (a phone
+ *      scanning a QR, say), the override is adapted to that same LAN IP so a
+ *      scan-once setup still works across devices.
+ *   2. This page's own origin, when it isn't the dev server -- the hub serves
+ *      its own pages at its own root, on whatever port it's actually running
+ *      on, so same-origin is always correct there (and unlike a hardcoded
+ *      port, still correct for a hub running on a non-default port, e.g. a
+ *      second hub under test).
+ *   3. This device's own hostname on :4000, the hub's conventional port --
+ *      the dev-server fallback when nothing else is known.
+ */
+export function getHubUrl() {
+  if (typeof window === 'undefined') return 'http://localhost:4000';
+
+  const { protocol, hostname, port, origin } = window.location;
+  const defaultHub = `${protocol}//${hostname}:4000`;
+
+  try {
+    const saved = window.localStorage.getItem(HUB_URL_KEY);
+    if (saved) {
+      if (saved.includes('localhost') && hostname && hostname !== 'localhost' && hostname !== '127.0.0.1') {
+        return defaultHub;
+      }
+      return saved;
+    }
+  } catch {
+    // storage blocked: fall through
+  }
+
+  if (port && port !== VITE_DEV_PORT) return origin;
+
+  return defaultHub;
+}
 
 // An enrollment code picked up from the URL, awaiting exchange for a token.
 let pendingEnrollmentCode = null;

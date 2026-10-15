@@ -4,6 +4,7 @@ import { ChefHat, CheckCircle2, AlertCircle, Wifi, Cloud, Flame, Timer, RefreshC
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import QRCodeLib from 'qrcode';
 import { installCrashReporter } from './services/crashReporter';
+import { getHubUrl } from './services/hubAuth';
 import './index.css';
 import { ThemeToggle } from './components/ThemeToggle';
 
@@ -47,11 +48,7 @@ const KitchenHubApp = () => {
   // an overlay renders the monospace preview_text with a Close button.
   const [printPreview, setPrintPreview] = useState(null); // { title, text, previewOnly }
 
-  const hubHost = typeof window !== 'undefined'
-    ? (window.location.port === '4000'
-        ? window.location.origin
-        : `${window.location.protocol}//${window.location.hostname}:4000`)
-    : 'http://localhost:4000';
+  const hubHost = getHubUrl();
 
   // 1. Fetch Pairing & QR Info
   const fetchPairing = async () => {

@@ -2,7 +2,7 @@
 // Supports Node.js Hub Server WebSocket (ws://<hub-ip>:4000/live) + BroadcastChannel API fallback.
 // Multi-Tenant Isolation: Events are scoped by restaurantId & pairingCode.
 
-import { authWsUrl } from './hubAuth';
+import { authWsUrl, getHubUrl } from './hubAuth';
 
 class LanBus {
   constructor() {
@@ -26,9 +26,10 @@ class LanBus {
 
     this.ws = null;
     this.hubConnected = false;
-    this.hubUrl = typeof window !== 'undefined' 
-      ? `ws://${window.location.hostname || 'localhost'}:4000/live` 
-      : 'ws://localhost:4000/live';
+    // setHubUrl(url) exists for callers that resolve the hub later, but nothing
+    // currently calls it -- so the constructor's own resolution (via getHubUrl,
+    // which already checks the operator override) is what actually takes effect.
+    this.hubUrl = getHubUrl().replace(/^http/, 'ws') + '/live';
 
     this.connectHubWebSocket();
   }
