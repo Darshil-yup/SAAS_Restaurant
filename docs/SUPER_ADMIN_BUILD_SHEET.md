@@ -163,14 +163,14 @@ Size: S (≤½ day), M (1–2 days), L (3+ days). Phases 1–4 can be built and 
 | P3-2 | Expiry job for comp plans and the webhook-race test (§5). **✅ 2026-10-27: `admin_revert_expired_comp_plans` worker RPC + hermetic tests** | M |
 | P3-3 | Write-dialog pattern (§7): shows "effect: applied at hub's next plan pull (≤15 min)", reason field, type-the-restaurant-name for suspend. **✅ 2026-10-27: Write-Dialog contract in `TenantAdminActions.jsx` with live char counter, confirmed** | M |
 
-### Phase 4 — Hub commands with acknowledgement · 🚧
+### Phase 4 — Hub commands with acknowledgement · ✅ completed 2026-10-28
 
 | ID | Task | Size |
 |---|---|---|
-| P4-1 | Migration `admin_commands` + RPCs. Extend the heartbeat response to carry pending commands; add ack call. | M |
-| P4-2 | Hub-side executor with a **hub-local allowlist** (default-deny, pinned by test): `force_resync`, `request_diagnostics`. Anything else is rejected and acked as `failed`. | L |
-| P4-3 | Diagnostics bundle: version, uptime, queue depth, shelved-order count, sync status, config flags, last N redacted log lines (use existing redaction). No bills, guests, PINs, secrets (I9). Stored privately; link expires. | M |
-| P4-4 | Command center UI with state timeline and honest "hub silent since …, command cannot be delivered" banner. | M |
+| P4-1 | Migration `admin_commands` + RPCs. Extend the heartbeat response to carry pending commands; add ack call. **✅ 2026-10-28: migration `026_admin_commands.sql` + Security Definer RPCs, heartbeat runner polling & ack** | M |
+| P4-2 | Hub-side executor with a **hub-local allowlist** (default-deny, pinned by test): `force_resync`, `request_diagnostics`. Anything else is rejected and acked as `failed`. **✅ 2026-10-28: `hub_server/lib/commandExecutor.js` with idempotent execution cache** | L |
+| P4-3 | Diagnostics bundle: version, uptime, queue depth, shelved-order count, sync status, config flags, last N redacted log lines (use existing redaction). No bills, guests, PINs, secrets (I9). Stored privately; link expires. **✅ 2026-10-28: `hub_server/lib/diagnostics.js` with Invariant I9 redaction** | M |
+| P4-4 | Command center UI with state timeline and honest "hub silent since …, command cannot be delivered" banner. **✅ 2026-10-28: `admin_web/src/screens/TenantCommands.jsx` + diagnostics inspector modal** | M |
 | P4-5 | `rotate_pairing_code`: **optional, 🔬**. Impact is that every handset re-enrols. Build only after human sign-off; warn if inside service hours. | M |
 
 ### Phase 5 — Billing ops · 🚧 (partly ❌ on G0-2)

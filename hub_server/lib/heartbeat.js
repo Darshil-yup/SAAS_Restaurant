@@ -60,6 +60,39 @@ export async function sendReport(client, restaurantId, report) {
 }
 
 /**
+ * Polls and executes pending commands for this restaurant via the command executor (§9, P4-2).
+ * Never throws: command processing errors are logged and swallowed so heartbeats are never blocked.
+ */
+export async function pollAndExecuteCommands(client, restaurantId, executor) {
+  if (!executor || !client || typeof client.rpc !== 'function') return { polled: 0, executed: 0 };
+  try {
+    const { data: commands, error } = await client.rpc('hub_poll_commands', { p_restaurant_id: restaurantId });
+    if (error || !Array.isArray(commands) || commands.length === 0) {
+      return { polled: 0, executed: 0 };
+    }
+
+    let executedCount = 0;
+    for (const cmd of commands) {
+      try {
+        const outcome = await executor.execute(cmd);
+        await client.rpc('hub_ack_command', {
+          p_command_id: cmd.id,
+          p_status: outcome.status,
+          p_result: outcome.result
+        });
+        executedCount++;
+      } catch (cmdErr) {
+        console.warn(`⚠️ Error executing/acking command ${cmd.id}:`, cmdErr.message);
+      }
+    }
+    return { polled: commands.length, executed: executedCount };
+  } catch (err) {
+    console.warn('⚠️ Hub command poll failed:', err.message);
+    return { polled: 0, executed: 0 };
+  }
+}
+
+/**
  * Reporting on a timer. `cloudSession()` gives `{ rid, client }` or null while the hub has no cloud; `collect()` says what the hub knows
  * at the moment of sending (so a queue that grew is reported as grown).
  *
@@ -67,7 +100,7 @@ export async function sendReport(client, restaurantId, report) {
  *   * A report that did not get through is remembered as a failure, and the time of the last one that DID is kept through it.
  *   * It never throws. It runs from a timer, and an exception there would take the hub down.
  */
-export function createHeartbeatRunner({ cloudSession, collect, now = () => new Date() }) {
+export function createHeartbeatRunner({ cloudSession, collect, executor, now = () => new Date() }) {
   let running = null;
   let last = { at: null, ok: null };
   const failed = error => { last = { at: last.at, ok: false }; return { ok: false, code: 'FAILED', error }; };
@@ -82,6 +115,12 @@ export function createHeartbeatRunner({ cloudSession, collect, now = () => new D
         const sent = await sendReport(cloud.client, cloud.rid, report);
         if (!sent.ok) return failed(sent.error);
         last = { at: report.reported_at, ok: true };
+
+        // Poll and process commands on heartbeat (P4-1, P4-2)
+        if (executor) {
+          await pollAndExecuteCommands(cloud.client, cloud.rid, executor);
+        }
+
         return { ok: true, at: report.reported_at };
       } catch (err) {
         console.warn('⚠️ Hub report failed:', err.message);

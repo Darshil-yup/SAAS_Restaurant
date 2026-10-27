@@ -298,5 +298,16 @@ describe('what an answer means', () => {
       method: 'PUT',
       body: JSON.stringify({ meta: { timezone: 'Asia/Kolkata' }, reason: 'Timezone update' })
     }));
+
+    await api.sendCommand(id, { command: 'force_resync', reason: 'Flush queue test', payload: { all: true } });
+    expect(fetchImpl).toHaveBeenLastCalledWith(`${BASE}/api/tenants/${id}/commands`, expect.objectContaining({
+      method: 'POST',
+      body: JSON.stringify({ command: 'force_resync', payload: { all: true }, reason: 'Flush queue test' })
+    }));
+
+    await api.listCommands(id, { status: 'requested', limit: 25 });
+    expect(fetchImpl).toHaveBeenLastCalledWith(`${BASE}/api/tenants/${id}/commands?status=requested&limit=25`, expect.objectContaining({
+      method: 'GET'
+    }));
   });
 });

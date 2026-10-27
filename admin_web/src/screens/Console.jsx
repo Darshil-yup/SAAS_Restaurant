@@ -10,6 +10,7 @@ import { AlertsInbox } from './AlertsInbox';
 import { AuditPage } from './AuditPage';
 import { ConsoleShell } from './parts';
 import { TenantAdminActions } from './TenantAdminActions';
+import { TenantCommands } from './TenantCommands';
 import { TenantTimeline } from './TenantTimeline';
 
 // The console once someone is in: the fleet (read again every minute), one restaurant, alerts inbox, and the audit log. It can change nothing.
@@ -146,6 +147,14 @@ export function Console({ api, me, clock, pollMs, tickMs, timeZone, download, on
               restaurantName={open.name}
               clock={clock}
               onUpdated={reload}
+            />
+            <TenantCommands
+              api={api}
+              restaurantId={open.id}
+              hubLastSeen={known?.hub?.seen_at}
+              clock={clock}
+              timeZone={timeZone}
+              onCommandSent={reload}
             />
             <TenantTimeline
               restaurantId={open.id}

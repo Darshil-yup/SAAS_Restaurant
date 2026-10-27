@@ -172,6 +172,58 @@ export function fakeApi(over = {}) {
       meta: { timezone: 'Asia/Kolkata', contact_phone: '9822012345' }
     })),
     updateTenantMeta: vi.fn(async (id, meta) => ({ success: true, generated_at: iso(0), restaurant_id: id, event_id: 106, meta })),
+    sendCommand: vi.fn(async (id, { command, payload, reason }) => ({
+      success: true,
+      generated_at: iso(0),
+      restaurant_id: id,
+      command_id: 'cmd-new',
+      event_id: 201,
+      status: 'requested'
+    })),
+    listCommands: vi.fn(async (id, { status } = {}) => ({
+      success: true,
+      generated_at: iso(0),
+      restaurant_id: id,
+      commands: [
+        {
+          id: 'cmd-1',
+          restaurant_id: id,
+          command: 'force_resync',
+          status: 'acked',
+          payload: {},
+          result: { ok: true, queued: 0 },
+          requested_at: iso(-30 * MIN),
+          delivered_at: iso(-29 * MIN),
+          acked_at: iso(-28 * MIN),
+          expires_at: iso(30 * MIN),
+          reason: 'Manual flush requested by operator',
+          requested_by_email: 'aman@example.test'
+        },
+        {
+          id: 'cmd-2',
+          restaurant_id: id,
+          command: 'request_diagnostics',
+          status: 'acked',
+          payload: {},
+          result: {
+            ok: true,
+            diagnostics: {
+              collected_at: iso(-10 * MIN),
+              environment: { hub_version: '1.2.0', uptime_seconds: 3600, node_version: 'v20.10.0', platform: 'win32' },
+              sync: { queued: 0, quarantined: 0 },
+              floor: { active_devices: 3, active_waiters: 4 },
+              recent_logs: ['Server listening on port 4000', 'Cloud sync connected']
+            }
+          },
+          requested_at: iso(-15 * MIN),
+          delivered_at: iso(-14 * MIN),
+          acked_at: iso(-10 * MIN),
+          expires_at: iso(23 * HOUR),
+          reason: 'Routine health check diagnostic',
+          requested_by_email: 'aman@example.test'
+        }
+      ]
+    })),
     audit: vi.fn(async () => auditPayload([auditEvent(3), auditEvent(2), auditEvent(1)])),
     auditCsv: vi.fn(async () => ({ blob: new Blob(['x']), filename: 'kullina-audit-2026-10-26.csv' })),
     verify: vi.fn(async (restaurant) => ({ success: true, generated_at: iso(0), restaurant_id: restaurant ?? null, ok: true, checked: 12, broken_at: null, reason: null })),

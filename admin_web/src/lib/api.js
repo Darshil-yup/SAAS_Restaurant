@@ -117,6 +117,13 @@ export function createAdminApi({ baseUrl, getToken, fetchImpl = (...args) => fet
     addNote: (id, { body, pinned } = {}) => json(`/api/tenants/${encodeURIComponent(id)}/notes`, { method: 'POST', body: { body, pinned } }),
     tenantDetail: id => json(`/api/tenants/${encodeURIComponent(id)}/detail`),
     updateTenantMeta: (id, { meta, reason } = {}) => json(`/api/tenants/${encodeURIComponent(id)}/meta`, { method: 'PUT', body: { meta, reason } }),
+    sendCommand: (id, { command, payload, reason, expires_in_hours } = {}) => json(`/api/tenants/${encodeURIComponent(id)}/commands`, { method: 'POST', body: { command, payload, reason, expires_in_hours } }),
+    listCommands: (id, { status, limit } = {}) => {
+      const qs = [];
+      if (status) qs.push(`status=${encodeURIComponent(status)}`);
+      if (limit) qs.push(`limit=${encodeURIComponent(limit)}`);
+      return json(`/api/tenants/${encodeURIComponent(id)}/commands${qs.length ? `?${qs.join('&')}` : ''}`);
+    },
     audit: filters => json(`/api/audit${queryOf(filters)}`),
     verify: restaurant => json(`/api/audit/verify${restaurant ? `?restaurant_id=${encodeURIComponent(restaurant)}` : ''}`),
     async auditCsv(filters) {

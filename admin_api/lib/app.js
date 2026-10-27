@@ -387,6 +387,38 @@ export function createAdminApp({ db, keys, config, now = Date.now, log = console
     return res.json({ ...stamp(), ...r });
   }));
 
+  app.post('/api/tenants/:id/commands', express.json(), asAdmin(async (req, res, run) => {
+    const { id } = req.params;
+    if (!UUID.test(id)) return res.status(404).json(NOT_FOUND);
+    const command = typeof req.body?.command === 'string' ? req.body.command.trim() : '';
+    const payload = typeof req.body?.payload === 'object' && req.body.payload !== null ? req.body.payload : {};
+    const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : '';
+    const expiresInHours = Number.isInteger(req.body?.expires_in_hours) && req.body.expires_in_hours > 0 ? req.body.expires_in_hours : null;
+
+    if (!command) {
+      return res.status(400).json({ success: false, code: 'BAD_REQUEST', error: 'Command name is required.' });
+    }
+    if (reason.length < 10) {
+      return res.status(400).json({ success: false, code: 'BAD_REQUEST', error: 'A reason of at least 10 characters is required (Invariant I4).' });
+    }
+
+    const r = (await run(q => q(
+      'SELECT public.admin_create_command($1::uuid, $2::varchar, $3::jsonb, $4::text, $5::integer) AS r',
+      [id, command, JSON.stringify(payload), reason, expiresInHours]
+    ))).rows[0].r;
+    return res.json({ ...stamp(), ...r });
+  }));
+
+  app.get('/api/tenants/:id/commands', asAdmin(async (req, res, run) => {
+    const { id } = req.params;
+    if (!UUID.test(id)) return res.status(404).json(NOT_FOUND);
+    const status = typeof req.query.status === 'string' && req.query.status.trim() ? req.query.status.trim() : null;
+    const limit = Math.min(Math.max(Number(one(req.query.limit)) || 50, 1), 100);
+
+    const rows = (await run(q => q('SELECT * FROM public.admin_list_commands($1::uuid, $2::varchar, $3::integer)', [id, status, limit]))).rows;
+    return res.json({ ...stamp(), commands: rows });
+  }));
+
   // Anything else is not here, signed in or not.
   app.use((req, res) => res.status(404).json(NOT_FOUND));
   return app;

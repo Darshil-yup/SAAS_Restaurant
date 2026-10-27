@@ -54,6 +54,7 @@ import { requestMessages } from './lib/bookingRequests.js';
 import { pullInbox } from './lib/bookingInbox.js';
 import { createInboxRunner, withinMs } from './lib/bookingInboxRunner.js';
 import { createHeartbeatRunner, makeCollector } from './lib/heartbeat.js';
+import { createCommandExecutor } from './lib/commandExecutor.js';
 import { bookingPageRoutes, pageMemory } from './lib/bookingPageRoutes.js';
 import { billingRoutes } from './lib/billingRoutes.js';
 import { deviceAuth, requireDevice, requireKitchenDevice, DEVICE_SCOPES, requireReception, requireReceptionFor, isReceptionRequest, extractToken, isLoopback, trustLocalAddress } from './lib/deviceAuth.js';
@@ -1742,9 +1743,17 @@ const HUB_STARTED_AT = new Date().toISOString();
 const HUB_VERSION = (() => {
   try { return JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf-8')).version ?? null; } catch { return null; }
 })();
+const commandExecutor = createCommandExecutor({
+  syncQueue,
+  deviceAuth,
+  waiterStore,
+  version: HUB_VERSION,
+  startedAt: HUB_STARTED_AT
+});
 const heartbeat = createHeartbeatRunner({
   cloudSession: hubCloud,
-  collect: makeCollector({ startedAt: HUB_STARTED_AT, version: HUB_VERSION, syncQueue, deviceAuth, waiterStore })
+  collect: makeCollector({ startedAt: HUB_STARTED_AT, version: HUB_VERSION, syncQueue, deviceAuth, waiterStore }),
+  executor: commandExecutor
 });
 
 /** What a screen is shown of a request: nothing that identifies the guest to the cloud or to loyalty. */
