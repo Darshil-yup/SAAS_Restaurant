@@ -126,6 +126,11 @@ export function createAdminApi({ baseUrl, getToken, fetchImpl = (...args) => fet
     },
     audit: filters => json(`/api/audit${queryOf(filters)}`),
     verify: restaurant => json(`/api/audit/verify${restaurant ? `?restaurant_id=${encodeURIComponent(restaurant)}` : ''}`),
+    billingMetrics: () => json('/api/billing/metrics'),
+    dunningQueue: ({ limit = 50 } = {}) => json(`/api/billing/dunning?limit=${encodeURIComponent(limit)}`),
+    cancelSubscription: (id, { reason, atCycleEnd = true } = {}) => json(`/api/tenants/${encodeURIComponent(id)}/subscription/cancel`, { method: 'POST', body: { reason, atCycleEnd } }),
+    changePlan: (id, { plan, reason, atCycleEnd = true } = {}) => json(`/api/tenants/${encodeURIComponent(id)}/subscription/change-plan`, { method: 'POST', body: { plan, reason, atCycleEnd } }),
+    syncSubscription: id => json(`/api/tenants/${encodeURIComponent(id)}/subscription/sync`, { method: 'POST' }),
     async auditCsv(filters) {
       const response = await send(`/api/audit.csv${queryOf(filters)}`);
       if (!response.ok) {

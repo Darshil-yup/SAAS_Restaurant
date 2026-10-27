@@ -309,5 +309,32 @@ describe('what an answer means', () => {
     expect(fetchImpl).toHaveBeenLastCalledWith(`${BASE}/api/tenants/${id}/commands?status=requested&limit=25`, expect.objectContaining({
       method: 'GET'
     }));
+
+    await api.billingMetrics();
+    expect(fetchImpl).toHaveBeenLastCalledWith(`${BASE}/api/billing/metrics`, expect.objectContaining({
+      method: 'GET'
+    }));
+
+    await api.dunningQueue({ limit: 30 });
+    expect(fetchImpl).toHaveBeenLastCalledWith(`${BASE}/api/billing/dunning?limit=30`, expect.objectContaining({
+      method: 'GET'
+    }));
+
+    await api.cancelSubscription(id, { reason: 'Merchant closing store', atCycleEnd: true });
+    expect(fetchImpl).toHaveBeenLastCalledWith(`${BASE}/api/tenants/${id}/subscription/cancel`, expect.objectContaining({
+      method: 'POST',
+      body: JSON.stringify({ reason: 'Merchant closing store', atCycleEnd: true })
+    }));
+
+    await api.changePlan(id, { plan: 'enterprise', reason: 'Upgraded to enterprise', atCycleEnd: true });
+    expect(fetchImpl).toHaveBeenLastCalledWith(`${BASE}/api/tenants/${id}/subscription/change-plan`, expect.objectContaining({
+      method: 'POST',
+      body: JSON.stringify({ plan: 'enterprise', reason: 'Upgraded to enterprise', atCycleEnd: true })
+    }));
+
+    await api.syncSubscription(id);
+    expect(fetchImpl).toHaveBeenLastCalledWith(`${BASE}/api/tenants/${id}/subscription/sync`, expect.objectContaining({
+      method: 'POST'
+    }));
   });
 });

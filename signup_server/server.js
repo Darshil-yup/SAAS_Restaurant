@@ -8,6 +8,7 @@ import { createRazorpayApi } from './lib/razorpayApi.js';
 import { publicBookingRoutes, bookingPageRoutes, parseTrustProxy } from './lib/publicBooking.js';
 import { opsRoutes, opsPageRoutes, opsEnabled } from './lib/opsRoutes.js';
 import { BILLABLE_PLANS, planIdFor, planForRazorpayPlanId, offeredPlans, validatePlan, isLive, canCancel, describeSubscription } from './lib/billing.js';
+import { internalAdminRoutes } from './lib/internalAdminRoutes.js';
 import { verifyWebhookSignature, readSubscriptionEvent, subscriptionPayload } from '../hub_server/lib/razorpay.js';
 
 // The operator service (§4.4): the one place that holds privileged credentials.
@@ -57,7 +58,8 @@ export function createApp({
   now = Date.now,
   minGapMs = 5000,
   distDir = DEFAULT_DIST,
-  trustProxy = env.TRUST_PROXY
+  trustProxy = env.TRUST_PROXY,
+  internalAdminSecret = env.INTERNAL_ADMIN_SECRET || operatorToken
 } = {}) {
   const app = express();
 
@@ -84,6 +86,15 @@ export function createApp({
   app.use(opsPageRoutes({ distDir, enabled: opsOn }));
 
   app.use(express.json({ limit: '100kb' }));
+
+  // Internal signed routes for admin-initiated subscription actions (Phase 5).
+  app.use('/internal/subscriptions', internalAdminRoutes({
+    cloud,
+    razorpay,
+    secret: internalAdminSecret,
+    env,
+    now
+  }));
 
   app.get('/health', (req, res) => res.json({ ok: true, configured: Boolean(cloud && operatorToken), billing: Boolean(cloud && razorpay.configured()), ops: opsOn }));
 

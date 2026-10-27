@@ -3,6 +3,7 @@ import express from 'express';
 import { verifyJwt, JwtError } from './jwt.js';
 import { SECURITY_HEADERS, corsHeaders, ipAllowed, createLimiter, requestIdFrom } from './security.js';
 import { toCsv } from './csv.js';
+import { signInternalRequest } from '../../signup_server/lib/internalAdminRoutes.js';
 import { OPS_LIMITS, shapeTenant, fleetSummary, attentionList, rankTenants, shapeEvent, shapeSubscription } from '../../common/opsRules.js';
 
 // The admin API (Phase 1, P1-3 / P1-5 / P1-6): what the console's web page talks to.
@@ -97,12 +98,14 @@ const CSV_COLUMNS = [
  * `db.asAdmin(claims, fn)` runs `fn(query)` as the dedicated role for the caller; `keys` says which keys a token may be verified against; `config`
  * is the checked configuration (config.js). `now` is the clock, for the tests.
  */
-export function createAdminApp({ db, keys, config, now = Date.now, log = console }) {
+export function createAdminApp({ db, keys, config, now = Date.now, log = console, fetchImpl = globalThis.fetch }) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', config.trustProxy ?? 0);
   const maxTenants = config.maxTenants ?? OPS_LIMITS.maxTenants;
   const wrong = createLimiter({ ...WRONG_TRIES, now });
+  const operatorServiceUrl = config?.operatorServiceUrl || process.env.OPERATOR_SERVICE_URL || 'http://127.0.0.1:4500';
+  const operatorServiceSecret = config?.operatorServiceSecret || process.env.INTERNAL_ADMIN_SECRET || process.env.SIGNUP_OPERATOR_TOKEN || 'internal_admin_secret_fallback';
 
   // Everything that leaves carries the headers, the request id, and the CORS answer for the configured web origin only.
   app.use((req, res, next) => {
@@ -149,7 +152,7 @@ export function createAdminApp({ db, keys, config, now = Date.now, log = console
     if (claims.aal !== 'aal2') {
       return res.status(403).json({ success: false, code: 'MFA_REQUIRED', error: 'Sign in with your second factor.' });
     }
-    req.admin = { sub: claims.sub, aal: claims.aal };
+    req.admin = { sub: claims.sub, aal: claims.aal, email: claims.email };
     return next();
   });
 
@@ -417,6 +420,132 @@ export function createAdminApp({ db, keys, config, now = Date.now, log = console
 
     const rows = (await run(q => q('SELECT * FROM public.admin_list_commands($1::uuid, $2::varchar, $3::integer)', [id, status, limit]))).rows;
     return res.json({ ...stamp(), commands: rows });
+  }));
+
+  // --- Phase 5: Billing Ops & Subscription Management ----------------------------------------------------
+
+  app.get('/api/billing/metrics', asAdmin(async (req, res, run) => {
+    const rows = (await run(q => q('SELECT public.admin_billing_metrics() AS metrics'))).rows;
+    return res.json({ ...stamp(), metrics: rows[0].metrics });
+  }));
+
+  app.get('/api/billing/dunning', asAdmin(async (req, res, run) => {
+    const limit = Math.min(Math.max(Number(one(req.query.limit)) || 50, 1), 100);
+    const rows = (await run(q => q('SELECT * FROM public.admin_dunning_queue($1::integer)', [limit]))).rows;
+    return res.json({ ...stamp(), dunning: rows });
+  }));
+
+  app.post('/api/tenants/:id/subscription/cancel', express.json(), asAdmin(async (req, res, run) => {
+    const { id } = req.params;
+    if (!UUID.test(id)) return res.status(404).json(NOT_FOUND);
+    const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : '';
+    if (reason.length < 10) {
+      return res.status(400).json({ success: false, code: 'BAD_REQUEST', error: 'A reason of at least 10 characters is required (Invariant I4).' });
+    }
+    const atCycleEnd = req.body?.atCycleEnd !== false;
+
+    // Call internal signed route on operator service
+    const timestamp = new Date(now()).toISOString();
+    const subPath = `/internal/subscriptions/${id}/cancel`;
+    const body = { reason, atCycleEnd };
+    const signature = signInternalRequest({ method: 'POST', path: subPath, timestamp, body, secret: operatorServiceSecret });
+
+    let opRes;
+    try {
+      opRes = await fetchImpl(`${operatorServiceUrl}${subPath}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Admin-Signature': signature,
+          'X-Admin-Timestamp': timestamp,
+          'X-Admin-Actor': req.admin.email || req.admin.sub
+        },
+        body: JSON.stringify(body)
+      });
+    } catch {
+      return res.status(502).json({ success: false, code: 'OPERATOR_UNREACHABLE', error: 'Could not reach operator service.' });
+    }
+
+    const json = await opRes.json().catch(() => null);
+    if (!opRes.ok) {
+      return res.status(opRes.status).json(json || { success: false, code: 'OPERATOR_ERROR', error: 'Operator service refused action.' });
+    }
+
+    return res.json({ ...stamp(), ...json });
+  }));
+
+  app.post('/api/tenants/:id/subscription/change-plan', express.json(), asAdmin(async (req, res, run) => {
+    const { id } = req.params;
+    if (!UUID.test(id)) return res.status(404).json(NOT_FOUND);
+    const plan = typeof req.body?.plan === 'string' ? req.body.plan.trim() : '';
+    const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : '';
+    if (!plan || !['pro', 'enterprise'].includes(plan)) {
+      return res.status(400).json({ success: false, code: 'BAD_REQUEST', error: 'Valid plan (pro or enterprise) is required.' });
+    }
+    if (reason.length < 10) {
+      return res.status(400).json({ success: false, code: 'BAD_REQUEST', error: 'A reason of at least 10 characters is required (Invariant I4).' });
+    }
+    const atCycleEnd = req.body?.atCycleEnd !== false;
+
+    const timestamp = new Date(now()).toISOString();
+    const subPath = `/internal/subscriptions/${id}/change-plan`;
+    const body = { plan, reason, atCycleEnd };
+    const signature = signInternalRequest({ method: 'POST', path: subPath, timestamp, body, secret: operatorServiceSecret });
+
+    let opRes;
+    try {
+      opRes = await fetchImpl(`${operatorServiceUrl}${subPath}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Admin-Signature': signature,
+          'X-Admin-Timestamp': timestamp,
+          'X-Admin-Actor': req.admin.email || req.admin.sub
+        },
+        body: JSON.stringify(body)
+      });
+    } catch {
+      return res.status(502).json({ success: false, code: 'OPERATOR_UNREACHABLE', error: 'Could not reach operator service.' });
+    }
+
+    const json = await opRes.json().catch(() => null);
+    if (!opRes.ok) {
+      return res.status(opRes.status).json(json || { success: false, code: 'OPERATOR_ERROR', error: 'Operator service refused action.' });
+    }
+
+    return res.json({ ...stamp(), ...json });
+  }));
+
+  app.post('/api/tenants/:id/subscription/sync', asAdmin(async (req, res, run) => {
+    const { id } = req.params;
+    if (!UUID.test(id)) return res.status(404).json(NOT_FOUND);
+
+    const timestamp = new Date(now()).toISOString();
+    const subPath = `/internal/subscriptions/${id}/sync`;
+    const signature = signInternalRequest({ method: 'POST', path: subPath, timestamp, body: {}, secret: operatorServiceSecret });
+
+    let opRes;
+    try {
+      opRes = await fetchImpl(`${operatorServiceUrl}${subPath}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Admin-Signature': signature,
+          'X-Admin-Timestamp': timestamp,
+          'X-Admin-Actor': req.admin.email || req.admin.sub
+        },
+        body: '{}'
+      });
+    } catch {
+      return res.status(502).json({ success: false, code: 'OPERATOR_UNREACHABLE', error: 'Could not reach operator service.' });
+    }
+
+    const json = await opRes.json().catch(() => null);
+    if (!opRes.ok) {
+      return res.status(opRes.status).json(json || { success: false, code: 'OPERATOR_ERROR', error: 'Operator service refused sync.' });
+    }
+
+    return res.json({ ...stamp(), ...json });
   }));
 
   // Anything else is not here, signed in or not.

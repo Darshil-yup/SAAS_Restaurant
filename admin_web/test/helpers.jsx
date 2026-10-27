@@ -227,6 +227,54 @@ export function fakeApi(over = {}) {
     audit: vi.fn(async () => auditPayload([auditEvent(3), auditEvent(2), auditEvent(1)])),
     auditCsv: vi.fn(async () => ({ blob: new Blob(['x']), filename: 'kullina-audit-2026-10-26.csv' })),
     verify: vi.fn(async (restaurant) => ({ success: true, generated_at: iso(0), restaurant_id: restaurant ?? null, ok: true, checked: 12, broken_at: null, reason: null })),
+    billingMetrics: vi.fn(async () => ({
+      success: true,
+      generated_at: iso(0),
+      metrics: {
+        mrr_inr: 4998,
+        arr_inr: 59976,
+        active_count: 2,
+        trialing_count: 1,
+        past_due_count: 1,
+        suspended_count: 0,
+        cancelled_count: 0,
+        comped_count: 0,
+        paid_active_count: 2,
+        churn_rate_pct: 0.0,
+        conversion_rate_pct: 66.7,
+        definitions: {
+          mrr: 'Sum of active paid Pro (Rs 2,499/mo) and Enterprise (Rs 5,999/mo) subscriptions, excluding active comp overrides.',
+          arr: 'Annualized Run Rate calculated as MRR * 12.',
+          churn_rate: 'Percentage of paying tenant base that cancelled or halted subscription within the last 30 days: churned / (paid_active + churned) * 100.',
+          conversion_rate: 'Percentage of completed trials that converted to a paid subscription: converted / total_matured_trials * 100.',
+          dunning_grace_days: '7-day standard grace window before unserviced past_due subscription payments degrade hub capabilities to Starter tier.'
+        }
+      }
+    })),
+    dunningQueue: vi.fn(async () => ({
+      success: true,
+      generated_at: iso(0),
+      dunning: [
+        {
+          restaurant_id: A_ID,
+          restaurant_name: 'Spice Route',
+          plan: 'pro',
+          plan_status: 'past_due',
+          current_period_end: iso(-4 * DAY),
+          days_in_grace: 4,
+          grace_period_days: 7,
+          in_grace: true,
+          last_payment_event: 'subscription.payment.failed',
+          last_event_at: iso(-4 * DAY),
+          next_action: 'Manual follow-up required (grace expiring)',
+          contact_person: 'Ramesh Sharma',
+          contact_phone: '+919822012345'
+        }
+      ]
+    })),
+    cancelSubscription: vi.fn(async (id, { reason }) => ({ success: true, generated_at: iso(0), restaurant_id: id, subscription: { status: 'cancelled' } })),
+    changePlan: vi.fn(async (id, { plan, reason }) => ({ success: true, generated_at: iso(0), restaurant_id: id, subscription: { plan_change_to: plan } })),
+    syncSubscription: vi.fn(async (id) => ({ success: true, generated_at: iso(0), restaurant_id: id, subscription: { status: 'active' } })),
     ...over
   };
 }

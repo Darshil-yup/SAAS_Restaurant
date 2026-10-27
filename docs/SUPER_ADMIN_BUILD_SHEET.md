@@ -173,14 +173,14 @@ Size: S (≤½ day), M (1–2 days), L (3+ days). Phases 1–4 can be built and 
 | P4-4 | Command center UI with state timeline and honest "hub silent since …, command cannot be delivered" banner. **✅ 2026-10-28: `admin_web/src/screens/TenantCommands.jsx` + diagnostics inspector modal** | M |
 | P4-5 | `rotate_pairing_code`: **optional, 🔬**. Impact is that every handset re-enrols. Build only after human sign-off; warn if inside service hours. | M |
 
-### Phase 5 — Billing ops · 🚧 (partly ❌ on G0-2)
+### Phase 5 — Billing ops · ✅ completed 2026-10-28 (P5-4 ❌ gated on CA answer D5)
 
 | ID | Task | Size |
 |---|---|---|
-| P5-1 | Metrics from `subscriptions` + `subscription_events`: MRR, active/trial/past-due/suspended counts, churn, trial→paid conversion. Define each metric in the doc; show the formula. | M |
-| P5-2 | Dunning queue: tenants in `past_due` with days-in-grace, last payment event, next action. | M |
-| P5-3 | Internal signed route in the operator service for admin-initiated subscription actions. `admin_api` never calls Razorpay itself. | M |
-| P5-4 | **Kullina's own GST invoicing to restaurants** — 🚧 gated on a CA's answer (D5): entity GSTIN, SAC code, rate, place of supply, e-invoicing applicability, invoice-number series. Do not guess any of these. | L |
+| P5-1 | Metrics from `subscriptions` + `subscription_events`: MRR, active/trial/past-due/suspended counts, churn, trial→paid conversion. Define each metric in the doc; show the formula. **✅ 2026-10-28: `admin_billing_metrics()` RPC + `BillingOps.jsx` deck with verbatim formulas, verified** | M |
+| P5-2 | Dunning queue: tenants in `past_due` with days-in-grace, last payment event, next action. **✅ 2026-10-28: `admin_dunning_queue()` RPC + `BillingOps.jsx` queue table with grace badges** | M |
+| P5-3 | Internal signed route in the operator service for admin-initiated subscription actions. `admin_api` never calls Razorpay itself. **✅ 2026-10-28: `internalAdminRoutes.js` HMAC-SHA256 signed service-to-service bridge, verified** | M |
+| P5-4 | **Kullina's own GST invoicing to restaurants** — 🚧 gated on a CA's answer (D5): entity GSTIN, SAC code, rate, place of supply, e-invoicing applicability, invoice-number series. Do not guess any of these. **🔒 Documented in UI compliance card; stays blocked awaiting CA sign-off** | L |
 
 ### Phase 6 — Onboarding · 🚧
 
