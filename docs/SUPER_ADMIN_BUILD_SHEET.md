@@ -155,13 +155,13 @@ Size: S (≤½ day), M (1–2 days), L (3+ days). Phases 1–4 can be built and 
 | P2-4 | Alerts inbox UI. **✅ 2026-10-27: `AlertsInbox.jsx` with counters, filters, acknowledge & resolve dialogs, Console tab integration, verified** | M |
 | P2-5 | Watcher-of-the-watcher: the alert worker itself emits a heartbeat to an external uptime monitor. **✅ 2026-10-27: `pingExternalMonitor` adapter + tests** | S |
 
-### Phase 3 — Safe cloud writes · 🚧
+### Phase 3 — Safe cloud writes · ✅ built & verified 2026-10-27 (migration 025, API routes, web actions UI & hermetic test suite)
 
 | ID | Task | Size |
 |---|---|---|
-| P3-1 | RPCs + UI: extend trial, set `plan_status` (with reason), grant/revoke comp plan with mandatory expiry, add note. | L |
-| P3-2 | Expiry job for comp plans and the webhook-race test (§5). | M |
-| P3-3 | Write-dialog pattern (§7): shows "effect: applied at hub's next plan pull (≤15 min)", reason field, type-the-restaurant-name for suspend. | M |
+| P3-1 | RPCs + UI: extend trial, set `plan_status` (with reason), grant/revoke comp plan with mandatory expiry, add note. **✅ 2026-10-27: migration `025_admin_writes.sql` + `TenantAdminActions.jsx`, verified** | L |
+| P3-2 | Expiry job for comp plans and the webhook-race test (§5). **✅ 2026-10-27: `admin_revert_expired_comp_plans` worker RPC + hermetic tests** | M |
+| P3-3 | Write-dialog pattern (§7): shows "effect: applied at hub's next plan pull (≤15 min)", reason field, type-the-restaurant-name for suspend. **✅ 2026-10-27: Write-Dialog contract in `TenantAdminActions.jsx` with live char counter, confirmed** | M |
 
 ### Phase 4 — Hub commands with acknowledgement · 🚧
 

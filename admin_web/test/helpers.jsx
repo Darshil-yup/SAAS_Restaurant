@@ -71,6 +71,17 @@ export const ME = { success: true, generated_at: iso(0), user: { id: 'f1', email
 
 /** A fake of the API client: every method is a mock, with sensible good answers that a test can replace. */
 export function fakeApi(over = {}) {
+  const notesStore = [
+    {
+      id: 'note-1',
+      restaurant_id: A_ID,
+      author_id: 'admin-1',
+      author_email: 'aman@example.test',
+      body: 'Onboarding call scheduled with owner next Tuesday.',
+      pinned: true,
+      created_at: iso(-2 * DAY)
+    }
+  ];
   return {
     me: vi.fn(async () => ME),
     recordSession: vi.fn(async () => ({ success: true, generated_at: iso(0), event_id: 7 })),
@@ -120,6 +131,47 @@ export function fakeApi(over = {}) {
     })),
     ackAlert: vi.fn(async (id, { note }) => ({ success: true, generated_at: iso(0), alert_id: id, status: 'acked' })),
     resolveAlert: vi.fn(async (id, { reason }) => ({ success: true, generated_at: iso(0), alert_id: id, status: 'resolved' })),
+    extendTrial: vi.fn(async (id, { days, reason }) => ({ success: true, generated_at: iso(0), restaurant_id: id, event_id: 101, new_trial_ends_at: iso(days * DAY), previous_trial_ends_at: null })),
+    setPlanStatus: vi.fn(async (id, { new_status, reason }) => ({ success: true, generated_at: iso(0), restaurant_id: id, event_id: 102, previous_status: 'active', new_status })),
+    grantCompPlan: vi.fn(async (id, { plan, expires_at, reason }) => ({ success: true, generated_at: iso(0), restaurant_id: id, event_id: 103, override_id: 'ovr-1', plan, expires_at })),
+    revokeCompPlan: vi.fn(async (id, { reason }) => ({ success: true, generated_at: iso(0), restaurant_id: id, event_id: 104, revoked_override_id: 'ovr-1' })),
+    tenantNotes: vi.fn(async (id) => ({
+      success: true,
+      generated_at: iso(0),
+      restaurant_id: id,
+      notes: [...notesStore]
+    })),
+    addNote: vi.fn(async (id, { body, pinned }) => {
+      const note = {
+        id: `note-${notesStore.length + 1}`,
+        restaurant_id: id,
+        author_id: 'admin-1',
+        author_email: 'aman@example.test',
+        body,
+        pinned: Boolean(pinned),
+        created_at: iso(0)
+      };
+      if (pinned) {
+        notesStore.unshift(note);
+      } else {
+        notesStore.push(note);
+      }
+      return {
+        success: true,
+        generated_at: iso(0),
+        restaurant_id: id,
+        event_id: 105,
+        note
+      };
+    }),
+    tenantDetail: vi.fn(async (id) => ({
+      success: true,
+      generated_at: iso(0),
+      restaurant_id: id,
+      plan_override: null,
+      meta: { timezone: 'Asia/Kolkata', contact_phone: '9822012345' }
+    })),
+    updateTenantMeta: vi.fn(async (id, meta) => ({ success: true, generated_at: iso(0), restaurant_id: id, event_id: 106, meta })),
     audit: vi.fn(async () => auditPayload([auditEvent(3), auditEvent(2), auditEvent(1)])),
     auditCsv: vi.fn(async () => ({ blob: new Blob(['x']), filename: 'kullina-audit-2026-10-26.csv' })),
     verify: vi.fn(async (restaurant) => ({ success: true, generated_at: iso(0), restaurant_id: restaurant ?? null, ok: true, checked: 12, broken_at: null, reason: null })),

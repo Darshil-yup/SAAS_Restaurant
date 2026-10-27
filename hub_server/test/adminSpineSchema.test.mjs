@@ -24,18 +24,27 @@ const OWNER_A = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 // The whole surface the admin API is allowed to call. A function added to this list is a decision; one that appears without it fails the pin below.
 const ADMIN_RPCS = [
   'admin_ack_alert',
+  'admin_add_note',
   'admin_auto_resolve_alert',
+  'admin_extend_trial',
   'admin_fleet',
+  'admin_get_tenant_detail',
+  'admin_grant_comp_plan',
   'admin_list_alerts',
   'admin_list_events',
+  'admin_list_notes',
   'admin_open_or_update_alert',
   'admin_ops_events',
   'admin_record_signin',
   'admin_resolve_alert',
+  'admin_revert_expired_comp_plans',
+  'admin_revoke_comp_plan',
+  'admin_set_plan_status',
   'admin_tenant',
   'admin_tenant_subscriptions',
   'admin_tenant_timeline',
   'admin_token_ack_alert',
+  'admin_update_tenant_meta',
   'admin_verify_chain',
   'admin_whoami'
 ];

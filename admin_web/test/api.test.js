@@ -248,4 +248,55 @@ describe('what an answer means', () => {
       expect(e.message).not.toMatch(/internal/);
     }
   });
+
+  it('Phase 3: dispatches trial, plan-status, comp-plan, notes, and meta requests', async () => {
+    const { api, fetchImpl } = make(ok({ success: true }));
+    const id = '11111111-1111-4111-8111-111111111111';
+
+    await api.extendTrial(id, { days: 14, reason: 'Valid reason here' });
+    expect(fetchImpl).toHaveBeenLastCalledWith(`${BASE}/api/tenants/${id}/trial`, expect.objectContaining({
+      method: 'POST',
+      body: JSON.stringify({ days: 14, reason: 'Valid reason here' })
+    }));
+
+    await api.setPlanStatus(id, { status: 'suspended', reason: 'Non-payment suspension' });
+    expect(fetchImpl).toHaveBeenLastCalledWith(`${BASE}/api/tenants/${id}/plan-status`, expect.objectContaining({
+      method: 'POST',
+      body: JSON.stringify({ status: 'suspended', reason: 'Non-payment suspension' })
+    }));
+
+    await api.grantCompPlan(id, { plan: 'pro', expires_at: '2027-01-01T00:00:00Z', reason: 'VIP sponsorship' });
+    expect(fetchImpl).toHaveBeenLastCalledWith(`${BASE}/api/tenants/${id}/comp-plan`, expect.objectContaining({
+      method: 'POST',
+      body: JSON.stringify({ plan: 'pro', expires_at: '2027-01-01T00:00:00Z', reason: 'VIP sponsorship' })
+    }));
+
+    await api.revokeCompPlan(id, { reason: 'Early termination' });
+    expect(fetchImpl).toHaveBeenLastCalledWith(`${BASE}/api/tenants/${id}/comp-plan`, expect.objectContaining({
+      method: 'DELETE',
+      body: JSON.stringify({ reason: 'Early termination' })
+    }));
+
+    await api.tenantNotes(id, { limit: 20 });
+    expect(fetchImpl).toHaveBeenLastCalledWith(`${BASE}/api/tenants/${id}/notes?limit=20`, expect.objectContaining({
+      method: 'GET'
+    }));
+
+    await api.addNote(id, { body: 'Printer connected', pinned: true });
+    expect(fetchImpl).toHaveBeenLastCalledWith(`${BASE}/api/tenants/${id}/notes`, expect.objectContaining({
+      method: 'POST',
+      body: JSON.stringify({ body: 'Printer connected', pinned: true })
+    }));
+
+    await api.tenantDetail(id);
+    expect(fetchImpl).toHaveBeenLastCalledWith(`${BASE}/api/tenants/${id}/detail`, expect.objectContaining({
+      method: 'GET'
+    }));
+
+    await api.updateTenantMeta(id, { meta: { timezone: 'Asia/Kolkata' }, reason: 'Timezone update' });
+    expect(fetchImpl).toHaveBeenLastCalledWith(`${BASE}/api/tenants/${id}/meta`, expect.objectContaining({
+      method: 'PUT',
+      body: JSON.stringify({ meta: { timezone: 'Asia/Kolkata' }, reason: 'Timezone update' })
+    }));
+  });
 });

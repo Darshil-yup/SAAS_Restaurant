@@ -163,7 +163,8 @@ export function createAdminApp({ db, keys, config, now = Date.now, log = console
         log.warn?.(`[admin_api] ${res.locals.requestId} the database refused the caller`);
         return res.status(403).json({ success: false, code: 'ADMIN_ONLY', error: 'This is for the administrators.' });
       }
-      if (err?.code === '22023') return res.status(400).json({ success: false, code: 'BAD_REQUEST', error: 'That request was not understood.' });
+      if (err?.code === '22023' || err?.code === '22000') return res.status(400).json({ success: false, code: 'BAD_REQUEST', error: err.message || 'That request was not understood.' });
+      if (err?.code === 'P0002') return res.status(404).json(NOT_FOUND);
       log.error?.(`[admin_api] ${res.locals.requestId} the database did not answer: ${err?.message}`);
       return res.status(502).json({ success: false, code: 'DATABASE', error: 'The database did not answer. Try again in a moment.' });
     }
@@ -283,6 +284,107 @@ export function createAdminApp({ db, keys, config, now = Date.now, log = console
     const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : null;
     const r = (await run(q => q('SELECT public.admin_resolve_alert($1::uuid, $2::text) AS r', [id, reason]))).rows[0].r;
     return res.json({ ...stamp(), alert_id: id, status: 'resolved' });
+  }));
+
+  // --- Phase 3: Safe Cloud Writes -------------------------------------------------------------------
+  app.post('/api/tenants/:id/trial', express.json(), asAdmin(async (req, res, run) => {
+    const { id } = req.params;
+    if (!UUID.test(id)) return res.status(404).json(NOT_FOUND);
+    const days = Number(req.body?.days);
+    const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : '';
+    if (!Number.isInteger(days) || days <= 0 || days > 365) {
+      return res.status(400).json({ success: false, code: 'BAD_REQUEST', error: 'Days must be an integer between 1 and 365.' });
+    }
+    if (reason.length < 10) {
+      return res.status(400).json({ success: false, code: 'BAD_REQUEST', error: 'A reason of at least 10 characters is required (Invariant I4).' });
+    }
+
+    const r = (await run(q => q('SELECT public.admin_extend_trial($1::uuid, $2::integer, $3::text) AS r', [id, days, reason]))).rows[0].r;
+    return res.json({ ...stamp(), ...r });
+  }));
+
+  app.post('/api/tenants/:id/plan-status', express.json(), asAdmin(async (req, res, run) => {
+    const { id } = req.params;
+    if (!UUID.test(id)) return res.status(404).json(NOT_FOUND);
+    const status = typeof req.body?.status === 'string' ? req.body.status.trim() : '';
+    const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : '';
+    if (reason.length < 10) {
+      return res.status(400).json({ success: false, code: 'BAD_REQUEST', error: 'A reason of at least 10 characters is required (Invariant I4).' });
+    }
+
+    const r = (await run(q => q('SELECT public.admin_set_plan_status($1::uuid, $2::text, $3::text) AS r', [id, status, reason]))).rows[0].r;
+    return res.json({ ...stamp(), ...r });
+  }));
+
+  app.post('/api/tenants/:id/comp-plan', express.json(), asAdmin(async (req, res, run) => {
+    const { id } = req.params;
+    if (!UUID.test(id)) return res.status(404).json(NOT_FOUND);
+    const plan = typeof req.body?.plan === 'string' ? req.body.plan.trim() : '';
+    const expiresAt = typeof req.body?.expires_at === 'string' ? req.body.expires_at : null;
+    const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : '';
+
+    if (!expiresAt || Number.isNaN(Date.parse(expiresAt))) {
+      return res.status(400).json({ success: false, code: 'BAD_REQUEST', error: 'A valid future ISO expires_at timestamp is required.' });
+    }
+    if (reason.length < 10) {
+      return res.status(400).json({ success: false, code: 'BAD_REQUEST', error: 'A reason of at least 10 characters is required (Invariant I4).' });
+    }
+
+    const r = (await run(q => q('SELECT public.admin_grant_comp_plan($1::uuid, $2::text, $3::timestamptz, $4::text) AS r', [id, plan, expiresAt, reason]))).rows[0].r;
+    return res.json({ ...stamp(), ...r });
+  }));
+
+  app.delete('/api/tenants/:id/comp-plan', express.json(), asAdmin(async (req, res, run) => {
+    const { id } = req.params;
+    if (!UUID.test(id)) return res.status(404).json(NOT_FOUND);
+    const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : (typeof req.query?.reason === 'string' ? req.query.reason.trim() : '');
+    if (reason.length < 10) {
+      return res.status(400).json({ success: false, code: 'BAD_REQUEST', error: 'A reason of at least 10 characters is required (Invariant I4).' });
+    }
+
+    const r = (await run(q => q('SELECT public.admin_revoke_comp_plan($1::uuid, $2::text) AS r', [id, reason]))).rows[0].r;
+    return res.json({ ...stamp(), ...r });
+  }));
+
+  app.get('/api/tenants/:id/notes', asAdmin(async (req, res, run) => {
+    const { id } = req.params;
+    if (!UUID.test(id)) return res.status(404).json(NOT_FOUND);
+    const limit = Math.min(Math.max(Number(one(req.query.limit)) || 50, 1), 200);
+
+    const rows = (await run(q => q('SELECT * FROM public.admin_list_notes($1::uuid, $2::integer)', [id, limit]))).rows;
+    return res.json({ ...stamp(), notes: rows });
+  }));
+
+  app.post('/api/tenants/:id/notes', express.json(), asAdmin(async (req, res, run) => {
+    const { id } = req.params;
+    if (!UUID.test(id)) return res.status(404).json(NOT_FOUND);
+    const body = typeof req.body?.body === 'string' ? req.body.body.trim() : '';
+    const pinned = Boolean(req.body?.pinned);
+    if (!body) {
+      return res.status(400).json({ success: false, code: 'BAD_REQUEST', error: 'Note body cannot be empty.' });
+    }
+
+    const r = (await run(q => q('SELECT public.admin_add_note($1::uuid, $2::text, $3::boolean) AS r', [id, body, pinned]))).rows[0].r;
+    return res.json({ ...stamp(), ...r });
+  }));
+
+  app.get('/api/tenants/:id/detail', asAdmin(async (req, res, run) => {
+    const { id } = req.params;
+    if (!UUID.test(id)) return res.status(404).json(NOT_FOUND);
+
+    const rows = (await run(q => q('SELECT * FROM public.admin_get_tenant_detail($1::uuid)', [id]))).rows;
+    if (rows.length === 0) return res.status(404).json(NOT_FOUND);
+    return res.json({ ...stamp(), tenant: rows[0] });
+  }));
+
+  app.put('/api/tenants/:id/meta', express.json(), asAdmin(async (req, res, run) => {
+    const { id } = req.params;
+    if (!UUID.test(id)) return res.status(404).json(NOT_FOUND);
+    const meta = typeof req.body?.meta === 'object' && req.body.meta !== null ? req.body.meta : req.body;
+    const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : null;
+
+    const r = (await run(q => q('SELECT public.admin_update_tenant_meta($1::uuid, $2::jsonb, $3::text) AS r', [id, JSON.stringify(meta), reason]))).rows[0].r;
+    return res.json({ ...stamp(), ...r });
   }));
 
   // Anything else is not here, signed in or not.

@@ -9,6 +9,7 @@ import { asOf } from '../lib/format';
 import { AlertsInbox } from './AlertsInbox';
 import { AuditPage } from './AuditPage';
 import { ConsoleShell } from './parts';
+import { TenantAdminActions } from './TenantAdminActions';
 import { TenantTimeline } from './TenantTimeline';
 
 // The console once someone is in: the fleet (read again every minute), one restaurant, alerts inbox, and the audit log. It can change nothing.
@@ -138,6 +139,13 @@ export function Console({ api, me, clock, pollMs, tickMs, timeZone, download, on
               nonce={nonce}
               onBack={() => setOpen(null)}
               onLeave={() => onLeave(ENDED)}
+            />
+            <TenantAdminActions
+              api={api}
+              restaurantId={open.id}
+              restaurantName={open.name}
+              clock={clock}
+              onUpdated={reload}
             />
             <TenantTimeline
               restaurantId={open.id}
