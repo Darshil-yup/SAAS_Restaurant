@@ -63,7 +63,14 @@ export function overdue(entry, now = new Date()) {
 const PARTY_MAX = 40;
 
 /** Check a booking the way the hub does, so the two never disagree about what is acceptable. */
-export function checkBooking(form, { now = new Date() } = {}) {
+export function toDatetimeLocal(iso) {
+  const d = new Date(iso);
+  if (!Number.isFinite(d.getTime())) return '';
+  const pad = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+export function checkBooking(form, { now = new Date(), initialAt = null } = {}) {
   const errors = {};
   const name = String(form?.guest_name ?? '').trim();
   if (!name) errors.guest_name = 'Whose booking is it?';
@@ -78,7 +85,9 @@ export function checkBooking(form, { now = new Date() } = {}) {
 
   const at = Date.parse(form?.at);
   if (!Number.isFinite(at)) errors.at = 'When is it for?';
-  else if (at < now.getTime() - 5 * 60000) errors.at = 'That time has already passed.';
+  else if (initialAt && Date.parse(initialAt) === at) {
+    // Keeping original time: allow even if already in the past
+  } else if (at < now.getTime() - 5 * 60000) errors.at = 'That time has already passed.';
 
   return { ok: Object.keys(errors).length === 0, errors };
 }

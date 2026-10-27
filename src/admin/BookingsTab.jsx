@@ -12,7 +12,7 @@ import { RewardsPanel } from './RewardsPanel';
 import { EmptyState, Field, ListSkeleton, NativeSelect, Notice, TextInput } from './ui';
 import {
   RESERVATION_LABEL, RESERVATION_TONE, WAITLIST_LABEL, WAITLIST_TONE,
-  bookingTime, bookingsSummary, checkBooking, checkWalkIn, dayLabel, defaultBookingTime, formatWait, ordinal, overdue, shiftDay, today, waitedMins
+  bookingTime, bookingsSummary, checkBooking, checkWalkIn, dayLabel, defaultBookingTime, formatWait, ordinal, overdue, shiftDay, today, toDatetimeLocal, waitedMins
 } from './lib/bookings';
 
 // The front-of-house diary (§4.6): tonight's bookings and who is waiting at the door.
@@ -62,11 +62,19 @@ function FormDialog({ open, title, description, confirmLabel, busy, canConfirm =
   );
 }
 
-function BookingDialog({ day, onSave, onCancel, busy, serverError, conflict }) {
-  const [form, setForm] = useState(() => ({ guest_name: '', phone: '', party_size: '2', at: defaultBookingTime(day), duration_mins: '90', note: '' }));
+function BookingDialog({ day, initial = null, onSave, onCancel, busy, serverError, conflict }) {
+  const isEdit = Boolean(initial);
+  const [form, setForm] = useState(() => ({
+    guest_name: initial?.guest_name ?? '',
+    phone: initial?.phone ?? '',
+    party_size: String(initial?.party_size ?? '2'),
+    at: initial?.at ? toDatetimeLocal(initial.at) : defaultBookingTime(day),
+    duration_mins: String(initial?.duration_mins ?? '90'),
+    note: initial?.note ?? ''
+  }));
   const [touched, setTouched] = useState(false);
   const [known, setKnown] = useState(null);
-  const check = checkBooking({ ...form, at: form.at });
+  const check = checkBooking({ ...form, at: form.at }, { initialAt: initial?.at });
   const set = key => e => { setForm(f => ({ ...f, [key]: e.target.value })); setTouched(true); };
   const err = key => (touched ? check.errors[key] : undefined);
 
@@ -89,9 +97,9 @@ function BookingDialog({ day, onSave, onCancel, busy, serverError, conflict }) {
   return (
     <FormDialog
       open
-      title="Take a booking"
-      description="The hub checks there is a table that size free at that time before it accepts."
-      confirmLabel={conflict ? 'Book it anyway' : 'Take the booking'}
+      title={isEdit ? 'Change booking' : 'Take a booking'}
+      description={isEdit ? 'Update details for this booking. The hub checks table availability.' : 'The hub checks there is a table that size free at that time before it accepts.'}
+      confirmLabel={conflict ? 'Book it anyway' : (isEdit ? 'Save changes' : 'Take the booking')}
       busy={busy}
       canConfirm={check.ok}
       onCancel={onCancel}
@@ -101,7 +109,9 @@ function BookingDialog({ day, onSave, onCancel, busy, serverError, conflict }) {
         party_size: Number(form.party_size),
         at: new Date(form.at).toISOString(),
         duration_mins: Number(form.duration_mins),
-        ...(form.note.trim() ? { note: form.note.trim() } : {}),
+        ...(isEdit
+          ? { note: form.note.trim() ? form.note.trim() : null }
+          : (form.note.trim() ? { note: form.note.trim() } : {})),
         ...(conflict ? { force: true } : {})
       })}
     >
@@ -145,8 +155,15 @@ function BookingDialog({ day, onSave, onCancel, busy, serverError, conflict }) {
   );
 }
 
-function WalkInDialog({ onSave, onCancel, busy, serverError }) {
-  const [form, setForm] = useState({ guest_name: '', phone: '', party_size: '2', quoted_wait_mins: '' });
+function WalkInDialog({ initial = null, onSave, onCancel, busy, serverError }) {
+  const isEdit = Boolean(initial);
+  const [form, setForm] = useState(() => ({
+    guest_name: initial?.guest_name ?? '',
+    phone: initial?.phone ?? '',
+    party_size: String(initial?.party_size ?? '2'),
+    quoted_wait_mins: initial?.quoted_wait_mins !== undefined && initial?.quoted_wait_mins !== null ? String(initial.quoted_wait_mins) : '',
+    note: initial?.note ?? ''
+  }));
   const [touched, setTouched] = useState(false);
   const check = checkWalkIn(form);
   const set = key => e => { setForm(f => ({ ...f, [key]: e.target.value })); setTouched(true); };
@@ -155,17 +172,26 @@ function WalkInDialog({ onSave, onCancel, busy, serverError }) {
   return (
     <FormDialog
       open
-      title="Add to the queue"
-      description="A number is optional — but without one there is no way to tell them their table is ready."
-      confirmLabel="Add to the queue"
+      title={isEdit ? 'Change queue entry' : 'Add to the queue'}
+      description={isEdit ? 'Update party size, wait time or contact for someone in the queue.' : 'A number is optional — but without one there is no way to tell them their table is ready.'}
+      confirmLabel={isEdit ? 'Save changes' : 'Add to the queue'}
       busy={busy}
       canConfirm={check.ok}
       onCancel={onCancel}
       onConfirm={() => onSave({
         guest_name: form.guest_name.trim(),
         party_size: Number(form.party_size),
-        ...(form.phone.trim() ? { phone: form.phone.trim() } : {}),
-        ...(form.quoted_wait_mins.trim() ? { quoted_wait_mins: Number(form.quoted_wait_mins) } : {})
+        ...(isEdit
+          ? {
+              phone: form.phone.trim() ? form.phone.trim() : null,
+              quoted_wait_mins: form.quoted_wait_mins.trim() ? Number(form.quoted_wait_mins) : null,
+              note: form.note.trim() ? form.note.trim() : null
+            }
+          : {
+              ...(form.phone.trim() ? { phone: form.phone.trim() } : {}),
+              ...(form.quoted_wait_mins.trim() ? { quoted_wait_mins: Number(form.quoted_wait_mins) } : {}),
+              ...(form.note.trim() ? { note: form.note.trim() } : {})
+            })
       })}
     >
       <Field label="Name" htmlFor="w-name" error={err('guest_name')}>
@@ -181,6 +207,9 @@ function WalkInDialog({ onSave, onCancel, busy, serverError }) {
       </div>
       <Field label="Phone (optional)" htmlFor="w-phone" error={err('phone')}>
         <TextInput id="w-phone" inputMode="tel" value={form.phone} onChange={set('phone')} invalid={Boolean(err('phone'))} placeholder="98765 43210" />
+      </Field>
+      <Field label="Note (optional)" htmlFor="w-note" hint="A table preference, high chair, waiting in the car.">
+        <TextInput id="w-note" value={form.note} onChange={set('note')} maxLength={200} />
       </Field>
       {serverError && <Notice tone="error">{serverError}</Notice>}
     </FormDialog>
@@ -382,6 +411,9 @@ export function BookingsTab({ notify }) {
                     <ContactButtons row={entry} label="their table is ready" />
                     {entry.reward_due && <Button className="h-9" disabled={busy} onClick={() => giveReward(entry, 'queue')}>Reward given</Button>}
                     {entry.reward_given_at && <Button variant="outline" className="h-9" disabled={busy} onClick={() => takeBackReward(entry, 'queue')}>Take back</Button>}
+                    {(entry.status === 'waiting' || entry.status === 'notified') && (
+                      <Button variant="outline" className="h-9" disabled={busy} onClick={() => setDialog({ type: 'walkin', initial: entry })}>Change</Button>
+                    )}
                     {entry.phone && entry.status === 'waiting' && (
                       <Button variant="outline" className="h-9" disabled={busy} onClick={() => run(() => hubSend('PUT', `/admin/waitlist/${encodeURIComponent(entry.id)}/status`, { status: 'notified' }), () => `${entry.guest_name} marked as messaged.`)}>
                         Mark messaged
@@ -433,6 +465,7 @@ export function BookingsTab({ notify }) {
                   )}
                   {r.status === 'booked' && (
                     <>
+                      <Button variant="outline" className="h-9" disabled={busy} onClick={() => setDialog({ type: 'booking', initial: r })}>Change</Button>
                       <Button className="h-9" disabled={busy} onClick={() => run(() => hubSend('PUT', `/admin/bookings/${encodeURIComponent(r.id)}/status`, { status: 'seated' }), () => `${r.guest_name} seated.`)}>Seat</Button>
                       <Button variant="outline" className="h-9" disabled={busy} onClick={() => run(() => hubSend('PUT', `/admin/bookings/${encodeURIComponent(r.id)}/status`, { status: 'no_show' }), () => `${r.guest_name} marked a no-show.`)}>No show</Button>
                       <Button variant="outline" className="h-9" disabled={busy} onClick={() => run(() => hubSend('PUT', `/admin/bookings/${encodeURIComponent(r.id)}/status`, { status: 'cancelled' }), () => `${r.guest_name}'s booking cancelled.`)}>Cancel</Button>
@@ -454,19 +487,43 @@ export function BookingsTab({ notify }) {
       {dialog?.type === 'booking' && (
         <BookingDialog
           day={day}
+          initial={dialog.initial}
           busy={busy}
           serverError={serverError}
           conflict={conflict}
           onCancel={close}
-          onSave={body => run(() => hubSend('POST', '/admin/bookings', body), r => `${r.reservation.guest_name} booked for ${bookingTime(r.reservation.at)}.`)}
+          onSave={body => {
+            if (dialog.initial) {
+              return run(
+                () => hubSend('PUT', `/admin/bookings/${encodeURIComponent(dialog.initial.id)}`, body),
+                r => `${r.reservation?.guest_name || body.guest_name}'s booking updated.`
+              );
+            }
+            return run(
+              () => hubSend('POST', '/admin/bookings', body),
+              r => `${r.reservation.guest_name} booked for ${bookingTime(r.reservation.at)}.`
+            );
+          }}
         />
       )}
       {dialog?.type === 'walkin' && (
         <WalkInDialog
+          initial={dialog.initial}
           busy={busy}
           serverError={serverError}
           onCancel={close}
-          onSave={body => run(() => hubSend('POST', '/admin/waitlist', body), r => `${r.entry.guest_name} added to the queue.`)}
+          onSave={body => {
+            if (dialog.initial) {
+              return run(
+                () => hubSend('PUT', `/admin/waitlist/${encodeURIComponent(dialog.initial.id)}`, body),
+                r => `${r.entry?.guest_name || body.guest_name}'s queue entry updated.`
+              );
+            }
+            return run(
+              () => hubSend('POST', '/admin/waitlist', body),
+              r => `${r.entry.guest_name} added to the queue.`
+            );
+          }}
         />
       )}
     </div>

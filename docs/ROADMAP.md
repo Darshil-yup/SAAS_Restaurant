@@ -686,7 +686,7 @@ milestones (§5) when a theme is pulled into a release.
   limits, which are deliberately modest constants in `signup_server/lib/bookingPage.js`,
   not settings. Migration 020 has not run on a hosted project, and nothing has been run
   against the real cloud.
-- 🟡 Changing a booking, or someone in the queue (2026-10-23). Until now a booking could only
+- ✅ Changing a booking, or someone in the queue (2026-10-23, completed 2026-10-27). Until now a booking could only
   be cancelled and taken again, which loses what has happened to it (the reminder that was
   sent, the reward that was given). The hub can now change a booking that is still to come
   (time, party, stay, name, number, note) and someone still waiting (the wait they were

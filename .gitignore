@@ -71,3 +71,6 @@ hub_server/data/invoices.json
 # The history of each bill: one JSON line per change, only ever appended to. Local to each hub.
 hub_server/data/invoice_events.jsonl
 hub_server/data/reports.json
+
+# Cloud retry quarantine queue
+hub_server/data/quarantine_sync_queue*.json

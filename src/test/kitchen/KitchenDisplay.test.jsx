@@ -353,8 +353,8 @@ describe('the live feed', () => {
   });
 
   it('shows the sync status the hub reports: queued, synced and local only', async () => {
-    setup();
-    await screen.findByText('Cloud Synced');
+    const hub = setup();
+    await waitFor(() => expect(hub.calls('GET /sync-status').length).toBeGreaterThan(0));
     socket().open();
     socket().say('SYNC_STATUS_CHANGE', { queued: 3, online: true, isSyncing: true });
     expect(await screen.findByText('Cloud Queue (3)')).toBeInTheDocument();

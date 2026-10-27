@@ -4,7 +4,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { BookingsTab } from '@/admin/BookingsTab';
-import { bookingTime, today, shiftDay, dayLabel, waitedMins, formatWait, overdue, checkBooking, checkWalkIn, bookingsSummary, defaultBookingTime, ordinal, checkReward } from '@/admin/lib/bookings';
+import { bookingTime, today, shiftDay, dayLabel, waitedMins, formatWait, overdue, checkBooking, checkWalkIn, bookingsSummary, defaultBookingTime, ordinal, checkReward, toDatetimeLocal } from '@/admin/lib/bookings';
 import { fakeHub } from '../helpers/fakeHub';
 
 // The front-of-house diary. Rules first, then the screen.
@@ -540,6 +540,99 @@ describe('bookings tab', () => {
       const reads = hub.calls('GET /admin/bookings').length;
       await userEvent.click(await screen.findByRole('button', { name: 'Turn off' }));
       await vi.waitFor(() => expect(hub.calls('GET /admin/bookings').length).toBeGreaterThan(reads));
+    });
+  });
+
+  describe('changing a booking or someone in the queue', () => {
+    it('toDatetimeLocal converts ISO strings to local datetime-local format', () => {
+      const d = new Date(2026, 9, 21, 19, 30);
+      expect(toDatetimeLocal(d.toISOString())).toBe('2026-10-21T19:30');
+      expect(toDatetimeLocal('invalid')).toBe('');
+    });
+
+    it('clicking Change on a booking opens the dialog prefilled and sends PUT /admin/bookings/:id', async () => {
+      const updated = { ...ASHA, guest_name: 'Asha Sharma', party_size: 4, note: 'Booth preferred' };
+      const { hub, notify } = setup({
+        'PUT /admin/bookings/res_1': { status: 200, body: { success: true, reservation: updated } }
+      });
+      const row = await screen.findByRole('listitem', { name: /Asha at/ });
+      await userEvent.click(within(row).getByRole('button', { name: 'Change' }));
+
+      const form = await screen.findByRole('dialog');
+      expect(within(form).getByText('Change booking')).toBeInTheDocument();
+      expect(within(form).getByLabelText('Name')).toHaveValue('Asha');
+      expect(within(form).getByLabelText('Phone')).toHaveValue('919876543210');
+      expect(within(form).getByLabelText('People')).toHaveValue('2');
+      expect(within(form).getByLabelText('Note (optional)')).toHaveValue('Window table');
+
+      await userEvent.clear(within(form).getByLabelText('Name'));
+      await userEvent.type(within(form).getByLabelText('Name'), 'Asha Sharma');
+      await userEvent.clear(within(form).getByLabelText('People'));
+      await userEvent.type(within(form).getByLabelText('People'), '4');
+      await userEvent.clear(within(form).getByLabelText('Note (optional)'));
+      await userEvent.type(within(form).getByLabelText('Note (optional)'), 'Booth preferred');
+
+      await userEvent.click(within(form).getByRole('button', { name: 'Save changes' }));
+
+      const calls = hub.calls('PUT /admin/bookings/res_1');
+      expect(calls).toHaveLength(1);
+      expect(calls[0].body.guest_name).toBe('Asha Sharma');
+      expect(calls[0].body.party_size).toBe(4);
+      expect(calls[0].body.note).toBe('Booth preferred');
+      expect(notify).toHaveBeenCalledWith("Asha Sharma's booking updated.");
+    });
+
+    it('changing a booking with an overbooking clash offers to book anyway', async () => {
+      const { hub } = setup({
+        'PUT /admin/bookings/res_1': ({ body }) => (body.force
+          ? { status: 200, body: { success: true, reservation: { ...ASHA, party_size: 10, overbooked: true } } }
+          : { status: 409, body: { success: false, code: 'FULLY_BOOKED', error: 'Every table that size is already booked then.', availability: { fitting: 1, taken: 1, free: 0 } } })
+      });
+      const row = await screen.findByRole('listitem', { name: /Asha at/ });
+      await userEvent.click(within(row).getByRole('button', { name: 'Change' }));
+
+      const form = await screen.findByRole('dialog');
+      await userEvent.clear(within(form).getByLabelText('People'));
+      await userEvent.type(within(form).getByLabelText('People'), '10');
+      await userEvent.click(within(form).getByRole('button', { name: 'Save changes' }));
+
+      expect(await within(form).findByText('No table free then')).toBeInTheDocument();
+      await userEvent.click(within(form).getByRole('button', { name: 'Book it anyway' }));
+
+      const calls = hub.calls('PUT /admin/bookings/res_1');
+      expect(calls).toHaveLength(2);
+      expect(calls[1].body.force).toBe(true);
+    });
+
+    it('clicking Change on a walk-in entry opens the dialog prefilled and sends PUT /admin/waitlist/:id', async () => {
+      const updated = { ...RAHUL, guest_name: 'Rahul V', party_size: 5, quoted_wait_mins: 30 };
+      const { hub, notify } = setup({
+        'PUT /admin/waitlist/wl_1': { status: 200, body: { success: true, entry: updated } }
+      });
+      const row = await screen.findByRole('listitem', { name: 'Rahul' });
+      await userEvent.click(within(row).getByRole('button', { name: 'Change' }));
+
+      const form = await screen.findByRole('dialog');
+      expect(within(form).getByText('Change queue entry')).toBeInTheDocument();
+      expect(within(form).getByLabelText('Name')).toHaveValue('Rahul');
+      expect(within(form).getByLabelText('People')).toHaveValue('3');
+      expect(within(form).getByLabelText('Told them (minutes)')).toHaveValue('20');
+
+      await userEvent.clear(within(form).getByLabelText('Name'));
+      await userEvent.type(within(form).getByLabelText('Name'), 'Rahul V');
+      await userEvent.clear(within(form).getByLabelText('People'));
+      await userEvent.type(within(form).getByLabelText('People'), '5');
+      await userEvent.clear(within(form).getByLabelText('Told them (minutes)'));
+      await userEvent.type(within(form).getByLabelText('Told them (minutes)'), '30');
+
+      await userEvent.click(within(form).getByRole('button', { name: 'Save changes' }));
+
+      const calls = hub.calls('PUT /admin/waitlist/wl_1');
+      expect(calls).toHaveLength(1);
+      expect(calls[0].body.guest_name).toBe('Rahul V');
+      expect(calls[0].body.party_size).toBe(5);
+      expect(calls[0].body.quoted_wait_mins).toBe(30);
+      expect(notify).toHaveBeenCalledWith("Rahul V's queue entry updated.");
     });
   });
 

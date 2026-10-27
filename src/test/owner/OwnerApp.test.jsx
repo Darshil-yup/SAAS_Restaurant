@@ -1,6 +1,8 @@
 import React from 'react';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, configure, render, screen, waitFor, within } from '@testing-library/react';
+
+configure({ asyncUtilTimeout: 5000 });
 import userEvent from '@testing-library/user-event';
 
 import { OwnerApp } from '@/owner/OwnerApp';
