@@ -1,6 +1,6 @@
-// What the admin console's page asks the admin API, and what it makes of the answer. It reads; the one write is recording that a person signed in. The
-// token goes in a header and nowhere else (never an address, never stored), and every way an answer can go wrong becomes one of a few kinds the
-// screens know how to word.
+// What the admin console's page asks the admin API, and what it makes of the answer. It reads; the writes are recording
+// that a person signed in, and acknowledging / resolving alerts. The token goes in a header and nowhere else (never an address,
+// never stored), and every way an answer can go wrong becomes one of a few kinds the screens know how to word.
 
 export class AdminApiError extends Error {
   constructor(kind, message) {
@@ -46,6 +46,17 @@ function queryOf(filters = {}) {
   return parts.length ? `?${parts.join('&')}` : '';
 }
 
+const ALERT_QUERY_KEYS = [['status', 'status'], ['severity', 'severity'], ['restaurantId', 'restaurant_id'], ['limit', 'limit']];
+function alertQueryOf(filters = {}) {
+  const parts = [];
+  for (const [key, name] of ALERT_QUERY_KEYS) {
+    const value = filters[key];
+    if (value === undefined || value === null || value === '') continue;
+    parts.push(`${name}=${encodeURIComponent(String(value))}`);
+  }
+  return parts.length ? `?${parts.join('&')}` : '';
+}
+
 const SAFE_NAME = /^[A-Za-z0-9._-]+$/;
 const fileNameOf = response => {
   const given = /filename="([^"]+)"/.exec(response.headers.get('content-disposition') ?? '')?.[1];
@@ -55,14 +66,17 @@ const fileNameOf = response => {
 export function createAdminApi({ baseUrl, getToken, fetchImpl = (...args) => fetch(...args) }) {
   const base = String(baseUrl).replace(/\/+$/, '');
 
-  async function send(path, { method = 'GET' } = {}) {
+  async function send(path, { method = 'GET', body } = {}) {
     let token;
     try { token = await getToken(); } catch { throw failure('denied'); }
     if (!token) throw failure('denied');
+    const headers = { Authorization: `Bearer ${token}`, Accept: 'application/json', 'X-Request-Id': requestId() };
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
     try {
       return await fetchImpl(`${base}${path}`, {
         method,
-        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json', 'X-Request-Id': requestId() },
+        headers,
+        body: body !== undefined ? JSON.stringify(body) : undefined,
         credentials: 'omit',
         cache: 'no-store',
         referrerPolicy: 'no-referrer',
@@ -86,6 +100,15 @@ export function createAdminApi({ baseUrl, getToken, fetchImpl = (...args) => fet
     recordSession: () => json('/api/session', { method: 'POST' }),
     fleet: () => json('/api/fleet'),
     tenant: id => json(`/api/tenants/${encodeURIComponent(id)}`),
+    timeline: (id, { beforeSeq, limit } = {}) => {
+      const qs = [];
+      if (beforeSeq) qs.push(`before_seq=${encodeURIComponent(beforeSeq)}`);
+      if (limit) qs.push(`limit=${encodeURIComponent(limit)}`);
+      return json(`/api/tenants/${encodeURIComponent(id)}/timeline${qs.length ? `?${qs.join('&')}` : ''}`);
+    },
+    alerts: (filters = {}) => json(`/api/alerts${alertQueryOf(filters)}`),
+    ackAlert: (id, { note } = {}) => json(`/api/alerts/${encodeURIComponent(id)}/ack`, { method: 'POST', body: { note } }),
+    resolveAlert: (id, { reason } = {}) => json(`/api/alerts/${encodeURIComponent(id)}/resolve`, { method: 'POST', body: { reason } }),
     audit: filters => json(`/api/audit${queryOf(filters)}`),
     verify: restaurant => json(`/api/audit/verify${restaurant ? `?restaurant_id=${encodeURIComponent(restaurant)}` : ''}`),
     async auditCsv(filters) {

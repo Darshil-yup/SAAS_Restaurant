@@ -192,7 +192,7 @@ const KitchenHubApp = () => {
 
     return () => {
       clearTimeout(graceTimer);
-      if (ws) ws.close();
+      if (ws) { ws.onclose = null; ws.close(); }
       clearInterval(interval);
     };
   }, []);

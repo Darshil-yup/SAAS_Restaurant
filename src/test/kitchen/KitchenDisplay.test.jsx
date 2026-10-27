@@ -77,7 +77,12 @@ beforeEach(() => {
   board = [T1()];
   sync = { queued: 0, online: true, isSyncing: false };
 });
-afterEach(() => { vi.useRealTimers(); localStorage.clear(); });
+afterEach(() => {
+  vi.clearAllTimers();
+  vi.useRealTimers();
+  localStorage.clear();
+  window.history.replaceState(null, '', '/');
+});
 
 describe('the page itself', () => {
   // The suite runs with CSS switched off, so a page that stopped loading its stylesheet would still pass every other test

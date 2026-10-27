@@ -89,6 +89,43 @@ describe('the routes', () => {
     expect(fetchImpl.mock.calls[0][0]).toBe(`${BASE}/api/tenants/a%20b%2Fc%3Fd`);
   });
 
+  it('queries tenant timeline with pagination params when given', async () => {
+    const { api, fetchImpl } = make(ok({ timeline: [] }));
+    await api.timeline('rest-1');
+    expect(fetchImpl.mock.calls[0][0]).toBe(`${BASE}/api/tenants/rest-1/timeline`);
+    await api.timeline('rest-1', { beforeSeq: 42, limit: 25 });
+    expect(fetchImpl.mock.calls[1][0]).toBe(`${BASE}/api/tenants/rest-1/timeline?before_seq=42&limit=25`);
+  });
+
+  it('queries alerts with optional filters', async () => {
+    const { api, fetchImpl } = make(ok({ alerts: [] }));
+    await api.alerts();
+    expect(fetchImpl.mock.calls[0][0]).toBe(`${BASE}/api/alerts`);
+    await api.alerts({ status: 'open', severity: 'P1', restaurantId: 'r1', limit: 10 });
+    const url = new URL(fetchImpl.mock.calls[1][0]);
+    expect(Object.fromEntries(url.searchParams)).toEqual({ status: 'open', severity: 'P1', restaurant_id: 'r1', limit: '10' });
+  });
+
+  it('acknowledges an alert with a POST body and JSON header', async () => {
+    const { api, fetchImpl } = make(ok({ success: true }));
+    await api.ackAlert('alt-1', { note: 'Looking into it' });
+    const [url, init] = fetchImpl.mock.calls[0];
+    expect(url).toBe(`${BASE}/api/alerts/alt-1/ack`);
+    expect(init.method).toBe('POST');
+    expect(init.headers['Content-Type']).toBe('application/json');
+    expect(JSON.parse(init.body)).toEqual({ note: 'Looking into it' });
+  });
+
+  it('resolves an alert with a POST body and JSON header', async () => {
+    const { api, fetchImpl } = make(ok({ success: true }));
+    await api.resolveAlert('alt-2', { reason: 'Network restored' });
+    const [url, init] = fetchImpl.mock.calls[0];
+    expect(url).toBe(`${BASE}/api/alerts/alt-2/resolve`);
+    expect(init.method).toBe('POST');
+    expect(init.headers['Content-Type']).toBe('application/json');
+    expect(JSON.parse(init.body)).toEqual({ reason: 'Network restored' });
+  });
+
   it('turns the audit filters into a query, leaving out what is empty', async () => {
     const { api, fetchImpl } = make(ok({ events: [] }));
     await api.audit({});

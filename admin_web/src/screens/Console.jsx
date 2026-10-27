@@ -6,16 +6,18 @@ import { FleetView } from '@/ops/FleetView';
 import { TenantView } from '@/ops/TenantView';
 import { relative } from '@/ops/lib/format';
 import { asOf } from '../lib/format';
+import { AlertsInbox } from './AlertsInbox';
 import { AuditPage } from './AuditPage';
 import { ConsoleShell } from './parts';
+import { TenantTimeline } from './TenantTimeline';
 
-// The console once someone is in: the fleet (read again every minute), one restaurant, and the audit log. It can change nothing.
+// The console once someone is in: the fleet (read again every minute), one restaurant, alerts inbox, and the audit log. It can change nothing.
 //
 // Every figure says when it was read. When a read fails the page says so and marks what is still on screen as older, with the time it was read; it is
 // never left looking current. When the very first read fails there is nothing to show, and nothing is shown.
 
 const ENDED = 'Your session ended. Sign in again.';
-const PLACES = [['fleet', 'Fleet'], ['audit', 'Audit log']];
+const PLACES = [['fleet', 'Fleet'], ['alerts', 'Alerts'], ['audit', 'Audit log']];
 
 export function Console({ api, me, clock, pollMs, tickMs, timeZone, download, onSignOut, onLeave }) {
   const [place, setPlace] = useState('fleet');
@@ -94,6 +96,19 @@ export function Console({ api, me, clock, pollMs, tickMs, timeZone, download, on
   let body;
   if (place === 'audit') {
     body = <AuditPage api={api} tenants={fleet?.tenants ?? []} clock={clock} timeZone={timeZone} download={download} onLeave={onLeave} />;
+  } else if (place === 'alerts') {
+    body = (
+      <AlertsInbox
+        api={api}
+        clock={clock}
+        timeZone={timeZone}
+        onSelectRestaurant={(id, name) => {
+          setPlace('fleet');
+          setOpen({ id, name });
+        }}
+        onLeave={onLeave}
+      />
+    );
   } else if (!fleet) {
     body = problem ? (
       <Notice tone="error" action={<Button variant="outline" className="h-9" onClick={refresh}>Try again</Button>}>{problem.message}</Notice>
@@ -113,16 +128,25 @@ export function Console({ api, me, clock, pollMs, tickMs, timeZone, download, on
           <Notice tone="warning">Only the first {fleet.tenants.length} restaurants are shown. There are more than this page can hold.</Notice>
         )}
         {open ? (
-          <TenantView
-            api={tenantApi}
-            token=""
-            target={open}
-            known={known}
-            fallbackNow={Date.parse(fleet.generated_at)}
-            nonce={nonce}
-            onBack={() => setOpen(null)}
-            onLeave={() => onLeave(ENDED)}
-          />
+          <>
+            <TenantView
+              api={tenantApi}
+              token=""
+              target={open}
+              known={known}
+              fallbackNow={Date.parse(fleet.generated_at)}
+              nonce={nonce}
+              onBack={() => setOpen(null)}
+              onLeave={() => onLeave(ENDED)}
+            />
+            <TenantTimeline
+              restaurantId={open.id}
+              api={api}
+              clock={clock}
+              timeZone={timeZone}
+              onLeave={onLeave}
+            />
+          </>
         ) : (
           <FleetView fleet={fleet} filters={filters} onFilters={setFilters} onOpen={(id, name) => setOpen({ id, name })} />
         )}

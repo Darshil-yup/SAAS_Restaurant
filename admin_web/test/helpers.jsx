@@ -76,6 +76,50 @@ export function fakeApi(over = {}) {
     recordSession: vi.fn(async () => ({ success: true, generated_at: iso(0), event_id: 7 })),
     fleet: vi.fn(async () => fleetPayload()),
     tenant: vi.fn(async (id) => tenantPayload(id, id === B_ID ? 'Chai Corner' : 'Spice Route')),
+    timeline: vi.fn(async (id) => ({
+      success: true,
+      generated_at: iso(0),
+      timeline: [
+        {
+          seq: 1,
+          occurred_at: iso(-5 * MIN),
+          source: 'hub',
+          type: 'alert_opened',
+          actor_type: 'system',
+          actor_email: null,
+          request_id: 'req-1',
+          payload: { rule: 'orders_shelved', severity: 'P1', title: 'Shelved orders', message: '4 orders shelved' },
+          row_hash: '1'.repeat(64)
+        }
+      ],
+      next_before_seq: null
+    })),
+    alerts: vi.fn(async () => ({
+      success: true,
+      generated_at: iso(0),
+      alerts: [
+        {
+          id: 'alt-1',
+          restaurant_id: A_ID,
+          restaurant_name: 'Spice Route',
+          rule: 'orders_shelved',
+          severity: 'P1',
+          status: 'open',
+          title: 'Shelved orders',
+          message: '4 orders shelved in hub quarantine',
+          details: { count: 4 },
+          opened_at: iso(-10 * MIN),
+          acked_at: null,
+          acked_by_email: null,
+          ack_note: null,
+          resolved_at: null,
+          resolved_by_email: null,
+          resolve_reason: null
+        }
+      ]
+    })),
+    ackAlert: vi.fn(async (id, { note }) => ({ success: true, generated_at: iso(0), alert_id: id, status: 'acked' })),
+    resolveAlert: vi.fn(async (id, { reason }) => ({ success: true, generated_at: iso(0), alert_id: id, status: 'resolved' })),
     audit: vi.fn(async () => auditPayload([auditEvent(3), auditEvent(2), auditEvent(1)])),
     auditCsv: vi.fn(async () => ({ blob: new Blob(['x']), filename: 'kullina-audit-2026-10-26.csv' })),
     verify: vi.fn(async (restaurant) => ({ success: true, generated_at: iso(0), restaurant_id: restaurant ?? null, ok: true, checked: 12, broken_at: null, reason: null })),

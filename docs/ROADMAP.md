@@ -7,7 +7,7 @@ this roadmap is scoped to any single tenant.
 
 Legend: ✅ shipped · 🟡 partial · ⬜ not started · 🚧 planned and specified · 🔬 R&D, only on sign-off · ❌ blocked on a person or an outside party
 
-**Last reconciled against the code:** 2026-10-26 for Phase 1 of the super admin console (§4.9a), the bill history and the Phase 0 gates; 2026-10-25 for §4.9 (the super admin plan below); the rest 2026-10-24 (M1 and M2 complete, M3 mostly
+**Last reconciled against the code:** 2026-10-27 for Phase 2 of the super admin console (§4.9a, M5), 2026-10-26 for Phase 1, the bill history and Phase 0 gates; 2026-10-25 for §4.9 (the super admin plan below); the rest 2026-10-24 (M1 and M2 complete, M3 mostly
 built, M4 mostly built). Between 2026-09-19 and 2026-10-13 the file lived on an
 unmerged `docs/roadmap` branch, so §6's maintenance rule could not be followed and
 the document fell a full two milestones behind. It is on the working line now, and
@@ -942,8 +942,9 @@ both phones within about 15 minutes and can be acknowledged; every plan change, 
 timeline; no code path lets an admin alter a tenant's bills; every number shows how fresh it is; and every claim in the docs says whether it was
 proven against a hosted project or only a stand-in.
 - 🟡 Phase 0 gates: hosted Supabase and Razorpay test-mode credentials are being set up by Aman (2026-10-26), so G0-1 and G0-2 have not run; ❌ decisions D1-D5 wait on people; ✅ the GST audit and the ledger analysis (read-only).
-- 🟡 Phase 1: the database spine (migration 023), the admin API and the page (`admin_web`) are built and proven on a real Postgres engine and stand-ins, and the page was looked at in a real browser; none of it has met a hosted project. 🚧 Phases 2-7 as in
-  the table in §4.9a; Phase 5 invoicing is ❌ on a CA's answer.
+- 🟡 Phase 1: the database spine (migration 023), the admin API and the page (`admin_web`) are built and proven on a real Postgres engine and stand-ins, and the page was looked at in a real browser; none of it has met a hosted project.
+- ✅ Phase 2 (Alerting & Timeline, 2026-10-27): migration 024 (`admin_alerts` + `admin_tenant_timeline`), alert engine (`common/alertEngine.js` rules P1/P2, quiet hours, escalation), HMAC-SHA256 push notifications (Ntfy, Telegram, one-tap ack), and Admin Web Alerts Inbox + unified spine Tenant Timeline screens. Proven hermetically on PGlite & Vitest with 302 backend tests and 178 admin web tests.
+  🚧 Phases 3-7 as in the table in §4.9a; Phase 5 invoicing is ❌ on a CA's answer.
 
 ---
 

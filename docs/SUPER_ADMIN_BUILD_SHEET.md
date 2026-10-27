@@ -145,15 +145,15 @@ Size: S (≤½ day), M (1–2 days), L (3+ days). Phases 1–4 can be built and 
 
 **Acceptance tests:** (a) non-admin tenant owner calling any admin RPC is denied; (b) admin without `aal2` is denied; (c) `UPDATE`/`DELETE` on `tenant_events` fails for every role including service role; (d) tampering a row breaks the hash chain check; (e) `actor_id` null with `actor_type='admin'` is rejected.
 
-### Phase 2 — Alerting and tenant timeline · 🚧
+### Phase 2 — Alerting and tenant timeline · ✅ built & verified 2026-10-27 (migration 024, engine, notify adapters, API & web UI)
 
 | ID | Task | Size |
 |---|---|---|
-| P2-1 | Tenant detail page: unified timeline over the spine (subscription, heartbeat anomalies, alerts, admin actions, notes), with "as of" stamps. | L |
-| P2-2 | Alert engine per §8 (rules, dedupe, state machine, escalation). | L |
-| P2-3 | Push channel adapter + acknowledgement links (§8). | M |
-| P2-4 | Alerts inbox UI. | M |
-| P2-5 | Watcher-of-the-watcher: the alert worker itself emits a heartbeat to an external uptime monitor. | S |
+| P2-1 | Tenant detail page: unified timeline over the spine (subscription, heartbeat anomalies, alerts, admin actions, notes), with "as of" stamps. **✅ 2026-10-27: `admin_tenant_timeline` RPC + `TenantTimeline.jsx` with cursored pagination, verified** | L |
+| P2-2 | Alert engine per §8 (rules, dedupe, state machine, escalation). **✅ 2026-10-27: `common/alertEngine.js`, quiet hours, P1/P2 evaluation, verified** | L |
+| P2-3 | Push channel adapter + acknowledgement links (§8). **✅ 2026-10-27: `admin_api/lib/notify/adapter.js` (HMAC token, Ntfy & Telegram adapters, one-tap ack), verified** | M |
+| P2-4 | Alerts inbox UI. **✅ 2026-10-27: `AlertsInbox.jsx` with counters, filters, acknowledge & resolve dialogs, Console tab integration, verified** | M |
+| P2-5 | Watcher-of-the-watcher: the alert worker itself emits a heartbeat to an external uptime monitor. **✅ 2026-10-27: `pingExternalMonitor` adapter + tests** | S |
 
 ### Phase 3 — Safe cloud writes · 🚧
 

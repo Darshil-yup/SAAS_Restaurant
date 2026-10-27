@@ -23,8 +23,21 @@ const OWNER_A = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 
 // The whole surface the admin API is allowed to call. A function added to this list is a decision; one that appears without it fails the pin below.
 const ADMIN_RPCS = [
-  'admin_fleet', 'admin_list_events', 'admin_ops_events', 'admin_record_signin', 'admin_tenant',
-  'admin_tenant_subscriptions', 'admin_verify_chain', 'admin_whoami'
+  'admin_ack_alert',
+  'admin_auto_resolve_alert',
+  'admin_fleet',
+  'admin_list_alerts',
+  'admin_list_events',
+  'admin_open_or_update_alert',
+  'admin_ops_events',
+  'admin_record_signin',
+  'admin_resolve_alert',
+  'admin_tenant',
+  'admin_tenant_subscriptions',
+  'admin_tenant_timeline',
+  'admin_token_ack_alert',
+  'admin_verify_chain',
+  'admin_whoami'
 ];
 // Not callable by anyone but the database's owner (and, where stated, the operator service): they are how the rest is built.
 const OWNER_ONLY = ['spine_assert_admin', 'record_tenant_event', 'tenant_events_verify', 'seed_admin_user', 'deactivate_admin_user'];
@@ -121,7 +134,7 @@ test('nobody else may run the admin functions, the builders or the seed: not ano
 });
 
 test('no one holds any privilege on the allowlist or the spine: they are read and written only through functions', async () => {
-  for (const table of ['admin_users', 'tenant_events']) {
+  for (const table of ['admin_users', 'tenant_events', 'admin_alerts']) {
     for (const role of ['anon', 'authenticated', 'service_role', 'kullina_admin']) {
       for (const priv of ['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE']) {
         const [r] = await rows(`SELECT has_table_privilege($1, $2, $3) AS can`, [role, `public.${table}`, priv]);

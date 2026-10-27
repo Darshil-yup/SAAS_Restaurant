@@ -23,20 +23,26 @@ async function open(api = fakeApi(), props = {}) {
 afterEach(() => { vi.useRealTimers(); });
 
 describe('the shell', () => {
-  it('names the console and the person in it, and offers the two places to go', async () => {
+  it('names the console and the person in it, and offers the places to go', async () => {
     await open();
     expect(screen.getByRole('heading', { level: 1, name: /kullina admin/i })).toBeInTheDocument();
     expect(screen.getByText('aman@example.test')).toBeInTheDocument();
     const nav = screen.getByRole('navigation');
     expect(within(nav).getByRole('button', { name: /fleet/i })).toHaveAttribute('aria-current', 'page');
+    expect(within(nav).getByRole('button', { name: /alerts/i })).not.toHaveAttribute('aria-current');
     expect(within(nav).getByRole('button', { name: /audit log/i })).not.toHaveAttribute('aria-current');
   });
 
   it('moves between the places and says which one it is on', async () => {
     const { user } = await open();
+    await user.click(screen.getByRole('button', { name: /^alerts$/i }));
+    expect(await screen.findByText(/p1 urgent/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^alerts$/i })).toHaveAttribute('aria-current', 'page');
+
     await user.click(screen.getByRole('button', { name: /audit log/i }));
     expect(await screen.findByRole('heading', { name: /^audit log$/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /audit log/i })).toHaveAttribute('aria-current', 'page');
+
     await user.click(screen.getByRole('button', { name: /^fleet$/i }));
     expect((await screen.findAllByText('Spice Route')).length).toBeGreaterThan(0);
   });
@@ -186,6 +192,7 @@ describe('one restaurant', () => {
     await waitFor(() => expect(api.tenant).toHaveBeenCalledWith(A_ID));
     expect(await screen.findByRole('heading', { name: 'Spice Route' })).toBeInTheDocument();
     expect(await screen.findByText(/subscriptions/i)).toBeInTheDocument();
+    expect(await screen.findByText(/unified timeline/i)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /all restaurants/i }));
     expect(await screen.findByText('Chai Corner')).toBeInTheDocument();
   });

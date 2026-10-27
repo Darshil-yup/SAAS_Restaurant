@@ -120,6 +120,21 @@ export function createAdminApp({ db, keys, config, now = Date.now, log = console
 
   app.get('/healthz', (req, res) => res.json({ ok: true }));
 
+  app.get('/alerts/:id/ack', async (req, res) => {
+    const { id } = req.params;
+    const token = one(req.query.token);
+    if (!UUID.test(id) || !token) return res.status(400).send('Invalid acknowledge link.');
+
+    try {
+      await db.asAdmin({ sub: '00000000-0000-0000-0000-000000000000', aal: 'aal2' }, q =>
+        q('SELECT public.admin_token_ack_alert($1::uuid, $2::text)', [id, token])
+      );
+      return res.send('<!DOCTYPE html><html><head><title>Alert Acknowledged</title></head><body><h2>Alert Acknowledged</h2><p>The alert has been acknowledged in the Super Admin Console.</p></body></html>');
+    } catch {
+      return res.status(403).send('Could not acknowledge alert: token expired or invalid.');
+    }
+  });
+
   // --- everything under /api needs a real token with a second factor -----------------------------------------------------------------
   app.use('/api', async (req, res, next) => {
     if (wrong.blocked(req.ip)) return res.status(429).json({ success: false, code: 'TOO_MANY', error: 'Too many wrong tries. Wait a while and try again.' });
@@ -227,6 +242,47 @@ export function createAdminApp({ db, keys, config, now = Date.now, log = console
       subscriptions: subscriptions.map(shapeSubscription),
       events: events.map(shapeEvent)
     });
+  }));
+
+  app.get('/api/tenants/:id/timeline', asAdmin(async (req, res, run) => {
+    const { id } = req.params;
+    if (!UUID.test(id)) return res.status(404).json(NOT_FOUND);
+    const limit = Math.min(Math.max(Number(one(req.query.limit)) || 50, 1), 200);
+    const beforeSeq = one(req.query.before_seq) ? Number(one(req.query.before_seq)) : null;
+
+    const rows = (await run(q => q('SELECT * FROM public.admin_tenant_timeline($1::uuid, $2::integer, $3::bigint)', [id.toLowerCase(), limit, beforeSeq]))).rows;
+    return res.json({
+      ...stamp(),
+      timeline: rows,
+      next_before_seq: rows.length === limit ? Number(rows[rows.length - 1].seq ?? rows[rows.length - 1].chain_seq) : null
+    });
+  }));
+
+  app.get('/api/alerts', asAdmin(async (req, res, run) => {
+    const status = one(req.query.status) || null;
+    const severity = one(req.query.severity) || null;
+    const restaurantId = one(req.query.restaurant_id) || null;
+    if (restaurantId && !UUID.test(restaurantId)) return res.status(400).json({ success: false, code: 'BAD_REQUEST', error: 'restaurant_id is not an id.' });
+    const limit = Math.min(Math.max(Number(one(req.query.limit)) || 100, 1), 500);
+
+    const rows = (await run(q => q('SELECT * FROM public.admin_list_alerts($1, $2, $3::uuid, $4::integer)', [status, severity, restaurantId, limit]))).rows;
+    return res.json({ ...stamp(), alerts: rows });
+  }));
+
+  app.post('/api/alerts/:id/ack', express.json(), asAdmin(async (req, res, run) => {
+    const { id } = req.params;
+    if (!UUID.test(id)) return res.status(404).json(NOT_FOUND);
+    const note = typeof req.body?.note === 'string' ? req.body.note.trim() : null;
+    const r = (await run(q => q('SELECT public.admin_ack_alert($1::uuid, $2::text) AS r', [id, note]))).rows[0].r;
+    return res.json({ ...stamp(), alert_id: id, status: 'acked' });
+  }));
+
+  app.post('/api/alerts/:id/resolve', express.json(), asAdmin(async (req, res, run) => {
+    const { id } = req.params;
+    if (!UUID.test(id)) return res.status(404).json(NOT_FOUND);
+    const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : null;
+    const r = (await run(q => q('SELECT public.admin_resolve_alert($1::uuid, $2::text) AS r', [id, reason]))).rows[0].r;
+    return res.json({ ...stamp(), alert_id: id, status: 'resolved' });
   }));
 
   // Anything else is not here, signed in or not.
