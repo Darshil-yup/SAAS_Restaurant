@@ -800,8 +800,7 @@ milestones (§5) when a theme is pulled into a release.
   the cloud, not revenue; a restaurant's money is its own. No alerting: it tells you when you look. It has not run
   against a hosted Supabase project or a public address, and migration 021 has not run on one. On a phone the
   table scrolls sideways. **The plan to close all of this is the super admin console below.**
-- ⬜ One-click hub installer for Windows (auto-start service, firewall rule,
-  update channel) — M3 · PR 20.
+- ✅ One-click hub installer for Windows (`deploy/windows/install-hub.ps1`, auto-start service, firewall rule, status & uninstaller preserving data) — M3 · PR 20 (2026-10-27).
 - ⬜ Signed auto-updates for the hub binary.
 
 #### 4.9a Super admin console: the plan  🚧
@@ -915,7 +914,7 @@ The product can onboard a new restaurant without engineering.
 - 🟡 PR 19 — Razorpay chosen; the webhooks, plan status and the owner's start /
   switch / cancel flow are built and tested against stand-ins (2026-10-23). There
   are no keys, and Razorpay has never been called for real.
-- 🟡 PR 20 — the fleet view is built (the read-only operator console, 2026-10-24); the Windows installer is not.
+- ✅ PR 20 — the fleet view is built (operator console, 2026-10-24) and the one-click Windows hub service installer is built (`deploy/windows/`, 2026-10-27).
 - 🟡 4.10 CHANGELOG and CONTRIBUTING are written; LICENSE is the owner's call, deferred to later (2026-10-26).
 
 ### M4 — Customer surfaces  🟡

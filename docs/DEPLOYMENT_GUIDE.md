@@ -25,14 +25,30 @@ New-NetFirewallRule -DisplayName "Mejwani POS Hub Server (Port 4000)" -Direction
 
 ## 2. Server Startup & Service Management
 
-### Manual Startup
+### Recommended: One-Click Windows Service Installer (Turnkey)
+For Windows reception laptops, a turnkey installer script is provided in `deploy/windows/`:
+1. Double-click `deploy/windows/install-hub.bat` (or run PowerShell as Administrator: `powershell -ExecutionPolicy Bypass -File deploy\windows\install-hub.ps1`).
+2. The installer automatically:
+   - Verifies Node.js runtime (v18+).
+   - Builds static frontend assets (`npm run build`).
+   - Configures the Windows Defender Firewall inbound rule for port 4000.
+   - Registers an auto-restart Windows background service (`KullinaPOSHubService`) that starts on system boot.
+   - Creates desktop shortcuts for **Kullina Kitchen KDS** and **Kullina Reception Admin**.
+   - Detects active LAN IP addresses and displays Waiter PWA links.
+
+**Management Commands:**
+- **Check Status:** `deploy\windows\status-hub.bat` (or `powershell -File deploy\windows\status-hub.ps1`)
+- **Uninstall Service:** `deploy\windows\uninstall-hub.bat` (or `powershell -File deploy\windows\uninstall-hub.ps1` — restaurant data in `hub_server/data/` is strictly preserved).
+- **Service Logs:** `logs\hub-service.log` and `logs\hub-service.err.log`
+
+### Manual Startup (Development & Testing)
 ```bash
 cd /path/to/SAAS_Restaurant
 npm run build
 npm run hub
 ```
 
-### Auto-Start on Windows Boot (pm2 or nssm)
+### Alternative Auto-Start with pm2 (CLI-only environments)
 To ensure the hub server restarts automatically if the laptop reboots:
 
 Using `pm2`:
