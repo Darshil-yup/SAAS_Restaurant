@@ -21,7 +21,7 @@ const TENANT = {
   pairing_code: 'SPG-4821',
   plan: 'pro',
   plan_status: 'trialing',
-  trial_ends_at: '2026-10-28T00:00:00.000Z',
+  trial_ends_at: '2099-10-28T00:00:00.000Z',
   current_period_end: null
 };
 

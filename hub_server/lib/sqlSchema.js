@@ -12,15 +12,32 @@ const DB = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '
 
 const stripComments = sql => sql.split(/\r?\n/).map(l => l.replace(/--.*$/, '')).join('\n');
 
-/** Splits on commas that are not inside parentheses. */
+/** Splits on commas that are not inside parentheses or string literals. */
 function topLevel(body) {
   const parts = [];
   let depth = 0;
+  let inString = false;
   let cur = '';
-  for (const ch of body) {
-    if (ch === '(') depth++;
-    if (ch === ')') depth--;
-    if (ch === ',' && depth === 0) { parts.push(cur); cur = ''; } else cur += ch;
+  for (let i = 0; i < body.length; i++) {
+    const ch = body[i];
+    if (ch === "'") {
+      if (inString && i + 1 < body.length && body[i + 1] === "'") {
+        cur += "''";
+        i++;
+        continue;
+      }
+      inString = !inString;
+    }
+    if (!inString) {
+      if (ch === '(') depth++;
+      if (ch === ')') depth--;
+    }
+    if (ch === ',' && depth === 0 && !inString) {
+      parts.push(cur);
+      cur = '';
+    } else {
+      cur += ch;
+    }
   }
   if (cur.trim()) parts.push(cur);
   return parts.map(p => p.trim()).filter(Boolean);
