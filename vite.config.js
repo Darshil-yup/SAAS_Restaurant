@@ -29,10 +29,17 @@ export default defineConfig({
     port: 3000,
     host: true,
     allowedHosts: true,
-    // The booking page and the operator console talk to the operator service, which serves them in production; in development it is somewhere else.
+    // The booking page and the operator console talk to the operator service; diner, hub and admin APIs talk to the Hub server.
     proxy: {
       '/public/booking': process.env.OPERATOR_DEV_URL || 'http://localhost:4500',
-      '/ops/api': process.env.OPERATOR_DEV_URL || 'http://localhost:4500'
+      '/ops/api': process.env.OPERATOR_DEV_URL || 'http://localhost:4500',
+      '/public': process.env.HUB_DEV_URL || 'http://localhost:4000',
+      '/dashboard-data': process.env.HUB_DEV_URL || 'http://localhost:4000',
+      '/api': process.env.HUB_DEV_URL || 'http://localhost:4000',
+      '/live': {
+        target: process.env.HUB_DEV_URL || 'http://localhost:4000',
+        ws: true
+      }
     }
   }
 });

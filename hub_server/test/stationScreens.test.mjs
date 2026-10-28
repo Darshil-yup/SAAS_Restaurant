@@ -297,6 +297,19 @@ test('hub: the page itself is public like /waiter -- it carries nothing, the dat
   assert.equal(res.status, 200);
 });
 
+test('hub: /station without a subpath serves station.html so the client can display station chooser instructions', async () => {
+  const res = await call(remote, '/station');
+  assert.equal(res.status, 200);
+  assert.match(await res.text(), /<title>Station<\/title>/);
+});
+
+test('hub: /owner serves owner.html if present', async () => {
+  fs.writeFileSync(path.join(distDir, 'owner.html'), '<!doctype html><title>Owner</title>');
+  const res = await call(remote, '/owner');
+  assert.equal(res.status, 200);
+  assert.match(await res.text(), /<title>Owner<\/title>/);
+});
+
 test('hub: with no build, the page says so rather than serving the wrong thing', async () => {
   const empty = fs.mkdtempSync(path.join(os.tmpdir(), 'station-empty-'));
   const hub = await startHub({ trustLoopback: true, menu: MENU, tables: TABLES, env: { HUB_DIST_DIR: empty } });

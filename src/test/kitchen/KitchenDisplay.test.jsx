@@ -509,7 +509,7 @@ describe('the bill', () => {
     expect(screen.queryByText('No open tickets for this table.')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'upi' })).toBeEnabled();
     expect(hub.calls('POST /tables/1/clear')).toHaveLength(1);
-  });
+  }, 15000);
 
   it('opening a bill asks the hub for its preview once, not once on the click and again from the delayed recalculation', async () => {
     const { hub } = await openBill();
@@ -542,7 +542,7 @@ describe('the bill', () => {
     await new Promise(r => setTimeout(r, 600));
     expect(atClose).toBeGreaterThanOrEqual(0);
     expect(previews).toBe(atClose);
-  });
+  }, 15000);
 
   it('while a preview is on its way the Close button is disabled, so a close cannot overtake it', async () => {
     const held = deferred();

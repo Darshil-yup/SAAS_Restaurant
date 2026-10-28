@@ -2627,9 +2627,9 @@ app.get('/kds/screens', requireReception, (req, res) => {
 
 // The page a station tablet opens. Static, like /waiter: everything it shows comes through the
 // authenticated routes, so the page itself carries nothing.
-app.get('/station/:station', (req, res) => {
-  const station = String(req.params.station).toLowerCase();
-  if (!STATION_IDS.includes(station)) return res.status(404).type('text/plain').send(`No such station. Use one of: ${STATION_IDS.join(', ')}.`);
+app.get(['/station', '/station/:station'], (req, res) => {
+  const station = req.params.station ? String(req.params.station).toLowerCase() : null;
+  if (station && !STATION_IDS.includes(station)) return res.status(404).type('text/plain').send(`No such station. Use one of: ${STATION_IDS.join(', ')}.`);
   const page = path.join(distPath, 'station.html');
   if (!fs.existsSync(page)) return res.status(404).type('text/plain').send('The station screen has not been built yet (run npm run build).');
   res.sendFile(page);
@@ -2701,6 +2701,22 @@ app.get('/waiter', (req, res) => {
   const waiterHtml = path.join(distPath, 'waiter.html');
   if (fs.existsSync(waiterHtml)) {
     return res.sendFile(waiterHtml);
+  }
+  res.sendFile(path.join(distPath, 'index.html'));
+});
+
+app.get('/owner', (req, res) => {
+  const ownerHtml = path.join(distPath, 'owner.html');
+  if (fs.existsSync(ownerHtml)) {
+    return res.sendFile(ownerHtml);
+  }
+  res.sendFile(path.join(distPath, 'index.html'));
+});
+
+app.get('/reserve', (req, res) => {
+  const reserveHtml = path.join(distPath, 'reserve.html');
+  if (fs.existsSync(reserveHtml)) {
+    return res.sendFile(reserveHtml);
   }
   res.sendFile(path.join(distPath, 'index.html'));
 });
