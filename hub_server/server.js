@@ -2721,6 +2721,18 @@ app.get('/reserve', (req, res) => {
   res.sendFile(path.join(distPath, 'index.html'));
 });
 
+app.get('/ops', (req, res) => {
+  const opsHtml = path.join(distPath, 'ops.html');
+  if (fs.existsSync(opsHtml)) {
+    return res.sendFile(opsHtml);
+  }
+  res.sendFile(path.join(distPath, 'index.html'));
+});
+
+app.get('/super-admin', (req, res) => {
+  res.redirect(`http://${req.hostname}:5174`);
+});
+
 // 9. GET / — Kitchen Hub Display frontend static page (or fallback dashboard)
 app.get('/', async (req, res) => {
   const indexHtml = path.join(distPath, 'index.html');

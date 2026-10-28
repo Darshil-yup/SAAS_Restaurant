@@ -310,6 +310,13 @@ test('hub: /owner serves owner.html if present', async () => {
   assert.match(await res.text(), /<title>Owner<\/title>/);
 });
 
+test('hub: /ops serves ops.html if present', async () => {
+  fs.writeFileSync(path.join(distDir, 'ops.html'), '<!doctype html><title>Operator<\/title>');
+  const res = await call(remote, '/ops');
+  assert.equal(res.status, 200);
+  assert.match(await res.text(), /<title>Operator<\/title>/);
+});
+
 test('hub: with no build, the page says so rather than serving the wrong thing', async () => {
   const empty = fs.mkdtempSync(path.join(os.tmpdir(), 'station-empty-'));
   const hub = await startHub({ trustLoopback: true, menu: MENU, tables: TABLES, env: { HUB_DIST_DIR: empty } });
