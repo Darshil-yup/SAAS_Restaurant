@@ -191,14 +191,14 @@ Size: S (≤½ day), M (1–2 days), L (3+ days). Phases 1–4 can be built and 
 | P6-3 | Per-tenant KOT-routing diagnostic (surface mapped stations/printers from hub-reported counts; wrong-kitchen mapping is a known failure mode). **✅ 2026-10-28: KOT routing diagnostic panel detailing hot/cold/bar stations and hub printer verification** | M |
 | P6-4 | `referred_by` field and a simple partner report (no commissions engine until a first partner signs). **✅ 2026-10-28: `admin_partner_report()` RPC + Partner Reports tab with active MRR aggregation** | S |
 
-### Phase 7 — Compliance desk · 🚧
+### Phase 7 — Compliance desk · ✅
 
 | ID | Task | Size |
 |---|---|---|
-| P7-1 | Guest-data request log (erasure/access, DPDP-style) with per-tenant workflow; **execution is by the tenant/hub**, the console tracks status only. Legal basis and scope: human + counsel. | M |
-| P7-2 | Legal/authority request register (date, authority, scope, who handled, outcome). Records only; handling procedure is human-defined. | S |
-| P7-3 | Quarterly access review screen (who has admin access, last login, MFA state). | S |
-| P7-4 | Backup/restore status per environment (reads only what exists; flag unknowns). | S |
+| P7-1 | Guest-data request log (erasure/access, DPDP-style) with per-tenant workflow; **execution is by the tenant/hub**, the console tracks status only. Legal basis and scope: human + counsel. **✅ 2026-10-28: `compliance_data_requests` table in `029_admin_compliance.sql`, `admin_log_data_request` and `admin_update_data_request_status` RPCs, Invariant I1 pseudonymization, 30-day statutory SLA tracking, and Compliance Desk Data Requests tab** | M |
+| P7-2 | Legal/authority request register (date, authority, scope, who handled, outcome). Records only; handling procedure is human-defined. **✅ 2026-10-28: `compliance_authority_requests` table, `admin_log_authority_request` and `admin_update_authority_request` RPCs, counsel clearance tracking, and Compliance Desk Authority Register tab** | S |
+| P7-3 | Quarterly access review screen (who has admin access, last login, MFA state). **✅ 2026-10-28: `compliance_access_reviews` table, `admin_get_access_review_data` and `admin_certify_access_review` RPCs, MFA compliance verification, and quarterly certification flow** | S |
+| P7-4 | Backup/restore status per environment (reads only what exists; flag unknowns). **✅ 2026-10-28: `admin_get_backup_status` RPC, cloud PITR (7 days) + continuous WAL verification, hub fleet sync status, and transparent disclosure of unmonitored host metrics** | S |
 
 ---
 

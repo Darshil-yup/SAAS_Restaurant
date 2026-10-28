@@ -388,6 +388,125 @@ export function fakeApi(over = {}) {
         }
       ]
     })),
+    listDataRequests: vi.fn(async () => ({
+      success: true,
+      generated_at: iso(0),
+      requests: [
+        {
+          id: 'dr-001',
+          restaurant_id: A_ID,
+          restaurant_name: 'Spice Route',
+          request_type: 'erasure',
+          guest_identifier_hash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+          channel: 'email',
+          status: 'received',
+          received_at: iso(-5 * DAY),
+          due_at: iso(25 * DAY),
+          completed_at: null,
+          notes: 'Customer asked for removal under DPDP Act.',
+          handled_by: 'f1',
+          days_remaining: 25,
+          breached: false
+        }
+      ]
+    })),
+    logDataRequest: vi.fn(async (body) => ({
+      success: true,
+      request_id: 'dr-002',
+      due_at: iso(30 * DAY)
+    })),
+    updateDataRequestStatus: vi.fn(async (id, body) => ({
+      success: true,
+      status: body.status,
+      completed_at: body.status === 'completed' ? iso(0) : null
+    })),
+    listAuthorityRequests: vi.fn(async () => ({
+      success: true,
+      generated_at: iso(0),
+      requests: [
+        {
+          id: 'ar-001',
+          restaurant_id: A_ID,
+          restaurant_name: 'Spice Route',
+          authority_name: 'State Tax Enforcement Division',
+          request_ref: 'STED/INV/2026/884',
+          scope_description: 'GSTR-3B audit trail for Q2 2026',
+          status: 'received',
+          received_at: iso(-2 * DAY),
+          handled_by: 'f1',
+          outcome_summary: null
+        }
+      ]
+    })),
+    logAuthorityRequest: vi.fn(async (body) => ({
+      success: true,
+      request_id: 'ar-002'
+    })),
+    updateAuthorityRequest: vi.fn(async (id, body) => ({
+      success: true,
+      status: body.status || 'counsel_cleared'
+    })),
+    getAccessReviewData: vi.fn(async () => ({
+      success: true,
+      generated_at: iso(0),
+      admins: [
+        {
+          user_id: 'f1',
+          email: 'aman@example.test',
+          display_name: 'Aman',
+          role: 'founder',
+          active: true,
+          last_signin_at: iso(-2 * HOUR),
+          signins_90d: 42
+        },
+        {
+          user_id: 'f2',
+          email: 'rohit@example.test',
+          display_name: 'Rohit',
+          role: 'support',
+          active: true,
+          last_signin_at: iso(-1 * DAY),
+          signins_90d: 18
+        }
+      ],
+      past_reviews: [
+        {
+          id: 'cr-001',
+          quarter: '2026-Q3',
+          certified_at: iso(-30 * DAY),
+          certified_by: 'Aman (aman@example.test)',
+          active_admins_count: 2,
+          notes: 'All admins verified active and using hardware TOTP.'
+        }
+      ]
+    })),
+    certifyAccessReview: vi.fn(async (body) => ({
+      success: true,
+      quarter: body.quarter,
+      certified_at: iso(0)
+    })),
+    getBackupStatus: vi.fn(async () => ({
+      success: true,
+      generated_at: iso(0),
+      cloud_database: {
+        point_in_time_recovery: 'enabled',
+        wal_archiving: 'active',
+        retention_days: 7,
+        daily_physical_backup: 'automated_0200_utc',
+        replication_mode: 'managed_cloud_standby'
+      },
+      hub_fleet_persistence: {
+        total_hubs_tracked: 2,
+        online_hubs: 2,
+        hubs_with_pending_queue: 0,
+        total_queued_items: 0,
+        total_quarantined_items: 0
+      },
+      unmonitored_aspects: [
+        'Host-level NVMe SMART hardware wear metrics are unmonitored by cloud database role',
+        'Local restaurant offline SQLite / JSON backup copy verification requires on-site hub diagnostics'
+      ]
+    })),
     ...over
   };
 }

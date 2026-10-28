@@ -9,6 +9,7 @@ import { asOf } from '../lib/format';
 import { AlertsInbox } from './AlertsInbox';
 import { AuditPage } from './AuditPage';
 import { BillingOps } from './BillingOps';
+import { ComplianceDesk } from './ComplianceDesk';
 import { OnboardingBoard } from './OnboardingBoard';
 import { ConsoleShell } from './parts';
 import { TenantAdminActions } from './TenantAdminActions';
@@ -21,7 +22,7 @@ import { TenantTimeline } from './TenantTimeline';
 // never left looking current. When the very first read fails there is nothing to show, and nothing is shown.
 
 const ENDED = 'Your session ended. Sign in again.';
-const PLACES = [['fleet', 'Fleet'], ['billing', 'Billing ops'], ['onboarding', 'Onboarding'], ['alerts', 'Alerts'], ['audit', 'Audit log']];
+const PLACES = [['fleet', 'Fleet'], ['billing', 'Billing ops'], ['onboarding', 'Onboarding'], ['compliance', 'Compliance'], ['alerts', 'Alerts'], ['audit', 'Audit log']];
 
 export function Console({ api, me, clock, pollMs, tickMs, timeZone, download, onSignOut, onLeave }) {
   const [place, setPlace] = useState('fleet');
@@ -122,6 +123,14 @@ export function Console({ api, me, clock, pollMs, tickMs, timeZone, download, on
           setPlace('fleet');
           setOpen({ id, name });
         }}
+      />
+    );
+  } else if (place === 'compliance') {
+    body = (
+      <ComplianceDesk
+        api={api}
+        clock={clock}
+        timeZone={timeZone}
       />
     );
   } else if (place === 'alerts') {

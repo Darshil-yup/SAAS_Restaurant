@@ -7,7 +7,7 @@ this roadmap is scoped to any single tenant.
 
 Legend: ✅ shipped · 🟡 partial · ⬜ not started · 🚧 planned and specified · 🔬 R&D, only on sign-off · ❌ blocked on a person or an outside party
 
-**Last reconciled against the code:** 2026-10-28 for Phase 4 of the super admin console (§4.9a, M5), 2026-10-27 for Phases 2 & 3, 2026-10-26 for Phase 1, the bill history and Phase 0 gates; 2026-10-25 for §4.9 (the super admin plan below); the rest 2026-10-24 (M1 and M2 complete, M3 mostly
+**Last reconciled against the code:** 2026-10-28 for Phases 4-7 of the super admin console (§4.9a, M5), 2026-10-27 for Phases 2 & 3, 2026-10-26 for Phase 1, the bill history and Phase 0 gates; 2026-10-25 for §4.9 (the super admin plan below); the rest 2026-10-24 (M1 and M2 complete, M3 mostly
 built, M4 mostly built). Between 2026-09-19 and 2026-10-13 the file lived on an
 unmerged `docs/roadmap` branch, so §6's maintenance rule could not be followed and
 the document fell a full two milestones behind. It is on the working line now, and
@@ -836,7 +836,7 @@ from one shared module, not forked. New tables (expected from migration 023; 022
 | 4 Hub commands | `admin_commands` and acknowledgement carried on the heartbeat; a hub-local default-deny allowlist (`force_resync`, `request_diagnostics`); a redacted diagnostics bundle; a command centre with an honest "hub silent since…" banner; `rotate_pairing_code` stays 🔬 (every handset would re-enrol) | ✅ built & verified 2026-10-28: migration 026, Security Definer RPCs, heartbeat polling & ack runner, `commandExecutor.js` with allowlist & idempotency, `diagnostics.js` with Invariant I9 redaction, `TenantCommands.jsx` UI (`Darshil_docs/reports/report_2026-10-28_001500_admin_hub_commands.md`) |
 | 5 Billing ops | MRR, churn and trial-to-paid with their formulas shown; a dunning queue; an internal signed route for admin-initiated subscription actions; **Kullina's own GST invoicing to restaurants** | ✅ built & verified 2026-10-28: migration 027, `admin_billing_metrics` & `admin_dunning_queue` RPCs, `internalAdminRoutes.js` HMAC-SHA256 bridge, `BillingOps.jsx` UI; invoicing stays 🔒 gated on CA answer D5 (`Darshil_docs/reports/report_2026-10-28_004500_admin_billing_ops.md`) |
 | 6 Onboarding | A provisioning screen replacing signup-by-script; a go-live checklist per tenant; a KOT-routing diagnostic (wrong-kitchen mapping is a known failure); a `referred_by` field | ✅ built & verified 2026-10-28: migration 028, 8-step go-live checklist RPCs (`admin_get_onboarding`, `admin_update_onboarding_item`), `admin_partner_report`, in-console provisioning wizard (`POST /api/provision`), KOT multi-station routing diagnostic panel, `OnboardingBoard.jsx` UI (`Darshil_docs/reports/report_2026-10-28_013000_admin_onboarding.md`) |
-| 7 Compliance desk | A guest-data request log (the tenant's hub executes; the console tracks status), an authority-request register, a quarterly access review, backup and restore status | 🚧 (scope and legal basis need counsel) |
+| 7 Compliance desk | A guest-data request log (the tenant's hub executes; the console tracks status), an authority-request register, a quarterly access review, backup and restore status | ✅ built & verified 2026-10-28: migration 029, Security Definer RPCs (`admin_log_data_request`, `admin_update_data_request_status`, `admin_log_authority_request`, `admin_update_authority_request`, `admin_get_access_review_data`, `admin_certify_access_review`, `admin_get_backup_status`), Invariant I1 pseudonymization, `ComplianceDesk.jsx` UI (`Darshil_docs/reports/report_2026-10-28_023000_admin_compliance_desk.md`) |
 
 **Alerting, as specified:** the ten `/ops` rules plus webhook signature failures, operator-service and alert-worker liveness, admin login
 anomalies and migration drift. A P2 never pages overnight; `hub_silent_service` (three missed heartbeats, 15 minutes) fires only inside the
@@ -945,7 +945,8 @@ proven against a hosted project or only a stand-in.
 - ✅ Phase 2 (Alerting & Timeline, 2026-10-27): migration 024 (`admin_alerts` + `admin_tenant_timeline`), alert engine (`common/alertEngine.js` rules P1/P2, quiet hours, escalation), HMAC-SHA256 push notifications (Ntfy, Telegram, one-tap ack), and Admin Web Alerts Inbox + unified spine Tenant Timeline screens. Proven hermetically on PGlite & Vitest with 302 backend tests and 178 admin web tests.
   - [x] Phase 4: hub commands with acknowledgement and diagnostics bundle (`026_admin_commands.sql`, `commandExecutor.js`, `diagnostics.js`, `TenantCommands.jsx`).
   - [x] Phase 5: billing ops, MRR & churn metrics, dunning queue, and internal signed routes (`027_admin_billing.sql`, `internalAdminRoutes.js`, `BillingOps.jsx`; invoicing 🔒 on CA answer D5).
-  🚧 Phases 6-7 as in the table in §4.9a.
+  - [x] Phase 6: in-console provisioning, 8-step go-live checklist, KOT routing diagnostic, partner reports (migration 028, `OnboardingBoard.jsx`).
+  - [x] Phase 7: compliance desk, DPDP data subject requests, legal & authority register, quarterly access review, backup & restore posture report (migration 029, `ComplianceDesk.jsx`).
 
 ---
 

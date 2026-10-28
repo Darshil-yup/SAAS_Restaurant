@@ -136,6 +136,20 @@ export function createAdminApi({ baseUrl, getToken, fetchImpl = (...args) => fet
     updateOnboardingItem: (id, key, { completed, notes, reason } = {}) => json(`/api/tenants/${encodeURIComponent(id)}/onboarding/${encodeURIComponent(key)}`, { method: 'PUT', body: { completed, notes, reason } }),
     listOnboarding: ({ limit = 100 } = {}) => json(`/api/onboarding?limit=${encodeURIComponent(limit)}`),
     partnerReport: () => json('/api/partners'),
+    listDataRequests: ({ status, limit = 100 } = {}) => {
+      const qs = [];
+      if (status) qs.push(`status=${encodeURIComponent(status)}`);
+      if (limit) qs.push(`limit=${encodeURIComponent(limit)}`);
+      return json(`/api/compliance/data-requests${qs.length ? `?${qs.join('&')}` : ''}`);
+    },
+    logDataRequest: data => json('/api/compliance/data-requests', { method: 'POST', body: data }),
+    updateDataRequestStatus: (id, { status, notes, reason } = {}) => json(`/api/compliance/data-requests/${encodeURIComponent(id)}/status`, { method: 'PUT', body: { status, notes, reason } }),
+    listAuthorityRequests: ({ limit = 100 } = {}) => json(`/api/compliance/authority-requests?limit=${encodeURIComponent(limit)}`),
+    logAuthorityRequest: data => json('/api/compliance/authority-requests', { method: 'POST', body: data }),
+    updateAuthorityRequest: (id, { status, outcome_summary, reason } = {}) => json(`/api/compliance/authority-requests/${encodeURIComponent(id)}`, { method: 'PUT', body: { status, outcome_summary, reason } }),
+    getAccessReviewData: () => json('/api/compliance/access-review'),
+    certifyAccessReview: ({ quarter, notes, reason } = {}) => json('/api/compliance/access-review/certify', { method: 'POST', body: { quarter, notes, reason } }),
+    getBackupStatus: () => json('/api/compliance/backup-status'),
     async auditCsv(filters) {
       const response = await send(`/api/audit.csv${queryOf(filters)}`);
       if (!response.ok) {

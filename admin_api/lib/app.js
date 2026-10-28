@@ -650,6 +650,152 @@ export function createAdminApp({ db, keys, config, now = Date.now, log = console
     return res.json({ ...stamp(), report: rows?.[0]?.report || [] });
   }));
 
+  // Compliance Desk Routes (Phase 7, P7-1 to P7-4)
+  app.get('/api/compliance/data-requests', asAdmin(async (req, res, run) => {
+    const status = req.query.status ? String(req.query.status).trim() : null;
+    const limit = Math.min(Math.max(1, Number(req.query.limit) || 100), 200);
+    const rows = (await run(q => q('SELECT * FROM public.admin_list_data_requests($1, $2)', [status, limit]))).rows;
+    return res.json({ ...stamp(), requests: rows || [] });
+  }));
+
+  app.post('/api/compliance/data-requests', express.json(), asAdmin(async (req, res, run) => {
+    const { restaurant_id, request_type, guest_identifier_hash, channel, notes, reason } = req.body || {};
+    const trimmedReason = typeof reason === 'string' ? reason.trim() : '';
+    if (trimmedReason.length < 10) {
+      return res.status(400).json({ success: false, code: 'BAD_REQUEST', error: 'A reason of at least 10 characters is required (Invariant I4).' });
+    }
+    if (!restaurant_id || !UUID.test(restaurant_id)) return res.status(400).json({ success: false, code: 'BAD_REQUEST', error: 'Valid restaurant_id is required.' });
+    if (!request_type) return res.status(400).json({ success: false, code: 'BAD_REQUEST', error: 'request_type is required.' });
+    if (!guest_identifier_hash || guest_identifier_hash.trim().length < 8) {
+      return res.status(400).json({ success: false, code: 'BAD_REQUEST', error: 'Pseudonymized guest identifier hash is required (Invariant I1).' });
+    }
+    try {
+      const rows = (await run(q => q('SELECT public.admin_log_data_request($1, $2, $3, $4, $5, $6) AS res', [
+        restaurant_id,
+        request_type,
+        guest_identifier_hash.trim(),
+        channel || 'email',
+        notes || '',
+        trimmedReason
+      ]))).rows;
+      return res.status(201).json({ ...stamp(), ...rows[0].res });
+    } catch (e) {
+      if (e.code === 'P0002') return res.status(404).json(NOT_FOUND);
+      if (e.code === '22023') return res.status(400).json({ success: false, code: 'BAD_REQUEST', error: e.message });
+      throw e;
+    }
+  }));
+
+  app.put('/api/compliance/data-requests/:id/status', express.json(), asAdmin(async (req, res, run) => {
+    const { id } = req.params;
+    if (!UUID.test(id)) return res.status(404).json(NOT_FOUND);
+    const { status, notes, reason } = req.body || {};
+    const trimmedReason = typeof reason === 'string' ? reason.trim() : '';
+    if (trimmedReason.length < 10) {
+      return res.status(400).json({ success: false, code: 'BAD_REQUEST', error: 'A reason of at least 10 characters is required (Invariant I4).' });
+    }
+    try {
+      const rows = (await run(q => q('SELECT public.admin_update_data_request_status($1, $2, $3, $4) AS res', [
+        id,
+        status,
+        notes || '',
+        trimmedReason
+      ]))).rows;
+      return res.json({ ...stamp(), ...rows[0].res });
+    } catch (e) {
+      if (e.code === 'P0002') return res.status(404).json(NOT_FOUND);
+      if (e.code === '22023') return res.status(400).json({ success: false, code: 'BAD_REQUEST', error: e.message });
+      throw e;
+    }
+  }));
+
+  app.get('/api/compliance/authority-requests', asAdmin(async (req, res, run) => {
+    const limit = Math.min(Math.max(1, Number(req.query.limit) || 100), 200);
+    const rows = (await run(q => q('SELECT * FROM public.admin_list_authority_requests($1)', [limit]))).rows;
+    return res.json({ ...stamp(), requests: rows || [] });
+  }));
+
+  app.post('/api/compliance/authority-requests', express.json(), asAdmin(async (req, res, run) => {
+    const { authority_name, request_ref, scope_description, restaurant_id, reason } = req.body || {};
+    const trimmedReason = typeof reason === 'string' ? reason.trim() : '';
+    if (trimmedReason.length < 10) {
+      return res.status(400).json({ success: false, code: 'BAD_REQUEST', error: 'A reason of at least 10 characters is required (Invariant I4).' });
+    }
+    if (!authority_name || authority_name.trim().length < 3) return res.status(400).json({ success: false, code: 'BAD_REQUEST', error: 'Authority name is required.' });
+    if (!request_ref || request_ref.trim().length < 2) return res.status(400).json({ success: false, code: 'BAD_REQUEST', error: 'Request reference is required.' });
+    if (restaurant_id && !UUID.test(restaurant_id)) return res.status(400).json({ success: false, code: 'BAD_REQUEST', error: 'Valid restaurant_id is required.' });
+
+    try {
+      const rows = (await run(q => q('SELECT public.admin_log_authority_request($1, $2, $3, $4, $5) AS res', [
+        authority_name.trim(),
+        request_ref.trim(),
+        scope_description || '',
+        restaurant_id || null,
+        trimmedReason
+      ]))).rows;
+      return res.status(201).json({ ...stamp(), ...rows[0].res });
+    } catch (e) {
+      if (e.code === 'P0002') return res.status(404).json(NOT_FOUND);
+      if (e.code === '22023') return res.status(400).json({ success: false, code: 'BAD_REQUEST', error: e.message });
+      throw e;
+    }
+  }));
+
+  app.put('/api/compliance/authority-requests/:id', express.json(), asAdmin(async (req, res, run) => {
+    const { id } = req.params;
+    if (!UUID.test(id)) return res.status(404).json(NOT_FOUND);
+    const { status, outcome_summary, reason } = req.body || {};
+    const trimmedReason = typeof reason === 'string' ? reason.trim() : '';
+    if (trimmedReason.length < 10) {
+      return res.status(400).json({ success: false, code: 'BAD_REQUEST', error: 'A reason of at least 10 characters is required (Invariant I4).' });
+    }
+    try {
+      const rows = (await run(q => q('SELECT public.admin_update_authority_request($1, $2, $3, $4) AS res', [
+        id,
+        status,
+        outcome_summary || '',
+        trimmedReason
+      ]))).rows;
+      return res.json({ ...stamp(), ...rows[0].res });
+    } catch (e) {
+      if (e.code === 'P0002') return res.status(404).json(NOT_FOUND);
+      if (e.code === '22023') return res.status(400).json({ success: false, code: 'BAD_REQUEST', error: e.message });
+      throw e;
+    }
+  }));
+
+  app.get('/api/compliance/access-review', asAdmin(async (req, res, run) => {
+    const rows = (await run(q => q('SELECT public.admin_get_access_review_data() AS data'))).rows;
+    return res.json({ ...stamp(), ...rows[0].data });
+  }));
+
+  app.post('/api/compliance/access-review/certify', express.json(), asAdmin(async (req, res, run) => {
+    const { quarter, notes, reason } = req.body || {};
+    const trimmedReason = typeof reason === 'string' ? reason.trim() : '';
+    if (trimmedReason.length < 10) {
+      return res.status(400).json({ success: false, code: 'BAD_REQUEST', error: 'A reason of at least 10 characters is required (Invariant I4).' });
+    }
+    if (!quarter || !/^[0-9]{4}-Q[1-4]$/.test(quarter)) {
+      return res.status(400).json({ success: false, code: 'BAD_REQUEST', error: 'Quarter format must be YYYY-Q[1-4] (e.g. 2026-Q4).' });
+    }
+    try {
+      const rows = (await run(q => q('SELECT public.admin_certify_access_review($1, $2, $3) AS res', [
+        quarter,
+        notes || '',
+        trimmedReason
+      ]))).rows;
+      return res.json({ ...stamp(), ...rows[0].res });
+    } catch (e) {
+      if (e.code === '22023') return res.status(400).json({ success: false, code: 'BAD_REQUEST', error: e.message });
+      throw e;
+    }
+  }));
+
+  app.get('/api/compliance/backup-status', asAdmin(async (req, res, run) => {
+    const rows = (await run(q => q('SELECT public.admin_get_backup_status() AS status'))).rows;
+    return res.json({ ...stamp(), ...rows[0].status });
+  }));
+
   // Anything else is not here, signed in or not.
   app.use((req, res) => res.status(404).json(NOT_FOUND));
   return app;

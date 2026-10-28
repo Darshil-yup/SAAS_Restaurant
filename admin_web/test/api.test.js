@@ -363,5 +363,55 @@ describe('what an answer means', () => {
     expect(fetchImpl).toHaveBeenLastCalledWith(`${BASE}/api/partners`, expect.objectContaining({
       method: 'GET'
     }));
+
+    await api.listDataRequests({ status: 'received', limit: 20 });
+    expect(fetchImpl).toHaveBeenLastCalledWith(`${BASE}/api/compliance/data-requests?status=received&limit=20`, expect.objectContaining({
+      method: 'GET'
+    }));
+
+    await api.logDataRequest({ restaurant_id: id, request_type: 'erasure', guest_identifier_hash: 'hash_123', reason: 'DPDP request' });
+    expect(fetchImpl).toHaveBeenLastCalledWith(`${BASE}/api/compliance/data-requests`, expect.objectContaining({
+      method: 'POST',
+      body: JSON.stringify({ restaurant_id: id, request_type: 'erasure', guest_identifier_hash: 'hash_123', reason: 'DPDP request' })
+    }));
+
+    await api.updateDataRequestStatus('req-1', { status: 'completed', notes: 'purged', reason: 'done by tech' });
+    expect(fetchImpl).toHaveBeenLastCalledWith(`${BASE}/api/compliance/data-requests/req-1/status`, expect.objectContaining({
+      method: 'PUT',
+      body: JSON.stringify({ status: 'completed', notes: 'purged', reason: 'done by tech' })
+    }));
+
+    await api.listAuthorityRequests({ limit: 15 });
+    expect(fetchImpl).toHaveBeenLastCalledWith(`${BASE}/api/compliance/authority-requests?limit=15`, expect.objectContaining({
+      method: 'GET'
+    }));
+
+    await api.logAuthorityRequest({ authority_name: 'GST Dept', request_ref: 'NOT-1', scope_description: 'Audit', reason: 'Formal summons' });
+    expect(fetchImpl).toHaveBeenLastCalledWith(`${BASE}/api/compliance/authority-requests`, expect.objectContaining({
+      method: 'POST',
+      body: JSON.stringify({ authority_name: 'GST Dept', request_ref: 'NOT-1', scope_description: 'Audit', reason: 'Formal summons' })
+    }));
+
+    await api.updateAuthorityRequest('auth-1', { status: 'fulfilled', outcome_summary: 'sent', reason: 'closed out' });
+    expect(fetchImpl).toHaveBeenLastCalledWith(`${BASE}/api/compliance/authority-requests/auth-1`, expect.objectContaining({
+      method: 'PUT',
+      body: JSON.stringify({ status: 'fulfilled', outcome_summary: 'sent', reason: 'closed out' })
+    }));
+
+    await api.getAccessReviewData();
+    expect(fetchImpl).toHaveBeenLastCalledWith(`${BASE}/api/compliance/access-review`, expect.objectContaining({
+      method: 'GET'
+    }));
+
+    await api.certifyAccessReview({ quarter: '2026-Q4', notes: 'All good', reason: 'Quarterly review complete' });
+    expect(fetchImpl).toHaveBeenLastCalledWith(`${BASE}/api/compliance/access-review/certify`, expect.objectContaining({
+      method: 'POST',
+      body: JSON.stringify({ quarter: '2026-Q4', notes: 'All good', reason: 'Quarterly review complete' })
+    }));
+
+    await api.getBackupStatus();
+    expect(fetchImpl).toHaveBeenLastCalledWith(`${BASE}/api/compliance/backup-status`, expect.objectContaining({
+      method: 'GET'
+    }));
   });
 });
