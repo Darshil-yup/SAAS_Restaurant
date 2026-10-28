@@ -131,6 +131,11 @@ export function createAdminApi({ baseUrl, getToken, fetchImpl = (...args) => fet
     cancelSubscription: (id, { reason, atCycleEnd = true } = {}) => json(`/api/tenants/${encodeURIComponent(id)}/subscription/cancel`, { method: 'POST', body: { reason, atCycleEnd } }),
     changePlan: (id, { plan, reason, atCycleEnd = true } = {}) => json(`/api/tenants/${encodeURIComponent(id)}/subscription/change-plan`, { method: 'POST', body: { plan, reason, atCycleEnd } }),
     syncSubscription: id => json(`/api/tenants/${encodeURIComponent(id)}/subscription/sync`, { method: 'POST' }),
+    provisionTenant: data => json('/api/provision', { method: 'POST', body: data }),
+    getOnboarding: id => json(`/api/tenants/${encodeURIComponent(id)}/onboarding`),
+    updateOnboardingItem: (id, key, { completed, notes, reason } = {}) => json(`/api/tenants/${encodeURIComponent(id)}/onboarding/${encodeURIComponent(key)}`, { method: 'PUT', body: { completed, notes, reason } }),
+    listOnboarding: ({ limit = 100 } = {}) => json(`/api/onboarding?limit=${encodeURIComponent(limit)}`),
+    partnerReport: () => json('/api/partners'),
     async auditCsv(filters) {
       const response = await send(`/api/audit.csv${queryOf(filters)}`);
       if (!response.ok) {

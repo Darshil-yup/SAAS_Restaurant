@@ -275,6 +275,119 @@ export function fakeApi(over = {}) {
     cancelSubscription: vi.fn(async (id, { reason }) => ({ success: true, generated_at: iso(0), restaurant_id: id, subscription: { status: 'cancelled' } })),
     changePlan: vi.fn(async (id, { plan, reason }) => ({ success: true, generated_at: iso(0), restaurant_id: id, subscription: { plan_change_to: plan } })),
     syncSubscription: vi.fn(async (id) => ({ success: true, generated_at: iso(0), restaurant_id: id, subscription: { status: 'active' } })),
+    provisionTenant: vi.fn(async (data) => ({
+      success: true,
+      generated_at: iso(0),
+      restaurant_id: 'rest-new-prov',
+      pairing_code: 'NEW-9999',
+      slug: 'new-bistro',
+      trial_ends_at: iso(14 * DAY),
+      hub_provisioning_secret: '0123456789abcdef0123456789abcdef0123456789abcdef',
+      next_steps: [
+        'Put HUB_PROVISIONING_SECRET=... in .env file',
+        'Pair hub with code NEW-9999'
+      ]
+    })),
+    getOnboarding: vi.fn(async (id) => ({
+      success: true,
+      generated_at: iso(0),
+      onboarding: {
+        restaurant_id: id,
+        restaurant_name: id === B_ID ? 'Chai Corner' : 'Spice Route',
+        plan: 'pro',
+        plan_status: 'active',
+        referred_by: 'Zomato West Reseller',
+        contact_person: 'Ramesh Sharma',
+        contact_phone: '+919822012345',
+        completed_count: 5,
+        total_count: 8,
+        ready_for_golive: false,
+        hub: {
+          state: 'online',
+          version: '1.2.0',
+          seen_at: iso(-5 * MIN),
+          reported_at: iso(-5 * MIN),
+          devices_count: 4,
+          waiters_count: 5
+        },
+        checklist: {
+          hub_installed: { completed: true, notes: 'NUC active on 192.168.1.100' },
+          pairing_done: { completed: true, notes: '4 tablets paired' },
+          menu_imported: { completed: true, notes: '52 items' },
+          printers_mapped: { completed: true, notes: 'Main kitchen TSP100 mapped' },
+          gst_verified: { completed: true, notes: '27AAAAA0000A1Z5' },
+          test_bill_settled: { completed: false, notes: '' },
+          staff_invited: { completed: false, notes: '' },
+          owner_trained: { completed: false, notes: '' }
+        }
+      }
+    })),
+    updateOnboardingItem: vi.fn(async (id, key, { completed, notes, reason }) => ({
+      success: true,
+      generated_at: iso(0),
+      restaurant_id: id,
+      event_id: 301,
+      key,
+      item: { completed, notes, updated_at: iso(0), updated_by: 'admin-1' }
+    })),
+    listOnboarding: vi.fn(async () => ({
+      success: true,
+      generated_at: iso(0),
+      tenants: [
+        {
+          restaurant_id: A_ID,
+          restaurant_name: 'Spice Route',
+          plan: 'pro',
+          plan_status: 'active',
+          referred_by: 'Zomato West Reseller',
+          completed_count: 5,
+          total_count: 8,
+          ready_for_golive: false,
+          hub_state: 'online',
+          hub_seen_at: iso(-5 * MIN),
+          created_at: iso(-10 * DAY)
+        },
+        {
+          restaurant_id: B_ID,
+          restaurant_name: 'Chai Corner',
+          plan: 'starter',
+          plan_status: 'trialing',
+          referred_by: null,
+          completed_count: 8,
+          total_count: 8,
+          ready_for_golive: true,
+          hub_state: 'online',
+          hub_seen_at: iso(-2 * MIN),
+          created_at: iso(-30 * DAY)
+        }
+      ]
+    })),
+    partnerReport: vi.fn(async () => ({
+      success: true,
+      generated_at: iso(0),
+      report: [
+        {
+          partner_name: 'Zomato West Reseller',
+          total_referrals: 3,
+          active_tenants: 2,
+          trialing_tenants: 1,
+          past_due_tenants: 0,
+          mrr_inr: 4998,
+          tenants: [
+            { restaurant_id: A_ID, name: 'Spice Route', plan: 'pro', plan_status: 'active' }
+          ]
+        },
+        {
+          partner_name: 'Direct / Organic',
+          total_referrals: 5,
+          active_tenants: 3,
+          trialing_tenants: 2,
+          past_due_tenants: 1,
+          mrr_inr: 8498,
+          tenants: []
+        }
+      ]
+    })),
     ...over
   };
 }

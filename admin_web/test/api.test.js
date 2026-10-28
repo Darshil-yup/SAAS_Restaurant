@@ -336,5 +336,32 @@ describe('what an answer means', () => {
     expect(fetchImpl).toHaveBeenLastCalledWith(`${BASE}/api/tenants/${id}/subscription/sync`, expect.objectContaining({
       method: 'POST'
     }));
+
+    await api.provisionTenant({ name: 'Taj Mahal', city: 'Agra', reason: 'New client setup' });
+    expect(fetchImpl).toHaveBeenLastCalledWith(`${BASE}/api/provision`, expect.objectContaining({
+      method: 'POST',
+      body: JSON.stringify({ name: 'Taj Mahal', city: 'Agra', reason: 'New client setup' })
+    }));
+
+    await api.getOnboarding(id);
+    expect(fetchImpl).toHaveBeenLastCalledWith(`${BASE}/api/tenants/${id}/onboarding`, expect.objectContaining({
+      method: 'GET'
+    }));
+
+    await api.updateOnboardingItem(id, 'hub_installed', { completed: true, notes: 'NUC setup', reason: 'Verified by support lead' });
+    expect(fetchImpl).toHaveBeenLastCalledWith(`${BASE}/api/tenants/${id}/onboarding/hub_installed`, expect.objectContaining({
+      method: 'PUT',
+      body: JSON.stringify({ completed: true, notes: 'NUC setup', reason: 'Verified by support lead' })
+    }));
+
+    await api.listOnboarding({ limit: 40 });
+    expect(fetchImpl).toHaveBeenLastCalledWith(`${BASE}/api/onboarding?limit=40`, expect.objectContaining({
+      method: 'GET'
+    }));
+
+    await api.partnerReport();
+    expect(fetchImpl).toHaveBeenLastCalledWith(`${BASE}/api/partners`, expect.objectContaining({
+      method: 'GET'
+    }));
   });
 });

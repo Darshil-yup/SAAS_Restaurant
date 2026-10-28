@@ -182,14 +182,14 @@ Size: S (≤½ day), M (1–2 days), L (3+ days). Phases 1–4 can be built and 
 | P5-3 | Internal signed route in the operator service for admin-initiated subscription actions. `admin_api` never calls Razorpay itself. **✅ 2026-10-28: `internalAdminRoutes.js` HMAC-SHA256 signed service-to-service bridge, verified** | M |
 | P5-4 | **Kullina's own GST invoicing to restaurants** — 🚧 gated on a CA's answer (D5): entity GSTIN, SAC code, rate, place of supply, e-invoicing applicability, invoice-number series. Do not guess any of these. **🔒 Documented in UI compliance card; stays blocked awaiting CA sign-off** | L |
 
-### Phase 6 — Onboarding · 🚧
+### Phase 6 — Onboarding · DONE · PROVEN
 
 | ID | Task | Size |
 |---|---|---|
-| P6-1 | Provisioning screen replacing signup-by-script (calls the existing provisioning path in the operator service). | M |
-| P6-2 | Go-live checklist per tenant: hub installed, pairing done, menu imported, printers mapped (kitchen vs bar KOT routing verified), GST config verified, test bill, staff invited, owner trained. | M |
-| P6-3 | Per-tenant KOT-routing diagnostic (surface mapped stations/printers from hub-reported counts; wrong-kitchen mapping is a known failure mode). | M |
-| P6-4 | `referred_by` field and a simple partner report (no commissions engine until a first partner signs). | S |
+| P6-1 | Provisioning screen replacing signup-by-script (calls the existing provisioning path in the operator service). **✅ 2026-10-28: `POST /api/provision` + in-console wizard showing pairing code and one-time secret, verified** | M |
+| P6-2 | Go-live checklist per tenant: hub installed, pairing done, menu imported, printers mapped (kitchen vs bar KOT routing verified), GST config verified, test bill, staff invited, owner trained. **✅ 2026-10-28: 8-step verification schema in `028_admin_onboarding.sql`, `OnboardingBoard.jsx` checklist drawer with Invariant I4 write dialogs** | M |
+| P6-3 | Per-tenant KOT-routing diagnostic (surface mapped stations/printers from hub-reported counts; wrong-kitchen mapping is a known failure mode). **✅ 2026-10-28: KOT routing diagnostic panel detailing hot/cold/bar stations and hub printer verification** | M |
+| P6-4 | `referred_by` field and a simple partner report (no commissions engine until a first partner signs). **✅ 2026-10-28: `admin_partner_report()` RPC + Partner Reports tab with active MRR aggregation** | S |
 
 ### Phase 7 — Compliance desk · 🚧
 

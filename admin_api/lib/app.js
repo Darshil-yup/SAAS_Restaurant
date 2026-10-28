@@ -106,6 +106,7 @@ export function createAdminApp({ db, keys, config, now = Date.now, log = console
   const wrong = createLimiter({ ...WRONG_TRIES, now });
   const operatorServiceUrl = config?.operatorServiceUrl || process.env.OPERATOR_SERVICE_URL || 'http://127.0.0.1:4500';
   const operatorServiceSecret = config?.operatorServiceSecret || process.env.INTERNAL_ADMIN_SECRET || process.env.SIGNUP_OPERATOR_TOKEN || 'internal_admin_secret_fallback';
+  const operatorToken = config?.operatorToken || process.env.SIGNUP_OPERATOR_TOKEN || operatorServiceSecret;
 
   // Everything that leaves carries the headers, the request id, and the CORS answer for the configured web origin only.
   app.use((req, res, next) => {
@@ -159,7 +160,7 @@ export function createAdminApp({ db, keys, config, now = Date.now, log = console
   /** Runs `work(query)` as the caller. A refusal by the database is a 403 (and a wrong try); a bad argument a 400; anything else a 502 with no data. */
   const asAdmin = (handler) => async (req, res) => {
     try {
-      await handler(req, res, work => db.asAdmin(req.admin, work));
+      await handler(req, res, work => db.asAdmin({ sub: req.admin.sub, aal: req.admin.aal }, work));
     } catch (err) {
       if (err?.code === '42501') {
         wrong.hit(req.ip);
@@ -546,6 +547,107 @@ export function createAdminApp({ db, keys, config, now = Date.now, log = console
     }
 
     return res.json({ ...stamp(), ...json });
+  }));
+
+  // Onboarding & Provisioning Routes (Phase 6, P6-1 to P6-4)
+  app.post('/api/provision', express.json(), asAdmin(async (req, res, run) => {
+    const { name, city, cuisine, address, phone, plan, referred_by, contact_person, contact_phone, reason } = req.body || {};
+    const trimmedReason = typeof reason === 'string' ? reason.trim() : '';
+    if (trimmedReason.length < 10) {
+      return res.status(400).json({ success: false, code: 'BAD_REQUEST', error: 'A reason of at least 10 characters is required (Invariant I4).' });
+    }
+    if (!name || typeof name !== 'string' || !name.trim()) {
+      return res.status(400).json({ success: false, code: 'BAD_REQUEST', error: 'The restaurant name is required.' });
+    }
+    if (!city || typeof city !== 'string' || !city.trim()) {
+      return res.status(400).json({ success: false, code: 'BAD_REQUEST', error: 'A city is required.' });
+    }
+
+    let opRes;
+    try {
+      opRes = await fetchImpl(`${operatorServiceUrl}/signup`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${operatorToken}`
+        },
+        body: JSON.stringify({ name, city, cuisine, address, phone, plan })
+      });
+    } catch {
+      return res.status(502).json({ success: false, code: 'OPERATOR_UNREACHABLE', error: 'Could not reach operator service.' });
+    }
+
+    const json = await opRes.json().catch(() => null);
+    if (!opRes.ok) {
+      return res.status(opRes.status).json(json || { success: false, code: 'PROVISION_FAILED', error: 'Operator service failed to provision restaurant.' });
+    }
+
+    const restaurantId = json.restaurant_id;
+    if (restaurantId && (referred_by || contact_person || contact_phone)) {
+      try {
+        await run(q => q('SELECT public.admin_update_tenant_meta($1, $2, $3)', [
+          restaurantId,
+          JSON.stringify({
+            referred_by: referred_by || null,
+            contact_person: contact_person || null,
+            contact_phone: contact_phone || null
+          }),
+          trimmedReason
+        ]));
+      } catch (e) {
+        log.warn?.('[admin_api] Could not attach referral/contact metadata after provisioning:', e.message);
+      }
+    }
+
+    return res.status(201).json({ ...stamp(), ...json });
+  }));
+
+  app.get('/api/tenants/:id/onboarding', asAdmin(async (req, res, run) => {
+    const { id } = req.params;
+    if (!UUID.test(id)) return res.status(404).json(NOT_FOUND);
+    try {
+      const rows = (await run(q => q('SELECT public.admin_get_onboarding($1) AS res', [id]))).rows;
+      if (!rows?.[0]?.res) return res.status(404).json(NOT_FOUND);
+      return res.json({ ...stamp(), onboarding: rows[0].res });
+    } catch (e) {
+      if (e.code === 'P0002') return res.status(404).json(NOT_FOUND);
+      throw e;
+    }
+  }));
+
+  app.put('/api/tenants/:id/onboarding/:key', express.json(), asAdmin(async (req, res, run) => {
+    const { id, key } = req.params;
+    if (!UUID.test(id)) return res.status(404).json(NOT_FOUND);
+    const { completed, notes, reason } = req.body || {};
+    const trimmedReason = typeof reason === 'string' ? reason.trim() : '';
+    if (trimmedReason.length < 10) {
+      return res.status(400).json({ success: false, code: 'BAD_REQUEST', error: 'A reason of at least 10 characters is required (Invariant I4).' });
+    }
+    try {
+      const rows = (await run(q => q('SELECT public.admin_update_onboarding_item($1, $2, $3, $4, $5) AS res', [
+        id,
+        key,
+        Boolean(completed),
+        typeof notes === 'string' ? notes : '',
+        trimmedReason
+      ]))).rows;
+      return res.json({ ...stamp(), ...rows[0].res });
+    } catch (e) {
+      if (e.code === 'P0002') return res.status(404).json(NOT_FOUND);
+      if (e.code === '22023') return res.status(400).json({ success: false, code: 'BAD_REQUEST', error: e.message });
+      throw e;
+    }
+  }));
+
+  app.get('/api/onboarding', asAdmin(async (req, res, run) => {
+    const limit = Math.min(Math.max(1, Number(req.query.limit) || 100), 200);
+    const rows = (await run(q => q('SELECT * FROM public.admin_list_onboarding($1)', [limit]))).rows;
+    return res.json({ ...stamp(), tenants: rows || [] });
+  }));
+
+  app.get('/api/partners', asAdmin(async (req, res, run) => {
+    const rows = (await run(q => q('SELECT public.admin_partner_report() AS report'))).rows;
+    return res.json({ ...stamp(), report: rows?.[0]?.report || [] });
   }));
 
   // Anything else is not here, signed in or not.
