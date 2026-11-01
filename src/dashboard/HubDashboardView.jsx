@@ -173,10 +173,13 @@ export const HubDashboardView = () => {
           </div>
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3">
+          <a href="${defaultHub}/" className="rounded-md border border-[var(--color-hairline)] px-2.5 py-1 text-xs font-semibold hover:bg-[var(--color-surface-soft)] transition-colors">Kitchen Display</a>
+          <a href="${defaultHub}/admin" className="rounded-md border border-[var(--color-hairline)] px-2.5 py-1 text-xs font-semibold hover:bg-[var(--color-surface-soft)] transition-colors">Admin</a>
+          <a href="${defaultHub}/owner" className="rounded-md border border-[var(--color-hairline)] px-2.5 py-1 text-xs font-semibold hover:bg-[var(--color-surface-soft)] transition-colors">Owner View</a>
           <div className="flex items-center gap-2 text-xs">
             <Smartphone size={15} style={{ color: 'var(--status-blue-text)' }} />
-            <span style={{ color: 'var(--color-muted)' }}>Staff Devices</span>
+            <span style={{ color: 'var(--color-muted)' }}>Staff</span>
             <Badge variant="outline" className="font-mono">{connectedDevices}</Badge>
           </div>
           <Separator orientation="vertical" className="h-8" />

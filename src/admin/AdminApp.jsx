@@ -204,6 +204,8 @@ export const AdminApp = () => {
             {(tab === 'menu' || tab === 'tables') && <StatusPill revision={revision} offline={offline} />}
             {(tab === 'menu' || tab === 'tables' || tab === 'stock') && <CloudPill state={cloudNow} onRetry={retryCloud} />}
             <a href={`${hubBase()}/`} className={cn(buttonVariants({ variant: 'outline' }), 'h-10')}>Kitchen display</a>
+            <a href={`${hubBase()}/dashboard`} className={cn(buttonVariants({ variant: 'outline' }), 'h-10')}>Dashboard</a>
+            <a href={`${hubBase()}/owner`} className={cn(buttonVariants({ variant: 'outline' }), 'h-10')}>Owner view</a>
             <ThemeToggle className="size-10" />
           </div>
         </div>

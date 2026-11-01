@@ -15,6 +15,8 @@ import { ConsoleShell } from './parts';
 import { TenantAdminActions } from './TenantAdminActions';
 import { TenantCommands } from './TenantCommands';
 import { TenantTimeline } from './TenantTimeline';
+import { PortalsDirectory } from './PortalsDirectory';
+import { TenantLivePortals } from './TenantLivePortals';
 
 // The console once someone is in: the fleet (read again every minute), one restaurant, alerts inbox, and the audit log. It can change nothing.
 //
@@ -22,7 +24,7 @@ import { TenantTimeline } from './TenantTimeline';
 // never left looking current. When the very first read fails there is nothing to show, and nothing is shown.
 
 const ENDED = 'Your session ended. Sign in again.';
-const PLACES = [['fleet', 'Fleet'], ['billing', 'Billing ops'], ['onboarding', 'Onboarding'], ['compliance', 'Compliance'], ['alerts', 'Alerts'], ['audit', 'Audit log']];
+const PLACES = [['fleet', 'Fleet'], ['billing', 'Billing ops'], ['onboarding', 'Onboarding'], ['compliance', 'Compliance'], ['alerts', 'Alerts'], ['audit', 'Audit log'], ['portals', 'SaaS Portals']];
 
 export function Console({ api, me, clock, pollMs, tickMs, timeZone, download, onSignOut, onLeave }) {
   const [place, setPlace] = useState('fleet');
@@ -146,6 +148,13 @@ export function Console({ api, me, clock, pollMs, tickMs, timeZone, download, on
         onLeave={onLeave}
       />
     );
+  } else if (place === 'portals') {
+    body = (
+      <PortalsDirectory
+        clock={clock}
+        timeZone={timeZone}
+      />
+    );
   } else if (!fleet) {
     body = problem ? (
       <Notice tone="error" action={<Button variant="outline" className="h-9" onClick={refresh}>Try again</Button>}>{problem.message}</Notice>
@@ -175,6 +184,11 @@ export function Console({ api, me, clock, pollMs, tickMs, timeZone, download, on
               nonce={nonce}
               onBack={() => setOpen(null)}
               onLeave={() => onLeave(ENDED)}
+            />
+            <TenantLivePortals
+              restaurantId={open.id}
+              restaurantName={open.name}
+              hubState={known?.hub?.state}
             />
             <TenantAdminActions
               api={api}

@@ -66,7 +66,9 @@ export function KdsHeader({ pairingInfo, shouldReduceMotion, wsConnStatus, syncS
         >
           <RefreshCw size={14} /> Refresh
         </motion.button>
-        <a href="/admin" style={{ background: 'var(--color-surface-soft)', color: 'var(--color-body)', border: '1px solid var(--color-hairline)', padding: '8px 14px', borderRadius: 'var(--radius-full)', textDecoration: 'none', display: 'flex', alignItems: 'center', fontSize: '12px', fontWeight: 600 }}>Menu &amp; Tables</a>
+        <a href="/dashboard" style={{ background: 'var(--color-surface-soft)', color: 'var(--color-body)', border: '1px solid var(--color-hairline)', padding: '8px 14px', borderRadius: 'var(--radius-full)', textDecoration: 'none', display: 'flex', alignItems: 'center', fontSize: '12px', fontWeight: 600 }}>Dashboard</a>
+        <a href="/admin" style={{ background: 'var(--color-surface-soft)', color: 'var(--color-body)', border: '1px solid var(--color-hairline)', padding: '8px 14px', borderRadius: 'var(--radius-full)', textDecoration: 'none', display: 'flex', alignItems: 'center', fontSize: '12px', fontWeight: 600 }}>Admin</a>
+        <a href="/owner" style={{ background: 'var(--color-surface-soft)', color: 'var(--color-body)', border: '1px solid var(--color-hairline)', padding: '8px 14px', borderRadius: 'var(--radius-full)', textDecoration: 'none', display: 'flex', alignItems: 'center', fontSize: '12px', fontWeight: 600 }}>Owner</a>
         <ThemeToggle />
       </div>
     </header>
