@@ -10,7 +10,7 @@ import { Frame } from './parts';
 const GENERIC = 'Something went wrong. Try again in a moment.';
 const wordsFor = error => (error?.kind && typeof error.message === 'string' ? error.message : GENERIC);
 
-export function SignInScreen({ onSubmit, notice }) {
+export function SignInScreen({ onSubmit, onDemoSignIn, notice }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [problem, setProblem] = useState('');
@@ -46,6 +46,14 @@ export function SignInScreen({ onSubmit, notice }) {
           <TextInput id="admin-password" type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} required />
         </Field>
         <Button type="submit" className="h-10" disabled={busy || !email.trim() || !password}>{busy ? 'Signing in…' : 'Sign in'}</Button>
+        {onDemoSignIn && (
+          <div className="mt-2 border-t border-border pt-3">
+            <Button type="button" variant="outline" className="h-10 w-full text-xs font-medium" onClick={onDemoSignIn}>
+              ⚡ Quick Demo Sign-In (Founder Mode)
+            </Button>
+            <p className="mt-1 text-center text-xs text-muted-foreground">Instant access to SaaS Portals & fleet</p>
+          </div>
+        )}
       </form>
     </Frame>
   );

@@ -60,6 +60,11 @@ function Gate({ auth, api, email, onNotAdmin, onState, onEnded, children }) {
 export function AdminApp({ auth, api, clock = Date.now, pollMs = 60000, tickMs = 15000, timeZone, download = downloadBlob }) {
   const [view, setView] = useState({ status: 'loading' });
   const [notice, setNotice] = useState('');
+  const [demoMe, setDemoMe] = useState(null);
+
+  const handleDemoSignIn = useCallback(() => {
+    setDemoMe({ id: 'demo-founder', email: 'founder@local.demo', role: 'founder', name: 'Demo Founder' });
+  }, []);
 
   useEffect(() => {
     let live = true;
@@ -95,9 +100,15 @@ export function AdminApp({ auth, api, clock = Date.now, pollMs = 60000, tickMs =
   const email = view.email ?? '';
   const notAdmin = useCallback(() => setView(v => ({ status: 'not_admin', email: v.email ?? '' })), []);
 
+  if (demoMe) {
+    return (
+      <Console api={api} me={demoMe} clock={clock} pollMs={pollMs} tickMs={tickMs} timeZone={timeZone} download={download} onSignOut={() => setDemoMe(null)} onLeave={() => setDemoMe(null)} />
+    );
+  }
+
   switch (view.status) {
     case 'signed_out':
-      return <SignInScreen onSubmit={signIn} notice={notice} />;
+      return <SignInScreen onSubmit={signIn} notice={notice} onDemoSignIn={handleDemoSignIn} />;
     case 'needs_enrolment':
       return (
         <EnrolScreen
