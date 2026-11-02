@@ -63,7 +63,7 @@ export function AdminApp({ auth, api, clock = Date.now, pollMs = 60000, tickMs =
   const [demoMe, setDemoMe] = useState(null);
 
   const handleDemoSignIn = useCallback(() => {
-    setDemoMe({ id: 'demo-founder', email: 'founder@local.demo', role: 'founder', name: 'Demo Founder' });
+    setDemoMe({ user: { email: 'founder@local.demo' }, role: 'founder', name: 'Demo Founder' });
   }, []);
 
   useEffect(() => {
@@ -100,9 +100,32 @@ export function AdminApp({ auth, api, clock = Date.now, pollMs = 60000, tickMs =
   const email = view.email ?? '';
   const notAdmin = useCallback(() => setView(v => ({ status: 'not_admin', email: v.email ?? '' })), []);
 
+  // Demo mode: mock API that never calls the real admin service
+  const demoApi = demoMe ? {
+    fleet: () => Promise.resolve({ restaurants: [
+      { id: 'demo-1', name: 'Hotel Mejwani (Demo)', plan: 'pro', status: 'active', city: 'Mumbai', country: 'IN', created_at: new Date().toISOString() },
+      { id: 'demo-2', name: 'Bijlee Bites (Demo)', plan: 'starter', status: 'active', city: 'Pune', country: 'IN', created_at: new Date().toISOString() },
+    ]}),
+    me: () => Promise.resolve(demoMe),
+    recordSession: () => Promise.resolve({ success: true }),
+    tenant: () => Promise.resolve({ restaurant: { id: 'demo-1', name: 'Hotel Mejwani (Demo)', plan: 'pro', status: 'active' }, orders_today: 0, revenue_today: 0 }),
+    timeline: () => Promise.resolve({ events: [], next_before: null }),
+    alerts: () => Promise.resolve({ alerts: [] }),
+    acknowledgeAlert: () => Promise.resolve({ success: true }),
+    resolveAlert: () => Promise.resolve({ success: true }),
+    auditLog: () => Promise.resolve({ entries: [], next_before: null }),
+    auditLogCsv: () => Promise.resolve({ blob: new Blob(['demo']), filename: 'demo.csv' }),
+    billing: () => Promise.resolve({ invoices: [] }),
+    onboarding: () => Promise.resolve({ tasks: [] }),
+    compliance: () => Promise.resolve({ items: [] }),
+    suspend: () => Promise.resolve({ success: true }),
+    unsuspend: () => Promise.resolve({ success: true }),
+    portals: () => Promise.resolve({ portals: [] }),
+  } : null;
+
   if (demoMe) {
     return (
-      <Console api={api} me={demoMe} clock={clock} pollMs={pollMs} tickMs={tickMs} timeZone={timeZone} download={download} onSignOut={() => setDemoMe(null)} onLeave={() => setDemoMe(null)} />
+      <Console api={demoApi} me={demoMe} clock={clock} pollMs={pollMs} tickMs={tickMs} timeZone={timeZone} download={download} onSignOut={() => setDemoMe(null)} onLeave={() => setDemoMe(null)} />
     );
   }
 
