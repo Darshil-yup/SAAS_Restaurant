@@ -2721,6 +2721,30 @@ app.get('/reserve', (req, res) => {
   res.sendFile(path.join(distPath, 'index.html'));
 });
 
+// Proxy operator console API calls to the operator service on :4500
+app.use('/ops/api', async (req, res) => {
+  const operatorUrl = process.env.OPERATOR_DEV_URL || 'http://localhost:4500';
+  try {
+    const targetUrl = `${operatorUrl}${req.originalUrl}`;
+    const headers = { ...req.headers };
+    delete headers.host;
+    const body = ['GET', 'HEAD'].includes(req.method) ? undefined : JSON.stringify(req.body);
+    const resp = await fetch(targetUrl, {
+      method: req.method,
+      headers: { ...headers, ...(body ? { 'content-type': 'application/json' } : {}) },
+      body
+    });
+    res.status(resp.status);
+    resp.headers.forEach((val, key) => {
+      if (key.toLowerCase() !== 'content-encoding') res.setHeader(key, val);
+    });
+    const buf = await resp.arrayBuffer();
+    res.send(Buffer.from(buf));
+  } catch {
+    res.status(502).json({ success: false, code: 'OPERATOR_DOWN', error: 'Operator service unreachable on :4500. Start it with npm run signup.' });
+  }
+});
+
 app.get('/ops', (req, res) => {
   const opsHtml = path.join(distPath, 'ops.html');
   if (fs.existsSync(opsHtml)) {
