@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/admin/ui';
@@ -6,6 +6,7 @@ import { downloadBlob } from './lib/download';
 import { Console } from './screens/Console';
 import { Frame } from './screens/parts';
 import { ChallengeScreen, EnrolScreen, NotAdminScreen, SignInScreen } from './screens/AuthScreens';
+import { createDemoApi, DEMO_USER } from './lib/demoApi';
 
 // The admin console's page: who is looking, what they have still to do before they may look, and, once they may, the console.
 //
@@ -63,8 +64,10 @@ export function AdminApp({ auth, api, clock = Date.now, pollMs = 60000, tickMs =
   const [demoMe, setDemoMe] = useState(null);
 
   const handleDemoSignIn = useCallback(() => {
-    setDemoMe({ user: { email: 'founder@local.demo' }, role: 'founder', name: 'Demo Founder' });
+    setDemoMe(DEMO_USER);
   }, []);
+
+  const demoApi = useMemo(() => (demoMe ? createDemoApi() : null), [demoMe]);
 
   useEffect(() => {
     let live = true;
@@ -100,32 +103,19 @@ export function AdminApp({ auth, api, clock = Date.now, pollMs = 60000, tickMs =
   const email = view.email ?? '';
   const notAdmin = useCallback(() => setView(v => ({ status: 'not_admin', email: v.email ?? '' })), []);
 
-  // Demo mode: mock API that never calls the real admin service
-  const demoApi = demoMe ? {
-    fleet: () => Promise.resolve({ restaurants: [
-      { id: 'demo-1', name: 'Hotel Mejwani (Demo)', plan: 'pro', status: 'active', city: 'Mumbai', country: 'IN', created_at: new Date().toISOString() },
-      { id: 'demo-2', name: 'Bijlee Bites (Demo)', plan: 'starter', status: 'active', city: 'Pune', country: 'IN', created_at: new Date().toISOString() },
-    ]}),
-    me: () => Promise.resolve(demoMe),
-    recordSession: () => Promise.resolve({ success: true }),
-    tenant: () => Promise.resolve({ restaurant: { id: 'demo-1', name: 'Hotel Mejwani (Demo)', plan: 'pro', status: 'active' }, orders_today: 0, revenue_today: 0 }),
-    timeline: () => Promise.resolve({ events: [], next_before: null }),
-    alerts: () => Promise.resolve({ alerts: [] }),
-    acknowledgeAlert: () => Promise.resolve({ success: true }),
-    resolveAlert: () => Promise.resolve({ success: true }),
-    auditLog: () => Promise.resolve({ entries: [], next_before: null }),
-    auditLogCsv: () => Promise.resolve({ blob: new Blob(['demo']), filename: 'demo.csv' }),
-    billing: () => Promise.resolve({ invoices: [] }),
-    onboarding: () => Promise.resolve({ tasks: [] }),
-    compliance: () => Promise.resolve({ items: [] }),
-    suspend: () => Promise.resolve({ success: true }),
-    unsuspend: () => Promise.resolve({ success: true }),
-    portals: () => Promise.resolve({ portals: [] }),
-  } : null;
-
-  if (demoMe) {
+  if (demoMe && demoApi) {
     return (
-      <Console api={demoApi} me={demoMe} clock={clock} pollMs={pollMs} tickMs={tickMs} timeZone={timeZone} download={download} onSignOut={() => setDemoMe(null)} onLeave={() => setDemoMe(null)} />
+      <Console
+        api={demoApi}
+        me={demoMe}
+        clock={clock}
+        pollMs={pollMs}
+        tickMs={tickMs}
+        timeZone={timeZone}
+        download={download}
+        onSignOut={() => setDemoMe(null)}
+        onLeave={() => setDemoMe(null)}
+      />
     );
   }
 

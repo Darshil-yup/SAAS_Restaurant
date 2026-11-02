@@ -56,11 +56,21 @@ export async function loadOwnerSnapshot(client, { now = new Date() } = {}) {
   };
 
   const restaurant = await guard('restaurant', async () => {
-    const { data, error } = await client.from('restaurants')
+    let res = await client.from('restaurants')
       .select('id, name, city, currency, plan, plan_status, trial_ends_at, current_period_end')
       .limit(1);
-    if (error) throw error;
-    return data?.[0] ?? null;
+    if (res.error && /plan_status/.test(res.error.message || '')) {
+      res = await client.from('restaurants')
+        .select('id, name, city, currency, plan')
+        .limit(1);
+      if (res.data && res.data[0]) {
+        res.data[0].plan_status = 'active';
+        res.data[0].trial_ends_at = null;
+        res.data[0].current_period_end = null;
+      }
+    }
+    if (res.error) throw res.error;
+    return res.data?.[0] ?? null;
   });
 
   // Nothing else is worth asking if this login is attached to no restaurant: row-level security would answer empty.
