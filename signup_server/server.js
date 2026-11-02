@@ -411,7 +411,7 @@ export function createApp({
 }
 
 // Started directly rather than imported by a test.
-if (process.argv[1] && process.argv[1].endsWith('signup_server/server.js')) {
+if (process.argv[1] && /signup_server[\\/]server\.js$/.test(process.argv[1])) {
   const cloud = SUPABASE_URL && SERVICE_KEY ? createClient(SUPABASE_URL, SERVICE_KEY) : null;
   if (!cloud) console.warn('⚠️ No SUPABASE_URL / SUPABASE_SERVICE_KEY: signup will refuse every request.');
   if (!OPERATOR_TOKEN) console.warn('⚠️ No SIGNUP_OPERATOR_TOKEN: signup will refuse every request.');
