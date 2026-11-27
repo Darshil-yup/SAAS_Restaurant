@@ -95,9 +95,9 @@ export function OpenOrdersPanel({ notify }) {
   };
 
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4" aria-labelledby="open-orders-h">
+    <section className="flex flex-col gap-3 rounded-[14px] border border-border/70 bg-card p-5" aria-labelledby="open-orders-h">
       <div>
-        <h2 id="open-orders-h" className="typography-title-md">Open orders</h2>
+        <h2 id="open-orders-h" className="font-heading text-lg font-semibold tracking-tight">Open orders</h2>
         <p className="text-xs text-muted-foreground">Orders still on the board. Cancel one that was never going to be eaten; a bill already issued is voided instead.</p>
       </div>
 

@@ -267,23 +267,23 @@ const KitchenHubApp = () => {
   const counts = stationCounts(activeTickets);
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--color-canvas)', color: 'var(--color-ink)', fontFamily: 'var(--font-body)', padding: 'var(--spacing-lg)' }}>
+    <div className="min-h-screen bg-secondary px-4 pb-8 text-foreground sm:px-6" style={{ fontFamily: 'var(--font-body)' }}>
       {/* Top Navigation / Header */}
       <KdsHeader pairingInfo={pairingInfo} shouldReduceMotion={shouldReduceMotion} wsConnStatus={wsConnStatus} syncStatus={syncStatus} fetchActiveTickets={fetchActiveTickets} fetchSyncStatus={fetchSyncStatus} />
 
       {/* Main Grid: Left side pairing card, Right side live KOT tickets */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(280px, 320px) 1fr', gap: 'var(--spacing-lg)', alignItems: 'start' }}>
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(280px,320px)_1fr]">
 
         {/* Left Column: Waiter Pairing QR Code & Details */}
         <PairingPanel qrCodeUrl={qrCodeUrl} pairingInfo={pairingInfo} hubHost={hubHost} enrollmentCode={enrollmentCode} activeTickets={activeTickets} readyTickets={readyTickets} />
 
         {/* Right Column: Live KOT Rail (SIGNATURE MOTION MOMENT: TICKET PRINT-IN) */}
-        <div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--spacing-base)' }}>
-            <h2 className="typography-display-sm" style={{ margin: 0, color: 'var(--color-ink)' }}>
+        <div className="min-w-0 order-first lg:order-none">
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+            <h2 className="font-heading text-[28px] leading-tight font-bold tracking-tight">
               {stationFilter === 'all' ? 'Live Order Tickets' : STATION_LABEL[stationFilter]} ({boardTickets.length})
             </h2>
-            <span className="typography-badge" style={{ color: 'var(--color-muted)', fontFamily: 'var(--font-mono)', display: 'flex', alignItems: 'center', gap: 'var(--spacing-xs)' }}>
+            <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
               <Zap size={12} /> Real-time KDS
             </span>
           </div>
@@ -293,26 +293,30 @@ const KitchenHubApp = () => {
           <StationTabs stationFilter={stationFilter} setStationFilter={setStationFilter} counts={counts} />
 
           {actionError && (
-            <div role="alert" style={{ background: 'var(--status-rust-bg)', color: 'var(--status-rust-text)', border: '1px solid var(--status-rust-border)', padding: '10px 12px', borderRadius: '8px', fontSize: '13px', marginBottom: 'var(--spacing-base)', display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
+            <div role="alert" style={{ background: 'var(--status-rust-bg)', color: 'var(--status-rust-text)', border: '1px solid var(--status-rust-border)', padding: '12px 16px', borderRadius: '12px', fontSize: '14px', marginBottom: '16px', display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
               <span>{actionError}</span>
               <button onClick={() => setActionError('')} aria-label="Dismiss" style={{ background: 'transparent', border: 'none', color: 'inherit', cursor: 'pointer' }}><X size={14} /></button>
             </div>
           )}
 
           {loading ? (
-            <div style={{ padding: '40px', textAlign: 'center', color: 'var(--color-muted)' }}>Loading active KOTs...</div>
+            <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))' }} aria-label="Loading active KOTs...">
+              {[1, 2, 3].map(i => <div key={i} className="skeleton h-60 rounded-[14px]" />)}
+            </div>
           ) : boardTickets.length === 0 ? (
-            <div className="empty-state empty-state-lg">
-              <ChefHat size={40} style={{ color: 'var(--color-muted)', marginBottom: 'var(--spacing-md)' }} />
-              <div className="typography-title-md" style={{ color: 'var(--color-ink)' }}>
+            <div className="flex flex-col items-center rounded-[14px] border border-border/70 bg-card px-6 py-16 text-center">
+              <span className="kl-float mb-4 flex size-16 items-center justify-center rounded-full bg-accent text-primary">
+                <ChefHat size={30} />
+              </span>
+              <div className="font-heading text-xl font-semibold">
                 {stationFilter === 'all' ? 'Kitchen Rail Clear' : `${STATION_LABEL[stationFilter]} is clear`}
               </div>
-              <div className="typography-caption-sm" style={{ marginTop: 'var(--spacing-xs)', color: 'var(--color-muted)' }}>
+              <div className="mt-1 text-sm text-muted-foreground">
                 Orders placed on waiter phones will pop up here in real time.
               </div>
             </div>
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 'var(--spacing-base)' }}>
+            <div className="grid items-start gap-4" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))' }}>
               <AnimatePresence mode="popLayout">
                 {boardTickets.map(ticket => (
                   <TicketCard

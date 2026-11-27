@@ -22,7 +22,7 @@ export function Notice({ tone = 'info', title, children, action, className }) {
   return (
     <div
       role={tone === 'error' ? 'alert' : 'status'}
-      className={cn('flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border px-3 py-2.5 text-sm', className)}
+      className={cn('flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[12px] border px-4 py-3 text-sm', className)}
       style={{ background: bg, color: fg, borderColor: border }}
     >
       <Icon className="size-4 shrink-0" aria-hidden="true" />
@@ -120,10 +120,14 @@ export function ListSkeleton({ rows = 5, className }) {
 /** Centered empty state with an optional action. */
 export function EmptyState({ icon: Icon, title, children, action }) {
   return (
-    <div className="empty-state flex flex-col items-center gap-2">
-      {Icon && <Icon className="size-8 text-muted-foreground" aria-hidden="true" />}
-      <div className="empty-state-title">{title}</div>
-      {children && <p className="max-w-md">{children}</p>}
+    <div className="flex flex-col items-center gap-2 px-6 py-10 text-center">
+      {Icon && (
+        <span className="mb-1 flex size-12 items-center justify-center rounded-full bg-accent text-primary">
+          <Icon className="size-5" aria-hidden="true" />
+        </span>
+      )}
+      <div className="font-heading text-lg font-semibold">{title}</div>
+      {children && <p className="max-w-md text-sm text-muted-foreground">{children}</p>}
       {action}
     </div>
   );

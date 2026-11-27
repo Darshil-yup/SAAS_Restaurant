@@ -2,7 +2,8 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { FloorGrid } from './FloorGrid';
 import { RapidOrderBuilder } from './RapidOrderBuilder';
 import { OrderDraftDrawer } from './OrderDraftDrawer';
-import { WifiOff, LayoutGrid, Utensils, ShoppingBag, ShieldCheck, Server, RefreshCw, AlertTriangle, LogOut, UserCircle2, Key, QrCode, Download } from 'lucide-react';
+import { WifiOff, LayoutGrid, Utensils, ShoppingBag, Server, RefreshCw, AlertTriangle, LogOut, UserCircle2, Key, QrCode, Download } from 'lucide-react';
+import { LiveDot } from '../components/dash';
 import { motion, useReducedMotion } from 'framer-motion';
 import { usePos } from '../context/PosContext';
 import { Badge } from '../components/ui/badge';
@@ -648,21 +649,21 @@ export const WaiterApp = () => {
   return (
     <div style={{
       width: '100%', maxWidth: '480px', height: '100dvh', display: 'flex', flexDirection: 'column',
-      background: 'var(--color-canvas)', margin: '0 auto',
+      background: 'var(--secondary)', margin: '0 auto',
       paddingTop: 'env(safe-area-inset-top, 0px)',
       paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)'
     }}>
       <div className="flex flex-col" style={{ height: '100%', overflow: 'hidden' }}>
         {/* Header */}
         <div className="flex items-center justify-between flex-none px-4 py-3"
-          style={{ background: 'var(--color-canvas)', borderBottom: '1px solid var(--color-hairline)' }}>
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-extrabold shrink-0"
-              style={{ background: 'var(--color-primary)', color: 'var(--color-on-primary)' }}>
+          style={{ background: 'var(--card)', borderBottom: '1px solid color-mix(in srgb, var(--border) 70%, transparent)' }}>
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-full flex items-center justify-center font-heading text-base font-bold shrink-0"
+              style={{ background: 'var(--accent)', color: 'var(--primary)' }}>
               {waiterSession?.name ? waiterSession.name.slice(0, 1).toUpperCase() : 'W'}
             </div>
-            <div>
-              <div className="typography-caption" style={{ color: 'var(--color-ink)' }}>
+            <div className="min-w-0">
+              <div className="font-heading text-base font-semibold truncate" style={{ color: 'var(--foreground)' }}>
                 {hubInfo?.name || currentRestaurant?.name || 'Kullina POS'}
               </div>
               <div className="font-mono text-[10px] flex items-center gap-1.5" style={{ color: 'var(--color-muted)' }}>
@@ -695,14 +696,14 @@ export const WaiterApp = () => {
                 <span>Install</span>
               </Button>
             )}
-            <Badge variant="outline" className="text-[10px] font-semibold cursor-pointer gap-1 px-2.5 py-1"
+            <Badge variant="outline" className="h-8 rounded-full text-[11px] font-semibold cursor-pointer gap-1.5 px-3"
               onClick={openPairing}
               style={{
                 color: connStatus === 'connected' ? 'var(--status-green-text)' : connStatus === 'connecting' || connStatus === 'unauthorized' ? 'var(--status-amber-text)' : 'var(--status-rust-text)',
                 background: connStatus === 'connected' ? 'var(--status-green-bg)' : connStatus === 'connecting' || connStatus === 'unauthorized' ? 'var(--status-amber-bg)' : 'var(--status-rust-bg)',
                 borderColor: connStatus === 'connected' ? 'var(--status-green-border)' : connStatus === 'connecting' || connStatus === 'unauthorized' ? 'var(--status-amber-border)' : 'var(--status-rust-border)',
               }}>
-              {connStatus === 'connected' ? <ShieldCheck size={11} /> : connStatus === 'unauthorized' ? <Key size={11} /> : connStatus === 'connecting' ? <RefreshCw size={11} className="spin" /> : <WifiOff size={11} />}
+              {connStatus === 'connected' ? <LiveDot tone="currentColor" /> : connStatus === 'unauthorized' ? <Key size={11} /> : connStatus === 'connecting' ? <RefreshCw size={11} className="spin" /> : <WifiOff size={11} />}
               {connStatus === 'connected' ? 'LAN' : connStatus === 'unauthorized' ? 'Code' : connStatus === 'connecting' ? '…' : 'Off'}
             </Badge>
             <ThemeToggle size="icon-sm" />
@@ -815,12 +816,15 @@ export const WaiterApp = () => {
         )}
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-4" style={{ background: 'var(--color-canvas)' }}>
+        <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-4" style={{ background: 'var(--secondary)' }}>
           {activeTab === 'floor' && (
             <>
-              <p className="typography-uppercase-tag" style={{ color: 'var(--color-muted)' }}>
-                Select Table → Add Items → Send to Kitchen
-              </p>
+              <div>
+                <h2 className="font-heading text-2xl font-bold tracking-tight" style={{ color: 'var(--foreground)' }}>Floor</h2>
+                <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
+                  Select Table → Add Items → Send to Kitchen
+                </p>
+              </div>
               <FloorGrid
                 selectedTable={selectedTableId} onSelectTable={setSelectedTableId}
                 tables={liveTables} sections={liveSections} onClearTableBill={handleClearTableBill}
@@ -888,7 +892,8 @@ export const WaiterApp = () => {
             >
               <nav.icon size={22} strokeWidth={activeTab === nav.id ? 2.4 : 1.8} />
               {nav.label}
-              {nav.badge > 0 && <span className="nav-badge">{nav.badge}</span>}
+              {/* An unsent cart is waiting on the waiter: its badge pulses until it goes to the kitchen. */}
+              {nav.badge > 0 && <span className={nav.id === 'cart' ? 'nav-badge kl-ping' : 'nav-badge'}>{nav.badge}</span>}
             </button>
           ))}
         </div>

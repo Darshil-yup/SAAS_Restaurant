@@ -147,7 +147,7 @@ describe('plan tab', () => {
   it('says a count is not kept on this hub rather than showing a zero', async () => {
     fakeHub({ ...NO_BILLING, 'GET /plan': { body: PLAN } });
     render(<PlanTab />);
-    const row = (await screen.findByText('Tables')).closest('div.rounded-xl');
+    const row = (await screen.findByText('Tables')).closest('div.border');
     expect(within(row).getByText('Checked when the restaurant is set up, not on this hub.')).toBeInTheDocument();
   });
 

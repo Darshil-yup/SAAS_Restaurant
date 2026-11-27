@@ -281,6 +281,7 @@ drives a real browser in CI.
   `.type-*` and `.typography-*` class aliases; status colour palettes
   (green / amber / blue / rust); JetBrains Mono for numerics.
 - ✅ 40+ restaurant-oriented UI components.
+- ✅ The consoles' new look (2026-11-28, `report_2026-11-28_003000_console_redesign.md`): hub dashboard, reception, kitchen display, station screens and waiter handset share white cards on a soft floor, Cabinet Grotesk figures, Brand Dark segments, links between consoles, entrance motion and five meaningful loops (`kl-*` in `src/index.css`), all off for reduced motion. **Open:** dark mode and live motion on the three service consoles not yet looked at; dialogs, the diner page and the owner view not redone.
 - ✅ The base reset for `button` is in Tailwind's `base` layer (2026-10-26). It used to sit outside any layer and beat every utility, so the default `Button` and the operator console's buttons were unfilled; pinned by `hub_server/test/designSystemCss.test.mjs`. Looked at across the product's screens the same day (`report_2026-10-26_190000_design_system_button_layer.md`): `/ops` "Open console" is now filled and the station sound toggle gains an outline; reception and owner are unchanged (they already worked around it in `admin.css`). **Open:** the `:focus-visible` rule in the same file is still unlayered and squashes a focused button's corners to 4px on kitchen, station, waiter and ops.
 
 ### Documentation & process

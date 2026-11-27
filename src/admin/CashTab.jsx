@@ -110,10 +110,10 @@ export function CashTab({ notify }) {
 
   return (
     <div className="grid gap-4 pt-2 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-      <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4" aria-labelledby="period-h">
+      <section className="flex flex-col gap-3 rounded-[14px] border border-border/70 bg-card p-5" aria-labelledby="period-h">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 id="period-h" className="typography-title-md">This shift</h2>
+            <h2 id="period-h" className="font-heading text-lg font-semibold tracking-tight">This shift</h2>
             <p className="text-xs text-muted-foreground">
               {preview.since_last_close ? `Since ${preview.last_record.number}, closed ${when(preview.last_record.closed_at)}` : preview.period_start ? `Since the first payment, ${when(preview.period_start)}` : 'No payments recorded yet'}
             </p>
@@ -127,7 +127,7 @@ export function CashTab({ notify }) {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[420px] text-sm">
             <thead>
-              <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
+              <tr className="border-b border-border text-left text-xs font-medium text-muted-foreground">
                 <th className="py-2 pr-2 font-medium">Method</th>
                 <th className="py-2 pr-2 text-right font-medium">Payments</th>
                 <th className="py-2 pr-2 text-right font-medium">Refunds</th>
@@ -162,7 +162,7 @@ export function CashTab({ notify }) {
           <p className="text-xs text-muted-foreground">{preview.voided.count} bill{preview.voided.count > 1 ? 's' : ''} voided this shift ({money(preview.voided.total)}), not counted as payments.</p>
         )}
 
-        <h3 className="mt-2 typography-title-md">Close the shift</h3>
+        <h3 className="mt-2 font-heading text-lg font-semibold tracking-tight">Close the shift</h3>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Opening float" htmlFor="c-open" error={fieldError('opening_float')} hint="Cash in the drawer when the shift began.">
             <TextInput id="c-open" inputMode="decimal" value={form.opening_float} onChange={set('opening_float')} invalid={Boolean(fieldError('opening_float'))} />
@@ -203,8 +203,8 @@ export function CashTab({ notify }) {
         </div>
       </section>
 
-      <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4" aria-labelledby="history-h">
-        <h2 id="history-h" className="typography-title-md">Closed shifts</h2>
+      <section className="flex flex-col gap-3 rounded-[14px] border border-border/70 bg-card p-5" aria-labelledby="history-h">
+        <h2 id="history-h" className="font-heading text-lg font-semibold tracking-tight">Closed shifts</h2>
         {records.length === 0 ? (
           <p className="text-sm text-muted-foreground">No shift has been closed yet. The first close starts the record.</p>
         ) : (

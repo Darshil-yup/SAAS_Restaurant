@@ -80,9 +80,9 @@ export function StationScreensPanel() {
   const warning = unwatchedLine(stations);
 
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4" aria-labelledby="stn-h">
+    <section className="flex flex-col gap-3 rounded-[14px] border border-border/70 bg-card p-5" aria-labelledby="stn-h">
       <div>
-        <h2 id="stn-h" className="typography-title-md">Station screens</h2>
+        <h2 id="stn-h" className="font-heading text-lg font-semibold tracking-tight">Station screens</h2>
         <p className="text-sm text-muted-foreground">
           A tablet at the hot line, cold line or bar that shows only that station&rsquo;s tickets and lets the cook mark them ready.
           {!anyUp && ' Until one is connected, every ticket shows on the Kitchen Display.'}

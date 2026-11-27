@@ -2,7 +2,8 @@
 // uses them) opens that tab instead of the default; anything it does not recognise is ignored rather than
 // trusted, so a mistyped or hostile fragment can only ever land on the default.
 
-export const TAB_IDS = ['menu', 'tables', 'bookings', 'cash', 'sales', 'stock', 'kitchen', 'printers', 'staff', 'feedback', 'plan'];
+// In the order the sidebar shows them: service, money, menu, team, setup.
+export const TAB_IDS = ['tables', 'bookings', 'kitchen', 'cash', 'sales', 'menu', 'stock', 'staff', 'feedback', 'printers', 'plan'];
 
 export const DEFAULT_TAB = 'menu';
 

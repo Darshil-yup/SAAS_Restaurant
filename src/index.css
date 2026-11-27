@@ -198,6 +198,50 @@
   --sidebar-ring: #ff7043;
 }
 
+/* ─── Loops ──────────────────────────────────────────────────────
+   The few things that move on their own, each one meaning something: a late ticket breathes in red,
+   a new one glows in the brand colour for a few seconds, a ready button catches the light, something
+   waiting for the user (a bill to clear, a cart to send) pulses its dot, and an empty board's icon
+   drifts so a quiet screen still looks alive. Slow, small and never flashing; with reduced motion
+   asked for, nothing here moves.
+   ─────────────────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: no-preference) {
+  .kl-late { animation: kl-late 2.4s ease-in-out infinite; }
+  .kl-fresh { animation: kl-fresh 1.6s ease-in-out infinite; }
+  .kl-float { animation: kl-float 4s ease-in-out infinite; }
+  /* A ring that spreads from the element and fades. Its colour is --ping (set it where the class is used). */
+  .kl-ping { animation: kl-ping 2.4s cubic-bezier(0, 0, 0.2, 1) infinite; }
+  .kl-sheen { position: relative; overflow: hidden; isolation: isolate; }
+  .kl-sheen::after {
+    content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.35) 50%, transparent 65%);
+    transform: translateX(-120%);
+    animation: kl-sheen 3.2s ease-in-out infinite;
+  }
+}
+
+@keyframes kl-late {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--status-rust-text) 0%, transparent); }
+  50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--status-rust-text) 22%, transparent); }
+}
+@keyframes kl-fresh {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 0%, transparent); }
+  50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--primary) 28%, transparent); }
+}
+@keyframes kl-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+@keyframes kl-ping {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ping, var(--primary)) 55%, transparent); }
+  70%, 100% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--ping, var(--primary)) 0%, transparent); }
+}
+@keyframes kl-sheen {
+  0%, 55% { transform: translateX(-120%); }
+  100% { transform: translateX(120%); }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

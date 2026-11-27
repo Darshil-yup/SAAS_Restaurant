@@ -17,7 +17,7 @@ import { ListSkeleton, Notice } from './ui';
 
 function LimitRow({ row }) {
   return (
-    <div className="rounded-xl border border-border bg-card px-4 py-3">
+    <div className="rounded-[14px] border border-border/70 bg-card px-5 py-4">
       <div className="flex items-baseline justify-between gap-3">
         <span className="text-sm font-medium">{row.label}</span>
         <span className="text-sm tabular-nums text-muted-foreground">{row.text}</span>
@@ -94,9 +94,9 @@ export function PlanTab({ notify = () => {} }) {
     <div className="flex flex-col gap-4">
       {banner && <Notice tone={banner.tone} title={banner.title}>{banner.body}</Notice>}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-border/70 bg-card px-5 py-4">
         <div>
-          <div className="text-xs uppercase tracking-wide text-muted-foreground">Current plan</div>
+          <div className="text-xs font-medium text-muted-foreground">Current plan</div>
           <div className="mt-1 flex items-baseline gap-2">
             <span className="text-2xl font-bold">{planLabel(plan.plan)}</span>
             <span className="text-sm text-muted-foreground">{plan.status}</span>
@@ -122,7 +122,7 @@ export function PlanTab({ notify = () => {} }) {
 
       <section className="flex flex-col gap-2">
         <h2 className="text-sm font-semibold">Features</h2>
-        <div className="rounded-xl border border-border bg-card px-3 py-1">
+        <div className="rounded-[14px] border border-border/70 bg-card px-4 py-1">
           {featureRows(plan).map(row => <FeatureRow key={row.key} row={row} />)}
         </div>
       </section>

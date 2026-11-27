@@ -16,3 +16,17 @@ body button {
 body :focus-visible {
   border-radius: revert-layer;
 }
+
+/* A section rises a few pixels into place when it is opened. The panels toggle `hidden`, and a CSS animation
+   restarts whenever an element comes back from display:none, so this replays on every switch without remounting
+   (and so without losing a half-filled form in the kept-mounted Menu and Tables). */
+@media (prefers-reduced-motion: no-preference) {
+  .kl-enter:not([hidden]) {
+    animation: kl-rise 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@keyframes kl-rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}

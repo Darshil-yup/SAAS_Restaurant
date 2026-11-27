@@ -25,9 +25,9 @@ const TONE = {
 
 function Kpi({ row }) {
   return (
-    <div className="flex min-w-40 flex-1 flex-col gap-1 rounded-xl border border-border bg-card px-4 py-3">
-      <div className="text-xs uppercase tracking-wide text-muted-foreground">{row.label}</div>
-      <div className="text-2xl font-bold tabular-nums">{row.value}</div>
+    <div className="flex min-w-40 flex-1 flex-col gap-1 rounded-[14px] border border-border/70 bg-card px-5 py-4">
+      <div className="text-xs font-medium text-muted-foreground">{row.label}</div>
+      <div className="font-heading text-3xl font-bold tracking-tight tabular-nums">{row.value}</div>
       {row.change && <div className="text-xs" style={TONE[row.tone]}>{row.change}</div>}
     </div>
   );
@@ -35,9 +35,9 @@ function Kpi({ row }) {
 
 function Section({ title, children, aside }) {
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-border bg-card px-4 py-4">
+    <section className="flex flex-col gap-3 rounded-[14px] border border-border/70 bg-card p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="typography-heading-sm font-semibold">{title}</h3>
+        <h3 className="font-heading text-lg font-semibold tracking-tight">{title}</h3>
         {aside && <span className="text-xs text-muted-foreground">{aside}</span>}
       </div>
       {children}
@@ -112,7 +112,7 @@ function Guests({ guests, cohorts }) {
         <table className="w-full text-sm">
           <caption className="sr-only">Guests by the month of their first visit</caption>
           <thead>
-            <tr className="text-left text-xs uppercase tracking-wide text-muted-foreground">
+            <tr className="text-left text-xs font-medium text-muted-foreground">
               <th scope="col" className="py-1 font-medium">First visit</th>
               <th scope="col" className="py-1 text-right font-medium">Guests</th>
               <th scope="col" className="py-1 text-right font-medium">Came back</th>
