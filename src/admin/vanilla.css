@@ -1,0 +1,104 @@
+/* EXPERIMENT: reception, hub dashboard, kitchen display, station screens, waiter handset and the super admin console without the brand colours. Neutral greys and near-black (near-white in dark)
+   in place of Brand Red, Teal and Dark; status colours (green / amber / blue / rust) keep their meaning. Remove the imports
+   in the admin, dashboard, kitchen, station and waiter *_main.jsx files and admin_web/src/main.jsx to undo. */
+:root:not(.dark) {
+  /* shadcn tokens */
+  --foreground: #09090b;
+  --card-foreground: #09090b;
+  --popover-foreground: #09090b;
+  --primary: #18181b;
+  --primary-foreground: #fafafa;
+  --secondary: #f4f4f5;
+  --secondary-foreground: #18181b;
+  --muted: #f4f4f5;
+  --muted-foreground: #71717a;
+  --accent: #f4f4f5;
+  --accent-foreground: #18181b;
+  --border: #e4e4e7;
+  --input: #e4e4e7;
+  --ring: #a1a1aa;
+  --chart-1: #18181b;
+  --chart-2: #52525b;
+  --chart-3: #a1a1aa;
+  --sidebar: #fafafa;
+  --sidebar-primary: #18181b;
+  --sidebar-accent: #f4f4f5;
+  --sidebar-accent-foreground: #18181b;
+  --sidebar-border: #e4e4e7;
+  --sidebar-ring: #a1a1aa;
+
+  /* design-system tokens */
+  --color-primary: #18181b;
+  --color-primary-active: #3f3f46;
+  --color-primary-bg: #f4f4f5;
+  --color-luxe: #71717a;
+  --color-plus: #18181b;
+  --color-ink: #09090b;
+  --color-muted: #71717a;
+  --color-hairline: #e4e4e7;
+  --color-surface-soft: #f4f4f5;
+  /* the hub dashboard's dark card and its accents */
+  --brand-dark: #18181b;
+  --brand-red: #71717a;
+  --segment-bg: #18181b;
+  --segment-fg: #fafafa;
+}
+
+/* Dark: three-part selector to match tokens.css's OS-dark rule (`:root:not([data-theme="light"]):not(.light)`); being later, it
+   wins. Black floor, near-black cards, high contrast. */
+:root.dark:not(.light) {
+  /* shadcn tokens: a black floor, near-black cards, borders and secondary text bright enough to read */
+  --background: #000000;
+  --foreground: #ffffff;
+  --card: #0c0c0d;
+  --card-foreground: #ffffff;
+  --popover: #0c0c0d;
+  --popover-foreground: #ffffff;
+  --primary: #ffffff;
+  --primary-foreground: #000000;
+  --secondary: #000000;
+  --secondary-foreground: #ffffff;
+  --muted: #1c1c1f;
+  --muted-foreground: #b4b4bb;
+  --accent: #1c1c1f;
+  --accent-foreground: #ffffff;
+  --border: #2e2e33;
+  --input: #3f3f46;
+  --ring: #a1a1aa;
+  --chart-1: #ffffff;
+  --chart-2: #b4b4bb;
+  --chart-3: #52525b;
+  --sidebar: #0c0c0d;
+  --sidebar-primary: #ffffff;
+  --sidebar-primary-foreground: #000000;
+  --sidebar-accent: #1c1c1f;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #2e2e33;
+  --sidebar-ring: #a1a1aa;
+
+  /* design-system tokens */
+  --color-primary: #ffffff;
+  --color-on-primary: #000000;
+  --color-primary-active: #d4d4d8;
+  --color-primary-bg: #1c1c1f;
+  --color-luxe: #b4b4bb;
+  --color-plus: #ffffff;
+  --color-ink: #ffffff;
+  --color-body: #e4e4e7;
+  --color-muted: #b4b4bb;
+  --color-hairline: #2e2e33;
+  --color-canvas: #000000;
+  --color-surface-soft: #000000;
+  --color-surface-card: #0c0c0d;
+  --color-surface-strong: #1c1c1f;
+  /* the dashboard and kitchen dark card sits a step above the cards; the chosen segment is white */
+  --brand-dark: #1c1c1f;
+  --brand-red: #71717a;
+  --segment-bg: #ffffff;
+  --segment-fg: #000000;
+}
+
+/* The wordmark is orange; in this experiment it is drawn in ink. */
+:root:not(.dark) img[src$="Logo-Default.svg"] {
+  filter: brightness(0);
+}

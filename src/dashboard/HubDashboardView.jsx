@@ -84,7 +84,7 @@ function TopBar({ name, mode, err, hub, devices }) {
               {label}
             </a>
           ) : (
-            <span key={label} aria-current="page" className="inline-flex h-9 items-center rounded-full px-4 text-sm font-semibold whitespace-nowrap" style={{ background: '#303841', color: '#fff' }}>
+            <span key={label} aria-current="page" className="inline-flex h-9 items-center rounded-full px-4 text-sm font-semibold whitespace-nowrap" style={{ background: 'var(--segment-bg, #303841)', color: 'var(--segment-fg, #fff)' }}>
               {label}
             </span>
           ))}
@@ -110,17 +110,17 @@ function TopBar({ name, mode, err, hub, devices }) {
 function Hero({ total, bills, hub }) {
   const average = bills ? total / bills : 0;
   return (
-    <div className="relative h-full overflow-hidden rounded-[14px] p-6 text-white" style={{ background: '#303841' }}>
+    <div className="relative h-full overflow-hidden rounded-[14px] p-6 text-white" style={{ background: 'var(--brand-dark, #303841)' }}>
       {/* Decoration: two soft rings, the brand red and the teal. */}
       <svg className="pointer-events-none absolute -right-16 -top-20 size-80 opacity-60" viewBox="0 0 200 200" aria-hidden="true">
-        <circle cx="100" cy="100" r="90" fill="none" stroke="#ff5722" strokeOpacity="0.55" strokeWidth="1" />
-        <circle cx="100" cy="100" r="62" fill="none" stroke="#76abae" strokeOpacity="0.5" strokeWidth="1" />
-        <circle cx="38" cy="148" r="4" fill="#ff5722" />
+        <circle cx="100" cy="100" r="90" fill="none" style={{ stroke: 'var(--brand-red, #ff5722)' }} strokeOpacity="0.55" strokeWidth="1" />
+        <circle cx="100" cy="100" r="62" fill="none" style={{ stroke: 'var(--color-luxe, #76abae)' }} strokeOpacity="0.5" strokeWidth="1" />
+        <circle cx="38" cy="148" r="4" style={{ fill: 'var(--brand-red, #ff5722)' }} />
         <circle cx="158" cy="60" r="2.5" fill="#fff" />
       </svg>
       <div className="relative flex h-full flex-col gap-6">
         <span className="inline-flex w-fit items-center gap-2 rounded-full border border-white/25 px-3 py-1 text-xs font-medium text-white/85">
-          <LiveDot tone="#ff5722" /> Today so far
+          <LiveDot tone="var(--brand-red, #ff5722)" /> Today so far
         </span>
         <div>
           <p className="text-sm text-white/70">Takings from cleared bills</p>
@@ -136,7 +136,7 @@ function Hero({ total, bills, hub }) {
           className="mt-auto inline-flex h-10 w-fit items-center gap-2 rounded-full bg-white pl-4 pr-1.5 text-sm font-semibold text-[#222] transition-shadow hover:shadow-[0_0_0_4px_rgba(255,255,255,0.15)]"
         >
           See sales
-          <span className="flex size-7 items-center justify-center rounded-full" style={{ background: '#ff5722', color: '#fff' }}>
+          <span className="flex size-7 items-center justify-center rounded-full" style={{ background: 'var(--brand-red, #ff5722)', color: '#fff' }}>
             <ArrowUpRight className="size-4" aria-hidden="true" />
           </span>
         </a>
@@ -562,7 +562,7 @@ export const HubDashboardView = () => {
             </Stat>
           </Reveal.Item>
           <Reveal.Item>
-            <Stat icon={Smartphone} label="Devices on the hub" accent="#76abae" foot="Waiter handsets and screens">
+            <Stat icon={Smartphone} label="Devices on the hub" accent="var(--color-luxe, #76abae)" foot="Waiter handsets and screens">
               <CountUp value={connectedDevices} />
             </Stat>
           </Reveal.Item>

@@ -26,7 +26,7 @@ export function KdsHeader({ pairingInfo, shouldReduceMotion, wsConnStatus, syncS
         </div>
 
         <nav aria-label="Consoles" className="flex items-center gap-1 rounded-full bg-secondary p-1">
-          <span aria-current="page" className="inline-flex h-9 items-center rounded-full px-4 text-sm font-semibold whitespace-nowrap" style={{ background: '#303841', color: '#fff' }}>Kitchen</span>
+          <span aria-current="page" className="inline-flex h-9 items-center rounded-full px-4 text-sm font-semibold whitespace-nowrap" style={{ background: 'var(--segment-bg, #303841)', color: 'var(--segment-fg, #fff)' }}>Kitchen</span>
           <a href="/admin" className={LINK}>Menu &amp; Tables</a>
           <a href="/dashboard" className={LINK}>Dashboard</a>
         </nav>

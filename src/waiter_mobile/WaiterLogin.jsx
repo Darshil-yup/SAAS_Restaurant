@@ -142,7 +142,7 @@ export const WaiterLogin = ({ hubUrl, onLogin, currentRestaurant }) => {
               className="transition-shadow hover:shadow-[var(--shadow-card)] active:scale-[0.99]"
               style={{
                 display: 'flex', alignItems: 'center', gap: 12,
-                padding: '10px 14px 10px 10px', borderRadius: 14, minHeight: 60,
+                padding: '10px 14px 10px 10px', borderRadius: 'var(--kl-radius-card, 14px)', minHeight: 60,
                 background: 'var(--card)', border: '1px solid color-mix(in srgb, var(--border) 70%, transparent)',
                 fontWeight: 600, fontSize: 16, color: 'var(--foreground)',
                 textAlign: 'left', cursor: 'pointer'
@@ -187,7 +187,7 @@ export const WaiterLogin = ({ hubUrl, onLogin, currentRestaurant }) => {
                 width: 240, padding: '14px', textAlign: 'center',
                 fontSize: 24, letterSpacing: '10px', fontFamily: 'var(--font-mono)',
                 border: `1px solid ${error ? 'var(--status-rust-border)' : 'var(--color-hairline)'}`,
-                borderRadius: 14, color: 'var(--foreground)', background: 'var(--card)'
+                borderRadius: 'var(--kl-radius-control, 14px)', color: 'var(--foreground)', background: 'var(--card)'
               }}
             />
           ) : (
@@ -205,7 +205,7 @@ export const WaiterLogin = ({ hubUrl, onLogin, currentRestaurant }) => {
                 width: 200, padding: '14px', textAlign: 'center',
                 fontSize: 28, letterSpacing: '18px', fontFamily: 'var(--font-mono)',
                 border: `1px solid ${error ? 'var(--status-rust-border)' : 'var(--color-hairline)'}`,
-                borderRadius: 14, color: 'var(--foreground)', background: 'var(--card)'
+                borderRadius: 'var(--kl-radius-control, 14px)', color: 'var(--foreground)', background: 'var(--card)'
               }}
             />
           )}
@@ -265,7 +265,7 @@ export const WaiterLogin = ({ hubUrl, onLogin, currentRestaurant }) => {
       {error && (
         <div style={{
           background: 'var(--status-rust-bg)', color: 'var(--status-rust-text)',
-          border: '1px solid var(--status-rust-border)', padding: '8px 12px', borderRadius: 8,
+          border: '1px solid var(--status-rust-border)', padding: '8px 12px', borderRadius: 'var(--kl-radius-notice, 8px)',
           fontSize: 12, display: 'flex', alignItems: 'center', gap: 6, maxWidth: 360
         }}>
           <AlertTriangle size={14} /> {error}

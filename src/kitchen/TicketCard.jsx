@@ -48,7 +48,7 @@ export function TicketCard({ ticket, stationFilter, allCheckedFor, shouldReduceM
         style={{
           background: 'var(--card)',
           border: `1px solid ${urgency === 'late' ? 'var(--status-rust-border)' : 'color-mix(in srgb, var(--border) 70%, transparent)'}`,
-          borderRadius: '14px',
+          borderRadius: 'var(--kl-radius-card, 14px)',
           padding: '18px',
           display: 'flex',
           flexDirection: 'column',
@@ -60,7 +60,7 @@ export function TicketCard({ ticket, stationFilter, allCheckedFor, shouldReduceM
           {/* Ticket Header */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px', paddingBottom: '12px', marginBottom: '12px', borderBottom: '1px dashed var(--border)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
-              <span className="font-heading" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minWidth: '46px', height: '46px', padding: '0 8px', borderRadius: '9999px', background: 'var(--accent)', color: 'var(--primary)', fontSize: '17px', fontWeight: 700 }}>
+              <span className="font-heading" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minWidth: '46px', height: '46px', padding: '0 8px', borderRadius: 'var(--radius-full, 9999px)', background: 'var(--accent)', color: 'var(--primary)', fontSize: '17px', fontWeight: 700 }}>
                 {ticket.table_name || 'Table'}
               </span>
               <div style={{ minWidth: 0 }}>
@@ -69,14 +69,14 @@ export function TicketCard({ ticket, stationFilter, allCheckedFor, shouldReduceM
                 </span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '3px' }}>
                   {minutes !== null && (
-                    <span className="tabular-nums" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '12px', fontWeight: 600, padding: '2px 8px', borderRadius: '9999px', background: `var(--status-${ageTone}-bg)`, color: `var(--status-${ageTone}-text)` }}>
+                    <span className="tabular-nums" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '12px', fontWeight: 600, padding: '2px 8px', borderRadius: 'var(--radius-full, 9999px)', background: `var(--status-${ageTone}-bg)`, color: `var(--status-${ageTone}-text)` }}>
                       {urgency === 'late' ? <Flame size={11} /> : <Timer size={11} />} {waitText(minutes)}
                     </span>
                   )}
                 </div>
               </div>
             </div>
-            <span title={ticket.synced_to_cloud ? 'Saved to the cloud' : 'Waiting to reach the cloud'} style={{ background: ticket.synced_to_cloud ? 'var(--status-green-bg)' : 'var(--status-amber-bg)', color: ticket.synced_to_cloud ? 'var(--status-green-text)' : 'var(--status-amber-text)', padding: '3px 8px', borderRadius: '9999px', fontSize: '11px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px', whiteSpace: 'nowrap' }}>
+            <span title={ticket.synced_to_cloud ? 'Saved to the cloud' : 'Waiting to reach the cloud'} style={{ background: ticket.synced_to_cloud ? 'var(--status-green-bg)' : 'var(--status-amber-bg)', color: ticket.synced_to_cloud ? 'var(--status-green-text)' : 'var(--status-amber-text)', padding: '3px 8px', borderRadius: 'var(--radius-full, 9999px)', fontSize: '11px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px', whiteSpace: 'nowrap' }}>
               {ticket.synced_to_cloud ? <><Check size={10} /> Synced</> : <><Loader size={10} className="spin" /> Queued</>}
             </span>
           </div>
@@ -120,8 +120,8 @@ export function TicketCard({ ticket, stationFilter, allCheckedFor, shouldReduceM
                   }}
                 >
                   <div style={{
-                    width: '22px', height: '22px', borderRadius: '9999px', flexShrink: 0, transition: 'background 0.15s ease, border-color 0.15s ease',
-                    border: `1.5px solid ${isChecked ? 'var(--status-green-text)' : 'var(--border)'}`,
+                    width: '22px', height: '22px', borderRadius: 'var(--kl-radius-check, 9999px)', flexShrink: 0, transition: 'background 0.15s ease, border-color 0.15s ease',
+                    border: `1.5px solid ${isChecked ? 'var(--status-green-text)' : 'var(--muted-foreground)'}`,
                     background: isChecked ? 'var(--status-green-text)' : 'transparent',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                     color: 'var(--color-on-primary)', fontSize: '10px', fontWeight: 800
@@ -238,7 +238,7 @@ export function TicketCard({ ticket, stationFilter, allCheckedFor, shouldReduceM
               border: 'none',
               height: '36px',
               padding: '0 12px',
-              borderRadius: '9999px',
+              borderRadius: 'var(--radius-full, 9999px)',
               fontWeight: 600,
               fontSize: '13px',
               cursor: 'pointer',
@@ -257,7 +257,7 @@ export function TicketCard({ ticket, stationFilter, allCheckedFor, shouldReduceM
             style={{
               background: canMark ? 'var(--status-green-text)' : 'var(--secondary)',
               color: canMark ? '#fff' : 'var(--muted-foreground)',
-              border: 'none', height: '36px', padding: '0 16px', borderRadius: '9999px',
+              border: 'none', height: '36px', padding: '0 16px', borderRadius: 'var(--radius-full, 9999px)',
               display: 'inline-flex', alignItems: 'center', gap: '5px',
               fontWeight: 700, fontSize: '13px', cursor: canMark ? 'pointer' : 'not-allowed'
             }}

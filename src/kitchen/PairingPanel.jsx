@@ -5,13 +5,13 @@ import { LiveDot } from '../components/dash';
 export function PairingPanel({ qrCodeUrl, pairingInfo, hubHost, enrollmentCode, activeTickets, readyTickets }) {
   return (
     <div className="flex flex-col gap-4">
-      <div className="relative overflow-hidden rounded-[14px] p-5 text-white" style={{ background: '#303841' }}>
+      <div className="relative overflow-hidden rounded-[14px] p-5 text-white" style={{ background: 'var(--brand-dark, #303841)' }}>
         <svg className="pointer-events-none absolute -top-16 -right-14 size-52 opacity-60" viewBox="0 0 200 200" aria-hidden="true">
-          <circle cx="100" cy="100" r="90" fill="none" stroke="#ff5722" strokeOpacity="0.55" />
-          <circle cx="100" cy="100" r="60" fill="none" stroke="#76abae" strokeOpacity="0.5" />
+          <circle cx="100" cy="100" r="90" fill="none" style={{ stroke: 'var(--brand-red, #ff5722)' }} strokeOpacity="0.55" />
+          <circle cx="100" cy="100" r="60" fill="none" style={{ stroke: 'var(--color-luxe, #76abae)' }} strokeOpacity="0.5" />
         </svg>
         <div className="relative mb-4 flex items-center gap-2 text-xs font-medium text-white/80">
-          <LiveDot tone="#ff5722" live={activeTickets.length > 0} /> Kitchen Summary
+          <LiveDot tone="var(--brand-red, #ff5722)" live={activeTickets.length > 0} /> Kitchen Summary
         </div>
         <div className="relative grid grid-cols-2 gap-3">
           <div>

@@ -1,0 +1,44 @@
+/* EXPERIMENT (reception, hub dashboard, kitchen display, station screens, waiter handset, super admin console): hard corners. Radius by element size, 2px to 16px, in place of the soft 14px cards and pill shapes:
+     2px  tiny parts: switch thumbs, checkboxes
+     4px  pills, badges, status chips, switches
+     6px  buttons, inputs, selects, sidebar items
+     8px  notices and tiles inside cards
+    10px  cards and panels
+    16px  dialogs
+   Circles (avatars, dots: anything with a `size-*` class) stay round; they are shapes, not corners.
+   Remove the import in the admin, dashboard, kitchen, station and waiter *_main.jsx files and admin_web/src/main.jsx to undo. */
+
+:root {
+  /* Tailwind's rounded-sm..4xl are multiples of --radius: sm ≈ 4px, md ≈ 5px, lg = 6px, xl ≈ 8px, 2xl ≈ 11px. */
+  --radius: 0.375rem;
+  /* The design system's own scale (used by its component classes and a few buttons). */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  /* The design system's "pill" value; real circles in the screens use 50% or a size-* class, not this. */
+  --radius-full: 4px;
+  /* Corners set inline or as fixed values: kitchen tickets, waiter table cards, menu rows, login buttons and inputs, bottom tabs. */
+  --kl-radius-card: 10px;
+  --kl-radius-control: 6px;
+  --kl-radius-check: 2px;
+  --kl-radius-notice: 8px;
+}
+
+/* Fixed values written into the screens. */
+.rounded-\[14px\] { border-radius: 10px; }
+.rounded-\[12px\] { border-radius: 8px; }
+.rounded-\[10px\] { border-radius: 6px; }
+.rounded-\[8px\] { border-radius: 4px; }   /* the dashboard's chart bars */
+
+/* Pills (rounded-full without a fixed square size) become hard chips; circles keep their shape. */
+.rounded-full:not([class*='size-']):not([data-slot='avatar']):not([data-slot='avatar-image']):not([data-slot='avatar-fallback']) {
+  border-radius: 4px;
+}
+
+[data-slot='badge'] { border-radius: 4px; }
+[data-slot='switch'] { border-radius: 4px; }
+[data-slot='switch-thumb'] { border-radius: 2px; }
+[data-slot='checkbox'] { border-radius: 2px; }
+[data-slot='dialog-content'] { border-radius: 16px; }

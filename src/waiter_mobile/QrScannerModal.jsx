@@ -292,7 +292,7 @@ export const QrScannerModal = ({ isOpen, onClose, onScanSuccess, hubUrl }) => {
             }}>
               <div style={{
                 width: '68px', height: '68px', borderRadius: '50%',
-                background: 'rgba(255, 87, 34, 0.15)', border: '2px solid var(--color-primary, #ff5722)',
+                background: 'color-mix(in srgb, var(--color-primary, #ff5722) 15%, transparent)', border: '2px solid var(--color-primary, #ff5722)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-primary, #ff5722)'
               }}>
                 <Camera size={34} />
@@ -315,7 +315,7 @@ export const QrScannerModal = ({ isOpen, onClose, onScanSuccess, hubUrl }) => {
                 style={{
                   width: '100%', maxWidth: '260px', padding: '12px', fontSize: '14px', fontWeight: 700,
                   display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
-                  boxShadow: '0 4px 14px rgba(255, 87, 34, 0.4)'
+                  boxShadow: '0 4px 14px color-mix(in srgb, var(--color-primary, #ff5722) 40%, transparent)'
                 }}
               >
                 {isDecoding ? (

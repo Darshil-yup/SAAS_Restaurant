@@ -249,7 +249,7 @@ input, select, textarea { font-family: inherit; }
   position: relative;
   background: var(--color-surface-card);
   border: 1px solid color-mix(in srgb, var(--color-hairline) 70%, transparent);
-  border-radius: 14px;
+  border-radius: var(--kl-radius-card, 14px);
   padding: 12px 8px;
   text-align: center;
   cursor: pointer;
@@ -516,9 +516,9 @@ input, select, textarea { font-family: inherit; }
 
 /* The chosen one in Brand Dark, as in the consoles' segmented pills. */
 .chip.active {
-  background: #303841;
-  color: #ffffff;
-  border-color: #303841;
+  background: var(--segment-bg, #303841);
+  color: var(--segment-fg, #ffffff);
+  border-color: var(--segment-bg, #303841);
 }
 
 .chip-group {
@@ -595,7 +595,7 @@ input, select, textarea { font-family: inherit; }
   justify-content: space-between;
   background: var(--color-surface-card);
   border: 1px solid color-mix(in srgb, var(--color-hairline) 70%, transparent);
-  border-radius: 14px;
+  border-radius: var(--kl-radius-card, 14px);
   padding: 12px 14px;
   box-shadow: var(--shadow-flat);
   transition: all 0.15s ease;
@@ -758,7 +758,7 @@ input, select, textarea { font-family: inherit; }
   gap: 6px;
   padding: 12px 8px;
   min-height: 60px;
-  border-radius: 14px;
+  border-radius: var(--kl-radius-control, 14px);
   font-size: 12px;
   font-weight: 600;
   font-family: var(--font-body);

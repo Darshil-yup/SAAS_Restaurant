@@ -5,6 +5,9 @@ import { AnimatePresence, useReducedMotion } from 'framer-motion';
 import QRCodeLib from 'qrcode';
 import { installCrashReporter } from './services/crashReporter';
 import './index.css';
+import './admin/vanilla.css'; // EXPERIMENT: neutral colours; delete this line to undo
+import './admin/playfair.css'; // EXPERIMENT: Playfair for headings; delete this line to undo
+import './admin/corners.css'; // EXPERIMENT: hard corners; delete this line to undo
 import { STATION_LABEL, onStationBoard, stationCounts, initialStation } from './lib/ticketView';
 import { mergeTicketInto, ticketKey } from './lib/kitchenBill';
 import { applyLiveMessage, markedReady, statusAfterClose, statusAfterGrace } from './lib/kitchenBoard';
@@ -293,7 +296,7 @@ const KitchenHubApp = () => {
           <StationTabs stationFilter={stationFilter} setStationFilter={setStationFilter} counts={counts} />
 
           {actionError && (
-            <div role="alert" style={{ background: 'var(--status-rust-bg)', color: 'var(--status-rust-text)', border: '1px solid var(--status-rust-border)', padding: '12px 16px', borderRadius: '12px', fontSize: '14px', marginBottom: '16px', display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
+            <div role="alert" style={{ background: 'var(--status-rust-bg)', color: 'var(--status-rust-text)', border: '1px solid var(--status-rust-border)', padding: '12px 16px', borderRadius: 'var(--kl-radius-notice, 12px)', fontSize: '14px', marginBottom: '16px', display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
               <span>{actionError}</span>
               <button onClick={() => setActionError('')} aria-label="Dismiss" style={{ background: 'transparent', border: 'none', color: 'inherit', cursor: 'pointer' }}><X size={14} /></button>
             </div>

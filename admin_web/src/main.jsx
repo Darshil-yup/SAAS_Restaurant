@@ -1,6 +1,9 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import './styles.css';
+import '@/admin/vanilla.css'; // EXPERIMENT: neutral colours; delete this line to undo
+import '@/admin/playfair.css'; // EXPERIMENT: Playfair for headings; delete this line (and the two Playfair entries in vite.config.js FONTS) to undo
+import '@/admin/corners.css'; // EXPERIMENT: hard corners; delete this line to undo
 import { AdminApp } from './AdminApp';
 import { ConfigProblem } from './screens/ConfigProblem';
 import { createAdminApi } from './lib/api';
