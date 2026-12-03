@@ -7,7 +7,7 @@ this roadmap is scoped to any single tenant.
 
 Legend: ✅ shipped · 🟡 partial · ⬜ not started · 🚧 planned and specified · 🔬 R&D, only on sign-off · ❌ blocked on a person or an outside party
 
-**Last reconciled against the code:** 2026-10-26 for Phase 1 of the super admin console (§4.9a), the bill history and the Phase 0 gates; 2026-10-25 for §4.9 (the super admin plan below); the rest 2026-10-24 (M1 and M2 complete, M3 mostly
+**Last reconciled against the code:** 2026-12-03 for §3a (what production needs, console by console); 2026-10-26 for Phase 1 of the super admin console (§4.9a), the bill history and the Phase 0 gates; 2026-10-25 for §4.9 (the super admin plan below); the rest 2026-10-24 (M1 and M2 complete, M3 mostly
 built, M4 mostly built). Between 2026-09-19 and 2026-10-13 the file lived on an
 unmerged `docs/roadmap` branch, so §6's maintenance rule could not be followed and
 the document fell a full two milestones behind. It is on the working line now, and
@@ -428,6 +428,46 @@ drives a real browser in CI.
   ignored new orders. Two flakes were root-caused rather than retried: a test
   cleaning up a directory the sync queue was still writing into, and timestamps
   compared across two Windows processes whose clocks differ by a tick.
+
+---
+
+## 3a. Going live: what production needs that is not built
+
+Assessed 2026-12-03, console by console. Not features: what stands between the code and a paying restaurant using it live. **Three
+things gate launch more than any feature:** the hosted Supabase and Razorpay runs, public hosting for the cloud pieces, and a way to
+install and update hubs.
+
+**Blocks launch, shared:**
+- ⬜ **Hosted Supabase**: migrations 004–025 run and `npm run cloud:check` (G0-1), with backups. Every cloud feature is proven on PGlite only.
+- ⬜ **Razorpay live**: keys, plan ids and a public webhook address (G0-2).
+- ⬜ **Public HTTPS hosting** for the operator service (signup, webhooks, booking page, `/ops`) behind a rate-limiting proxy; the super admin
+  console and `admin_api`, separately (I10); the owner view as a static site; the alert worker as a running process (it has no entry point yet).
+  Secrets (service key, Razorpay) held by the operator service's host.
+- ⬜ **Hub installer and updates** (§4.9): auto-start service, firewall rule, recovery after reboot, signed auto-update. Today each laptop is set
+  up by hand with Node, and there is no way to ship a fix to restaurants.
+- ❌ **Restaurant bills are not valid GST tax invoices yet** (G0-3): no GSTIN, HSN/SAC, IGST path or financial-year number series. Needs a CA's
+  answers; it blocks the reception and kitchen bill screens, not only Kullina's own invoicing (Phase 5).
+- ⬜ **Terms, privacy policy, licence**: guest phone numbers and feedback are stored, so India's DPDP Act applies; the LICENSE is deferred (§4.10).
+
+**Console by console** (blocks launch / can follow):
+- **Reception**: no role at the laptop, so anyone signed in can void, refund or cancel the subscription; a manager PIN before money actions
+  (§4.7) / the Bookings "Change" buttons (§4.6).
+- **Hub dashboard**: the cloud fallback is hard-coded to the demo restaurant's id (`subscribeCloudRealtime('1111…')`) and the hub is assumed
+  on port 4000, so remote mode is broken for a real restaurant; read both from pairing and `hubBase()` / nothing else.
+- **Kitchen display**: sends no device token, so it works only on the reception laptop; a blocker only if the kitchen screen is a separate
+  device / line-level cancel, waste after cooking.
+- **Waiter handset**: *to verify*: installing the app and the camera QR scanner normally need HTTPS, and the hub serves `http://` on the
+  restaurant's network; confirm how pilots run it / an automated QR-scanner test, the table timer that counts minutes forever.
+- **Station screens**: nothing found / a theme switch.
+- **Super admin console**: no founder has signed in (needs hosted Supabase and MFA); alerts reach no one until P2-3 (channel) and P2-5
+  (watcher) exist, so a dead hub goes unnoticed / Phases 3–7.
+- **Owner view**: not deployed; no password reset / more than one restaurant per login, SSO.
+- **Booking page**: no captcha; no opening hours or closed days, so guests can ask for times the restaurant is shut / verifying a guest's number.
+- **Diner menu**: nothing for menu and ordering / paying from the phone (needs the decision on whose Razorpay account), points and tiers.
+- **Operator console**: usable as an interim (one shared token, no names) / retire once the super admin console runs on a hosted project.
+- **Signup**: none, restaurants can be onboarded by the operator / a public signup page with captcha and email verification.
+
+Also kept as a shareable page with the console sync plan: <https://claude.ai/artifact/7zLT8Rn9nH59K52ixGBk1t> (private to its owner until shared).
 
 ---
 
