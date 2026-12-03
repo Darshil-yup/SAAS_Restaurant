@@ -4,6 +4,8 @@ import { ChefHat, Zap, X } from 'lucide-react';
 import { AnimatePresence, useReducedMotion } from 'framer-motion';
 import QRCodeLib from 'qrcode';
 import { installCrashReporter } from './services/crashReporter';
+import { authFetch, authWsUrl, clearToken, enrollWithCode } from './services/hubAuth';
+import { EnrollForm } from './components/EnrollForm';
 import './index.css';
 import './admin/vanilla.css'; // EXPERIMENT: neutral colours; delete this line to undo
 import './admin/playfair.css'; // EXPERIMENT: Playfair for headings; delete this line to undo
@@ -59,6 +61,10 @@ const KitchenHubApp = () => {
     } catch { /* not worth failing the screen over */ }
   };
   const [actionError, setActionError] = useState('');
+  // Off the reception laptop the hub wants a device token; without one (or with a revoked one) this asks for the code.
+  const [needsEnrol, setNeedsEnrol] = useState(false);
+  const [enrolBusy, setEnrolBusy] = useState(false);
+  const [enrolError, setEnrolError] = useState('');
 
 
   const hubHost = typeof window !== 'undefined'
@@ -70,7 +76,7 @@ const KitchenHubApp = () => {
   // 1. Fetch Pairing & QR Info
   const fetchPairing = async () => {
     try {
-      const res = await fetch(`${hubHost}/pairing-info`);
+      const res = await authFetch(`${hubHost}/pairing-info`);
       if (res.ok) {
         const data = await res.json();
         setPairingInfo(data);
@@ -82,7 +88,7 @@ const KitchenHubApp = () => {
 
   const fetchQr = async () => {
     try {
-      const res = await fetch(`${hubHost}/qr`);
+      const res = await authFetch(`${hubHost}/qr`);
       if (res.ok) {
         const data = await res.json();
         setQrCodeUrl(data.qr_code);
@@ -104,7 +110,8 @@ const KitchenHubApp = () => {
   // 2. Fetch Active Tickets
   const fetchActiveTickets = async () => {
     try {
-      const res = await fetch(`${hubHost}/orders/active`);
+      const res = await authFetch(`${hubHost}/orders/active`);
+      if (res.status === 401) { clearToken(); setNeedsEnrol(true); return; }
       if (res.ok) {
         const data = await res.json();
         setTickets(data.tickets || []);
@@ -119,7 +126,7 @@ const KitchenHubApp = () => {
   // 3. Fetch Sync Status
   const fetchSyncStatus = async () => {
     try {
-      const res = await fetch(`${hubHost}/sync-status`);
+      const res = await authFetch(`${hubHost}/sync-status`);
       if (res.ok) {
         const data = await res.json();
         setSyncStatus(data);
@@ -148,7 +155,7 @@ const KitchenHubApp = () => {
 
     const connectWs = () => {
       try {
-        ws = new WebSocket(wsUrl);
+        ws = new WebSocket(authWsUrl(wsUrl)); // re-read each time, so a token got by enrolling is used on the next reconnect
 
         ws.onopen = () => {
           missedWsFailuresRef.current = 0;
@@ -212,7 +219,7 @@ const KitchenHubApp = () => {
   // Mark ticket ready
   const handleMarkReady = async (ticket) => {
     try {
-      const res = await fetch(`${hubHost}/orders/${ticket.id || ticket.ticket_number}/ready`, {
+      const res = await authFetch(`${hubHost}/orders/${ticket.id || ticket.ticket_number}/ready`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' }
       });
@@ -230,7 +237,7 @@ const KitchenHubApp = () => {
   const kitchenAction = async (path, afterOk) => {
     setActionError('');
     try {
-      const res = await fetch(`${hubHost}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      const res = await authFetch(`${hubHost}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
         mergeTicket(data.ticket);
@@ -255,6 +262,18 @@ const KitchenHubApp = () => {
   const bill = useBill({ hubHost, fetchActiveTickets });
   const { openBill } = bill;
 
+  // A kitchen-scope token, as a station screen gets: the board and its buttons, not the bill.
+  const enrol = async code => {
+    setEnrolBusy(true);
+    setEnrolError('');
+    const r = await enrollWithCode(hubHost, code, 'Kitchen display', { scope: 'kitchen' });
+    setEnrolBusy(false);
+    if (!r.ok) { setEnrolError(r.error); return; }
+    setNeedsEnrol(false);
+    fetchPairing();
+    fetchActiveTickets();
+  };
+
   const toggleCheck = (ticketId, idx) => {
     const key = `${ticketId}_${idx}`;
     setCheckedItems(p => ({ ...p, [key]: !p[key] }));
@@ -268,6 +287,16 @@ const KitchenHubApp = () => {
   const readyTickets = tickets.filter(t => t.status === 'ready');
   const boardTickets = activeTickets.filter(t => onStationBoard(t, stationFilter));
   const counts = stationCounts(activeTickets);
+
+  if (needsEnrol) {
+    return (
+      <EnrollForm
+        title="Kitchen Display"
+        hint="This screen is not the reception laptop, so it needs to be connected to the hub once. Type the enrollment code shown on the Kitchen Display at reception."
+        onEnroll={enrol} busy={enrolBusy} error={enrolError}
+      />
+    );
+  }
 
   return (
     <div className="min-h-screen bg-secondary px-4 pb-8 text-foreground sm:px-6" style={{ fontFamily: 'var(--font-body)' }}>

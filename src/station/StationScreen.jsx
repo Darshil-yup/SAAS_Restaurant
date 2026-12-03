@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChefHat, KeyRound, Loader2, Volume2, VolumeX, WifiOff } from 'lucide-react';
+import { Check, ChefHat, Loader2, Volume2, VolumeX, WifiOff } from 'lucide-react';
+import { EnrollForm } from '../components/EnrollForm';
 import { LiveDot } from '../components/dash';
 import { authFetch, authWsUrl, captureTokenFromUrl, clearToken, consumePendingEnrollmentCode, enrollWithCode } from '../services/hubAuth';
 import { hubBase } from '../admin/api';
@@ -10,10 +11,9 @@ import { playChime, unlockAudio } from './lib/chime';
 
 // One station's screen, on a tablet at the hot line, the cold line or the bar (M2 · per-station KDS).
 //
-// It is its own page rather than a filter on the Kitchen Display for two reasons. The Kitchen Display
-// sends no device token, so on any device other than the reception laptop its first request is a 401
-// and the live feed is refused -- a station could not be a separate tablet at all. And a station should
-// not carry the display's billing, table-clearing and station switcher: one station, one button.
+// It is its own page rather than a filter on the Kitchen Display because a station should not carry the
+// display's billing, table-clearing and station switcher: one station, one button. (The display, too, now
+// enrols with a kitchen token when it is opened anywhere but the reception laptop.)
 //
 // What is shown comes from ./lib/board (pure, tested). The hub is the authority on a ticket's state.
 
@@ -30,39 +30,6 @@ const URGENCY_STYLE = {
   warn: { color: 'var(--status-amber-text)', border: 'var(--status-amber-border)' },
   late: { color: 'var(--status-rust-text)', border: 'var(--status-rust-border)' }
 };
-
-function EnrollForm({ station, onEnroll, busy, error }) {
-  const [code, setCode] = useState('');
-  return (
-    <main className="flex min-h-screen items-center justify-center bg-secondary px-4">
-      <div className="flex w-full max-w-md flex-col gap-4 rounded-[14px] border border-border/70 bg-card p-6">
-      <div className="flex items-center gap-3">
-        <span className="flex size-11 items-center justify-center rounded-full bg-accent text-primary"><KeyRound className="size-5" aria-hidden="true" /></span>
-        <h1 className="font-heading text-2xl font-bold">{STATION_LABEL[station]} screen</h1>
-      </div>
-      <p className="text-sm text-muted-foreground">
-        This tablet needs to be connected to the hub once. Scan the code for this station from the Kitchen tab on the reception laptop, or type the code shown on the Kitchen Display.
-      </p>
-      <form onSubmit={e => { e.preventDefault(); if (code.trim() && !busy) onEnroll(code.trim().toUpperCase()); }} className="flex flex-col gap-3">
-        <label htmlFor="station-code" className="text-sm font-medium">Enrollment code</label>
-        <input
-          id="station-code"
-          autoFocus
-          autoCapitalize="characters"
-          autoComplete="off"
-          value={code}
-          onChange={e => setCode(e.target.value)}
-          className="h-14 rounded-[12px] border border-input bg-secondary px-4 text-center font-mono text-xl uppercase tracking-widest outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-        />
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        <button type="submit" disabled={!code.trim() || busy} className="inline-flex h-14 items-center justify-center gap-2 rounded-full text-base font-semibold disabled:opacity-50" style={{ background: 'var(--color-primary)', color: 'var(--color-on-primary)', border: 'none' }}>
-          {busy && <Loader2 className="size-5 animate-spin" aria-hidden="true" />}Connect
-        </button>
-      </form>
-      </div>
-    </main>
-  );
-}
 
 function TicketCard({ entry, station, now, fresh, busy, onReady }) {
   const { ticket, since, lines } = entry;
@@ -290,7 +257,13 @@ export function StationScreen({ station }) {
     return <main className="flex min-h-screen items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" aria-label="Loading" /></main>;
   }
   if (auth === 'enroll') {
-    return <EnrollForm station={station} onEnroll={enroll} busy={enrollBusy} error={enrollError} />;
+    return (
+      <EnrollForm
+        title={`${STATION_LABEL[station]} screen`}
+        hint="This tablet needs to be connected to the hub once. Scan the code for this station from the Kitchen tab on the reception laptop, or type the code shown on the Kitchen Display."
+        onEnroll={enroll} busy={enrollBusy} error={enrollError}
+      />
+    );
   }
 
   const entries = board(tickets, station, now);

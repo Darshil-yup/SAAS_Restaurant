@@ -68,7 +68,7 @@ restaurant sets itself.
 
 Automated coverage is **2288 hub tests across 104 files** (pure rules plus live
 hub fixtures that boot a real server against a throwaway data directory) and
-**1398 frontend tests** (Vitest + Testing Library in jsdom; 286 of them on the admin console's page) on the diner page and
+**1414 frontend tests** (Vitest + Testing Library in jsdom; 286 of them on the admin console's page) on the diner page and
 its basket, the booking page a guest asks for a table on, the station screens, device enrolment, every reception admin tab
 (Menu and its item editor, the menu importer, Tables, Bookings, Cash, Sales,
 Stock, Kitchen, Printers, Staff, Feedback, Plan, ledger repair, guest ordering),
@@ -334,8 +334,8 @@ drives a real browser in CI.
   done and is refused everything else -- placing orders, every bill route, staff,
   the plan. Default-deny: a route is closed to it until someone opens it, and the
   five that are open are pinned by a test. Devices enrolled before this keep full
-  authority. What remains is in §4.7. The reception Kitchen Display still sends no
-  token, so it only works on the reception laptop itself.
+  authority. What remains is in §4.7. The Kitchen Display enrols with a `kitchen`
+  token too when it is opened anywhere but the reception laptop (2026-12-04).
 - 🟡 **Billing replication is proven as far as it can be without a cloud**: bills
   and cash-ups push to the cloud (005, 006), a boot backfill carries up anything
   the cloud has not confirmed, and a hub with an empty or partial ledger restores
@@ -456,8 +456,11 @@ install and update hubs.
   id; it now reads the hub that served it (`hubBase()`, as reception), remembers the restaurant the hub reports
   (`kullina_dashboard_restaurant`), uses only that for the cloud fallback and its live updates (filtered to that restaurant), guesses none
   when it has never seen its hub, and no longer falls back to the demo name or pairing code. 10 tests. Not run against a hosted cloud.
-- **Kitchen display**: sends no device token, so it works only on the reception laptop; a blocker only if the kitchen screen is a separate
-  device / line-level cancel, waste after cooking.
+- **Kitchen display**: ✅ token fixed 2026-12-04. Opened anywhere but the reception laptop, it now asks once for the enrollment code and
+  enrols as a `kitchen` screen, as a station tablet does, and sends that token on every request and on the live feed; a revoked token is
+  dropped and the code asked for again. Such a screen shows the board and its buttons; its bill buttons are refused by the hub with the
+  hub's own words, by design (bills stay with reception and handsets). The reception laptop is unchanged and sends no token. 6 tests; enrolled and used on a scratch hub with loopback trust off /
+  line-level cancel, waste after cooking.
 - **Waiter handset**: *to verify*: installing the app and the camera QR scanner normally need HTTPS, and the hub serves `http://` on the
   restaurant's network; confirm how pilots run it / an automated QR-scanner test, the table timer that counts minutes forever.
 - **Station screens**: nothing found / a theme switch.

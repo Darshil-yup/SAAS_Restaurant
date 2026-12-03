@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { buildAdjustmentBody, equalSplitRows, amountSplitPayload, initialItemAssignments, itemSplitPayload } from '../lib/kitchenBill';
+import { authFetch } from '../services/hubAuth';
 
 // The bill: its state, and everything reception can do to it from the Kitchen Display (preview, close, pay, split, void,
 // refund, print). Moved out of kitchen_main.jsx unchanged. It needs the hub's address, and a way to re-read the board
@@ -49,12 +50,12 @@ export function useBill({ hubHost, fetchActiveTickets }) {
     setBillError('');
     try {
       const res = hasAdjustments
-        ? await fetch(`${hubHost}/tables/${tableId}/invoice/preview`, {
+        ? await authFetch(`${hubHost}/tables/${tableId}/invoice/preview`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(body)
           })
-        : await fetch(`${hubHost}/tables/${tableId}/invoice`);
+        : await authFetch(`${hubHost}/tables/${tableId}/invoice`);
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.invoice) {
         setBillInvoice(data.invoice);
@@ -114,7 +115,7 @@ export function useBill({ hubHost, fetchActiveTickets }) {
     if (!billInvoice?.id) return;
     setBillLoading(true);
     try {
-      const res = await fetch(`${hubHost}/invoices/${billInvoice.id}/print-receipt`, { method: 'POST' });
+      const res = await authFetch(`${hubHost}/invoices/${billInvoice.id}/print-receipt`, { method: 'POST' });
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
         const target = data.results?.[0];
@@ -142,7 +143,7 @@ export function useBill({ hubHost, fetchActiveTickets }) {
     const body = buildAdjustmentBody(billAdjustments);
     setBillLoading(true);
     try {
-      const res = await fetch(`${hubHost}/tables/${billTableId}/clear`, {
+      const res = await authFetch(`${hubHost}/tables/${billTableId}/clear`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body)
@@ -172,7 +173,7 @@ export function useBill({ hubHost, fetchActiveTickets }) {
       const payload = { payment_method: method };
       const ref = paymentRef.trim();
       if (ref) payload.payment_ref = ref;
-      const res = await fetch(`${hubHost}/invoices/${billInvoice.id}/mark-paid`, {
+      const res = await authFetch(`${hubHost}/invoices/${billInvoice.id}/mark-paid`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -202,7 +203,7 @@ export function useBill({ hubHost, fetchActiveTickets }) {
     if (!reason || !reason.trim()) return;
     setBillLoading(true);
     try {
-      const res = await fetch(`${hubHost}/invoices/${billInvoice.id}/refund`, {
+      const res = await authFetch(`${hubHost}/invoices/${billInvoice.id}/refund`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ reason: reason.trim() })
@@ -228,7 +229,7 @@ export function useBill({ hubHost, fetchActiveTickets }) {
     if (!billInvoice?.id || !count) return;
     setBillLoading(true);
     try {
-      const res = await fetch(`${hubHost}/invoices/${billInvoice.id}/split-by-seats`, {
+      const res = await authFetch(`${hubHost}/invoices/${billInvoice.id}/split-by-seats`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ count: Number(count) })
@@ -262,7 +263,7 @@ export function useBill({ hubHost, fetchActiveTickets }) {
     const payload = amountSplitPayload(amountSplitDraft.rows);
     setBillLoading(true);
     try {
-      const res = await fetch(`${hubHost}/invoices/${billInvoice.id}/split-by-amounts`, {
+      const res = await authFetch(`${hubHost}/invoices/${billInvoice.id}/split-by-amounts`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -299,7 +300,7 @@ export function useBill({ hubHost, fetchActiveTickets }) {
     const payload = itemSplitPayload(itemSplitDraft.count, itemSplitDraft.assignments);
     setBillLoading(true);
     try {
-      const res = await fetch(`${hubHost}/invoices/${billInvoice.id}/split-by-items`, {
+      const res = await authFetch(`${hubHost}/invoices/${billInvoice.id}/split-by-items`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -323,7 +324,7 @@ export function useBill({ hubHost, fetchActiveTickets }) {
     if (!billInvoice?.id) return;
     setBillLoading(true);
     try {
-      const res = await fetch(`${hubHost}/invoices/${billInvoice.id}/splits`, { method: 'DELETE' });
+      const res = await authFetch(`${hubHost}/invoices/${billInvoice.id}/splits`, { method: 'DELETE' });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.invoice) {
         setBillInvoice(data.invoice);
@@ -345,7 +346,7 @@ export function useBill({ hubHost, fetchActiveTickets }) {
       const payload = { payment_method: method };
       const ref = paymentRef.trim();
       if (ref) payload.payment_ref = ref;
-      const res = await fetch(`${hubHost}/invoices/${billInvoice.id}/splits/${splitIndex}/mark-paid`, {
+      const res = await authFetch(`${hubHost}/invoices/${billInvoice.id}/splits/${splitIndex}/mark-paid`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -376,7 +377,7 @@ export function useBill({ hubHost, fetchActiveTickets }) {
     if (!reason || !reason.trim()) return;
     setBillLoading(true);
     try {
-      const res = await fetch(`${hubHost}/invoices/${billInvoice.id}/void`, {
+      const res = await authFetch(`${hubHost}/invoices/${billInvoice.id}/void`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ reason: reason.trim() })

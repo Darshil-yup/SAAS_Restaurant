@@ -20,7 +20,7 @@ export function KdsHeader({ pairingInfo, shouldReduceMotion, wsConnStatus, syncS
           <div className="min-w-0">
             <h1 className="font-heading text-lg leading-tight font-semibold">Kitchen Hub Display</h1>
             <div className="truncate text-xs text-muted-foreground">
-              {pairingInfo ? `${pairingInfo.name} (${pairingInfo.pairing_code})` : 'Connecting to Reception Hub...'}
+              {pairingInfo ? `${pairingInfo.name}${pairingInfo.pairing_code ? ` (${pairingInfo.pairing_code})` : ''}` : 'Connecting to Reception Hub...'}
             </div>
           </div>
         </div>
