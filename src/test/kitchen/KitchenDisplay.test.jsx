@@ -388,6 +388,19 @@ describe('the connection light', () => {
     expect(screen.getByText('LAN WiFi Active')).toBeInTheDocument();
   });
 
+  // A closed display used to reconnect three seconds later anyway: its own cleanup closed the socket, and the close
+  // handler scheduled the retry. In this file that ghost socket turned up in whichever test was running by then.
+  it('once the display is gone it does not reconnect', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    fakeHub(routes());
+    const { unmount } = render(<KitchenHubApp />);
+    await screen.findByText('Connecting…');
+    socket().open();
+    unmount();
+    await tick(10000);
+    expect(FakeSocket.all).toHaveLength(1);
+  });
+
   it('after the grace period a dropped socket is red at once', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     setup();

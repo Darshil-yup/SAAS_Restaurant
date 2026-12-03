@@ -68,7 +68,7 @@ restaurant sets itself.
 
 Automated coverage is **2288 hub tests across 104 files** (pure rules plus live
 hub fixtures that boot a real server against a throwaway data directory) and
-**1414 frontend tests** (Vitest + Testing Library in jsdom; 286 of them on the admin console's page) on the diner page and
+**1415 frontend tests** (Vitest + Testing Library in jsdom; 286 of them on the admin console's page) on the diner page and
 its basket, the booking page a guest asks for a table on, the station screens, device enrolment, every reception admin tab
 (Menu and its item editor, the menu importer, Tables, Bookings, Cash, Sales,
 Stock, Kitchen, Printers, Staff, Feedback, Plan, ledger repair, guest ordering),
@@ -427,7 +427,10 @@ drives a real browser in CI.
   checking, a kitchen-feed payload that lost its `id` so the board would have
   ignored new orders. Two flakes were root-caused rather than retried: a test
   cleaning up a directory the sync queue was still writing into, and timestamps
-  compared across two Windows processes whose clocks differ by a tick.
+  compared across two Windows processes whose clocks differ by a tick. A third
+  (2026-12-04): the Kitchen Display's connection-light and live-feed tests failed
+  now and then under load because a closed display still reconnected three seconds
+  later, and that ghost socket turned up in whichever test was running.
 
 ---
 

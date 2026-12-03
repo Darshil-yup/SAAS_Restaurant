@@ -152,6 +152,9 @@ const KitchenHubApp = () => {
     const wsHost = hubHost.replace(/^http:/, 'ws:').replace(/^https:/, 'wss:');
     const wsUrl = `${wsHost}/live`;
     let ws;
+    // Set by the cleanup: closing the socket there fires onclose, which must not schedule a reconnect for a page that is gone.
+    let closed = false;
+    let retry;
 
     const connectWs = () => {
       try {
@@ -177,9 +180,10 @@ const KitchenHubApp = () => {
         };
 
         ws.onclose = () => {
+          if (closed) return;
           missedWsFailuresRef.current += 1;
           setWsConnStatus(statusAfterClose({ failures: missedWsFailuresRef.current, inGracePeriod: isGracePeriodRef.current }));
-          setTimeout(connectWs, 3000);
+          retry = setTimeout(connectWs, 3000);
         };
 
         ws.onerror = () => {
@@ -204,7 +208,9 @@ const KitchenHubApp = () => {
     }, 10000);
 
     return () => {
+      closed = true;
       clearTimeout(graceTimer);
+      clearTimeout(retry);
       if (ws) ws.close();
       clearInterval(interval);
     };
