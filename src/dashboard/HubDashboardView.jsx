@@ -8,9 +8,16 @@ import { LiveClock } from '../components/LiveClock';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { CountUp, EASE, LiveDot, Panel, Reveal } from '../components/dash';
 import { fetchCloudDashboardData, subscribeCloudRealtime, isCloudConfigured } from '../services/cloudDataService';
+import { hubBase } from '../admin/api';
 
 // The hub's own dashboard: today's takings, the floor, the kitchen queue and the bills cleared, read from the hub
 // (or the cloud when the hub is out of reach) and redrawn whenever the hub says something changed.
+
+// The restaurant this browser last saw on its hub, so the cloud copy can stand in when the hub is out of reach. Never a guess:
+// a browser that has not seen its hub yet reads no restaurant at all.
+const RESTAURANT_KEY = 'kullina_dashboard_restaurant';
+const knownRestaurant = () => { try { return localStorage.getItem(RESTAURANT_KEY) || null; } catch { return null; } };
+const rememberRestaurant = id => { try { localStorage.setItem(RESTAURANT_KEY, id); } catch { /* storage blocked: it is only a fallback */ } };
 
 const rupees = n => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
 
@@ -394,9 +401,9 @@ function BilledTable({ tickets }) {
 // ─── Page ───────────────────────────────────────────────────────────────────
 
 export const HubDashboardView = () => {
-  const defaultHub = typeof window !== 'undefined'
-    ? `${window.location.protocol}//${window.location.hostname}:4000`
-    : 'http://localhost:4000';
+  // The hub that served this page (or the address set for this browser), as reception finds it: not a fixed port.
+  const defaultHub = hubBase();
+  const [restaurantId, setRestaurantId] = useState(knownRestaurant);
 
   const [hubData, setHubData] = useState(null);
   const [connectionMode, setConnectionMode] = useState('connecting'); // 'lan' | 'cloud' | 'disconnected'
@@ -417,12 +424,15 @@ export const HubDashboardView = () => {
         setConnectionMode('lan');
         activeModeRef.current = 'lan';
         setLastFetchErr('');
+        const id = data?.restaurant?.restaurant_id;
+        if (id) { rememberRestaurant(id); setRestaurantId(id); }
         return;
       }
     } catch (lanErr) {
-      // LAN unreachable — attempt Cloud Remote Mode Fallback
-      if (isCloudConfigured()) {
-        const cloudRes = await fetchCloudDashboardData().catch(() => ({ ok: false }));
+      // LAN unreachable: the cloud copy of the restaurant this browser last saw on its hub, if it has seen one.
+      const known = knownRestaurant();
+      if (isCloudConfigured() && known) {
+        const cloudRes = await fetchCloudDashboardData(known).catch(() => ({ ok: false }));
         if (cloudRes.ok && cloudRes.data) {
           setHubData(cloudRes.data);
           setConnectionMode('cloud');
@@ -433,7 +443,9 @@ export const HubDashboardView = () => {
       }
       setConnectionMode('disconnected');
       activeModeRef.current = 'disconnected';
-      setLastFetchErr('Hub server unreachable & Cloud sync offline');
+      setLastFetchErr(isCloudConfigured() && !known
+        ? 'Hub out of reach, and this browser has not yet learnt which restaurant it belongs to: open it once on the restaurant\'s network'
+        : 'Hub server unreachable & Cloud sync offline');
     }
   }, [defaultHub]);
 
@@ -448,7 +460,6 @@ export const HubDashboardView = () => {
     const wsUrl = `${wsHost}/live`;
     let ws = null;
     let isSubscribed = true;
-    let cloudUnsub = null;
 
     const connectWs = () => {
       try {
@@ -476,19 +487,19 @@ export const HubDashboardView = () => {
 
     connectWs();
 
-    // Also register cloud realtime listener for remote cloud mode updates
-    cloudUnsub = subscribeCloudRealtime('11111111-1111-1111-1111-111111111111', () => {
-      if (activeModeRef.current === 'cloud') {
-        fetchDashboardData();
-      }
-    });
-
     return () => {
       isSubscribed = false;
       if (ws) ws.close();
-      if (cloudUnsub) cloudUnsub();
     };
   }, [defaultHub, fetchDashboardData]);
+
+  // The cloud's live updates, for this restaurant only, and only once it is known.
+  useEffect(() => {
+    if (!restaurantId) return undefined;
+    return subscribeCloudRealtime(restaurantId, () => {
+      if (activeModeRef.current === 'cloud') fetchDashboardData();
+    });
+  }, [restaurantId, fetchDashboardData]);
 
   // Ticket ages count on without waiting for the next read.
   const [now, setNow] = useState(() => Date.now());
@@ -518,7 +529,7 @@ export const HubDashboardView = () => {
 
   return (
     <div className="flex min-h-screen flex-col bg-secondary text-foreground">
-      <TopBar name={restaurant.name || 'Hotel Mejwani'} mode={connectionMode} err={lastFetchErr} hub={defaultHub} devices={connectedDevices} />
+      <TopBar name={restaurant.name || 'Restaurant'} mode={connectionMode} err={lastFetchErr} hub={defaultHub} devices={connectedDevices} />
 
       {lastFetchErr && (
         <div role="alert" className="mx-auto mt-4 flex w-full max-w-[1400px] px-4 sm:px-8">
@@ -538,8 +549,8 @@ export const HubDashboardView = () => {
       <main className="mx-auto flex w-full max-w-[1400px] flex-1 flex-col gap-5 px-4 py-6 sm:px-8">
         <div>
           <p className="text-sm text-muted-foreground">
-            Pairing code <span className="font-mono font-semibold text-foreground">{restaurant.pairing_code || 'MJW-7492'}</span>
-            {connectionMode === 'cloud' && ' · showing the cloud copy'}
+            {restaurant.pairing_code && <>Pairing code <span className="font-mono font-semibold text-foreground">{restaurant.pairing_code}</span></>}
+            {connectionMode === 'cloud' && `${restaurant.pairing_code ? ' · ' : ''}showing the cloud copy`}
           </p>
           <h1 className="font-heading text-3xl font-bold tracking-tight">Service overview</h1>
         </div>

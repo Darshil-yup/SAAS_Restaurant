@@ -452,8 +452,10 @@ install and update hubs.
 **Console by console** (blocks launch / can follow):
 - **Reception**: no role at the laptop, so anyone signed in can void, refund or cancel the subscription; a manager PIN before money actions
   (§4.7) / the Bookings "Change" buttons (§4.6).
-- **Hub dashboard**: the cloud fallback is hard-coded to the demo restaurant's id (`subscribeCloudRealtime('1111…')`) and the hub is assumed
-  on port 4000, so remote mode is broken for a real restaurant; read both from pairing and `hubBase()` / nothing else.
+- **Hub dashboard**: ✅ fixed 2026-12-03. It read the hub at a fixed port 4000 and watched and read the cloud for the demo restaurant's
+  id; it now reads the hub that served it (`hubBase()`, as reception), remembers the restaurant the hub reports
+  (`kullina_dashboard_restaurant`), uses only that for the cloud fallback and its live updates (filtered to that restaurant), guesses none
+  when it has never seen its hub, and no longer falls back to the demo name or pairing code. 10 tests. Not run against a hosted cloud.
 - **Kitchen display**: sends no device token, so it works only on the reception laptop; a blocker only if the kitchen screen is a separate
   device / line-level cancel, waste after cooking.
 - **Waiter handset**: *to verify*: installing the app and the camera QR scanner normally need HTTPS, and the hub serves `http://` on the
