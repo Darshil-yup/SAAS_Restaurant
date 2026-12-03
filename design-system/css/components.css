@@ -451,7 +451,7 @@ input, select, textarea { font-family: inherit; }
 
 .badge-count {
   background: var(--color-primary);
-  color: #ffffff;
+  color: var(--color-on-primary);
   font-family: var(--font-mono);
   font-weight: 700;
   font-size: 10px;
@@ -631,7 +631,7 @@ input, select, textarea { font-family: inherit; }
 
 .qty-btn-plus {
   background: var(--color-primary);
-  color: #ffffff;
+  color: var(--color-on-primary);
   font-weight: 700;
 }
 
@@ -659,7 +659,7 @@ input, select, textarea { font-family: inherit; }
 
 .add-btn:not(:disabled) {
   background: var(--color-primary);
-  color: #ffffff;
+  color: var(--color-on-primary);
 }
 
 .add-btn:disabled {
@@ -785,7 +785,7 @@ input, select, textarea { font-family: inherit; }
   top: 6px;
   right: calc(50% - 22px);
   background: var(--color-primary);
-  color: #ffffff;
+  color: var(--color-on-primary);
   font-size: 10px;
   font-weight: 700;
   border-radius: var(--radius-full);
@@ -797,7 +797,7 @@ input, select, textarea { font-family: inherit; }
 
 .bottom-nav-item.active .nav-badge {
   background: var(--color-primary);
-  color: #ffffff;
+  color: var(--color-on-primary);
 }
 
 .tab-bar {
@@ -827,7 +827,7 @@ input, select, textarea { font-family: inherit; }
 }
 
 .tab-btn.active {
-  color: #ffffff;
+  color: var(--color-on-primary);
   background: var(--color-primary);
 }
 
@@ -1365,7 +1365,7 @@ input, select, textarea { font-family: inherit; }
 
 .role-btn.active {
   background: var(--color-primary);
-  color: #ffffff;
+  color: var(--color-on-primary);
 }
 
 

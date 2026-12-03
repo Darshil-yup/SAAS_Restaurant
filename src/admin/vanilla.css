@@ -42,6 +42,9 @@
   --brand-red: #71717a;
   --segment-bg: #18181b;
   --segment-fg: #fafafa;
+  /* "chosen" on the waiter handset (a dish in the order, a picked option), which was amber: a selection, not a status */
+  --kl-picked-bg: #f4f4f5;
+  --kl-picked-border: #71717a;
 }
 
 /* Dark: three-part selector to match tokens.css's OS-dark rule (`:root:not([data-theme="light"]):not(.light)`); being later, it
@@ -96,6 +99,8 @@
   --brand-red: #71717a;
   --segment-bg: #ffffff;
   --segment-fg: #000000;
+  --kl-picked-bg: #1c1c1f;
+  --kl-picked-border: #a1a1aa;
 }
 
 /* The wordmark is orange; in this experiment it is drawn in ink. */
