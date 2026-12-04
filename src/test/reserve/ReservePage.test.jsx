@@ -418,3 +418,43 @@ describe('the details a mutation pass found', () => {
     expect(phone).toHaveAttribute('inputmode', 'tel');
   });
 });
+
+// --- opening hours ---------------------------------------------------------------------------------------------------------
+// 23 October 2026 is a Friday. The restaurant takes Friday and Saturday evenings, Saturday lunch, and is closed on Saturday the 31st.
+
+describe('opening hours', () => {
+  const HOURS = { time_zone: 'Asia/Kolkata', days: { sun: [], mon: [], tue: [], wed: [], thu: [], fri: [['19:00', '23:00']], sat: [['12:00', '15:00'], ['19:00', '23:00']] }, closed: ['2026-10-31'] };
+  const WITH_HOURS = { body: { ...PAGE.body, hours: HOURS } };
+  const good = { guest_name: 'Asha Rao', phone: '98765 43210', party_size: '4', at: at(24, '19:30'), note: '' };
+
+  it('the form refuses a time the restaurant is shut, or a date it is closed, and allows the rest', () => {
+    expect(checkRequest(good, LIMITS, NOW, HOURS).errors.at).toBeUndefined();
+    expect(checkRequest({ ...good, at: at(24, '13:00') }, LIMITS, NOW, HOURS).errors.at).toBeUndefined();
+    expect(checkRequest({ ...good, at: at(24, '17:00') }, LIMITS, NOW, HOURS).errors.at).toMatch(/not taking bookings/);
+    expect(checkRequest({ ...good, at: at(26, '19:30') }, LIMITS, NOW, HOURS).errors.at).toMatch(/not taking bookings/);
+    expect(checkRequest({ ...good, at: at(31, '19:30') }, LIMITS, NOW, HOURS).errors.at).toMatch(/not taking bookings/);
+    expect(checkRequest({ ...good, at: at(26, '19:30') }, LIMITS, NOW).errors.at, 'no hours: any time').toBeUndefined();
+  });
+
+  it('the page lists the hours and the dates it is closed', async () => {
+    await ready({ [INFO]: WITH_HOURS });
+    const hours = screen.getByRole('region', { name: 'Opening hours' });
+    expect(within(hours).getByText('Saturday')).toBeInTheDocument();
+    expect(within(hours).getByText('12:00–15:00, 19:00–23:00')).toBeInTheDocument();
+    expect(within(hours).getAllByText('Closed')).toHaveLength(5);
+    expect(within(hours).getByText(/Closed on/)).toHaveTextContent('31 Oct');
+  });
+
+  it('a page with no hours shows none', async () => {
+    await ready();
+    expect(screen.queryByRole('region', { name: 'Opening hours' })).not.toBeInTheDocument();
+  });
+
+  it('a time outside the hours is refused on the page, in words, and nothing is sent', async () => {
+    const hub = await ready({ [INFO]: WITH_HOURS, [SEND]: SENT });
+    await fill({ when: at(24, '17:00') });
+    await send();
+    expect(screen.getByLabelText('Day and time')).toHaveAccessibleDescription(/not taking bookings/);
+    expect(hub.calls(SEND)).toHaveLength(0);
+  });
+});

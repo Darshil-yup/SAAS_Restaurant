@@ -1,5 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { NOTE_MAX, checkRequest, codeFromPath, inputValue, requestBody } from './lib/form';
+import { describeHours } from '../../hub_server/lib/openingHours.js';
+
+const formatDay = date => new Date(`${date}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
 // The page where a guest asks a restaurant for a table (§4.6), opened from an address on a card or a screen, on the guest's own phone.
 //
@@ -82,7 +85,8 @@ export function ReservePage() {
     );
   }
 
-  const checked = checkRequest(form, limits);
+  const checked = checkRequest(form, limits, new Date(), page.hours ?? null);
+  const hours = describeHours(page.hours ?? null);
   const shown = { ...(tried ? checked.errors : {}), ...serverErrors };
   const set = key => e => {
     setForm(f => ({ ...f, [key]: e.target.value }));
@@ -126,6 +130,16 @@ export function ReservePage() {
       </header>
 
       <p className="explain">This is a request, not a booking. {name} will reply on WhatsApp or by phone to confirm.</p>
+
+      {hours && (
+        <section className="hours" aria-labelledby="hours-h">
+          <h2 id="hours-h">Opening hours</h2>
+          <dl>
+            {hours.days.map(([day, text]) => <React.Fragment key={day}><dt>{day}</dt><dd>{text}</dd></React.Fragment>)}
+          </dl>
+          {hours.closed.length > 0 && <p className="muted">Closed on {hours.closed.map(formatDay).join(', ')}.</p>}
+        </section>
+      )}
 
       <form onSubmit={submit} noValidate>
         <Field id="rq-name" label="Your name" error={shown.guest_name}>

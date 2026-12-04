@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, within, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { OnlineBookingPanel } from '@/admin/OnlineBookingPanel';
@@ -24,6 +24,7 @@ function setup(routes = {}, props = {}) {
   return { hub, notify, onCheck };
 }
 const heading = () => screen.findByRole('heading', { name: 'Online booking requests' });
+const cleanupAndSetup = (routes, props) => { cleanup(); return setup(routes, props); };
 
 describe('what it says', () => {
   it('explains that guests only ask and the restaurant decides', async () => {
@@ -230,5 +231,93 @@ describe('what a mutation pass found', () => {
     setup();
     await heading();
     expect(screen.getByText(/Put this address on a card, a table sign or your menu/)).toBeInTheDocument();
+  });
+});
+
+// --- opening hours ---------------------------------------------------------------------------------------------------------
+
+describe('opening hours', () => {
+  const HOURS_ROUTE = 'PUT /admin/booking-page/hours';
+  const WEEK = { sun: [['12:00', '23:00']], mon: [['12:00', '15:00'], ['19:00', '23:00']], tue: [], wed: [['12:00', '23:00']], thu: [['12:00', '23:00']], fri: [['18:00', '02:00']], sat: [['12:00', '23:00']] };
+  const SAVED = { time_zone: 'Asia/Kolkata', days: WEEK, closed: ['2030-12-25'] };
+  const section = () => screen.findByRole('region', { name: 'Hours guests can ask for' });
+
+  it('with none set, says guests may ask for any time and offers to set hours', async () => {
+    setup();
+    const s = await section();
+    expect(within(s).getByText(/Any time/)).toBeInTheDocument();
+    expect(within(s).getByRole('button', { name: 'Set hours' })).toBeEnabled();
+  });
+
+  it('with hours set, shows them day by day with the closed dates, and offers to change or clear them', async () => {
+    setup({ [PAGE]: view({ hours: SAVED }) });
+    const s = await section();
+    expect(within(s).getByText('12:00–15:00, 19:00–23:00')).toBeInTheDocument();
+    expect(within(s).getByText('18:00–02:00')).toBeInTheDocument();
+    expect(within(s).getByText('Closed')).toBeInTheDocument();
+    expect(within(s).getByText(/Closed on/)).toHaveTextContent('25 Dec 2030');
+    for (const name of ['Change hours', 'Allow any time']) expect(within(s).getByRole('button', { name })).toBeEnabled();
+  });
+
+  it('is not offered before the page exists, and cannot be changed without the cloud', async () => {
+    setup({ [PAGE]: OFF });
+    await heading();
+    expect(screen.queryByRole('region', { name: 'Hours guests can ask for' })).not.toBeInTheDocument();
+    cleanupAndSetup({ [PAGE]: view({ reachable: false, message: 'The hub could not reach the cloud, so this is what it knew last.', hours: SAVED }) });
+    const s = await section();
+    for (const name of ['Change hours', 'Allow any time']) expect(within(s).getByRole('button', { name })).toBeDisabled();
+  });
+
+  it('setting hours: a day closed, a time changed, a date added; saved, and shown as the hub keeps them', async () => {
+    const { hub, notify } = setup({ [HOURS_ROUTE]: ({ body }) => ({ body: { ...ON.body, hours: { time_zone: 'Asia/Kolkata', ...body.hours } } }) });
+    const s = await section();
+    await userEvent.click(within(s).getByRole('button', { name: 'Set hours' }));
+    await userEvent.click(within(s).getByRole('button', { name: 'Remove Tuesday hours 1' }));
+    fireEvent.change(within(s).getByLabelText('Monday until'), { target: { value: '22:00' } });
+    await userEvent.click(within(s).getByRole('button', { name: 'Add hours to Monday' }));
+    fireEvent.change(within(s).getAllByLabelText('Monday from')[1], { target: { value: '23:30' } });
+    fireEvent.change(within(s).getAllByLabelText('Monday until')[1], { target: { value: '01:00' } });
+    fireEvent.change(within(s).getByLabelText('Closed on'), { target: { value: '2030-12-25' } });
+    await userEvent.click(within(s).getByRole('button', { name: 'Add date' }));
+    await userEvent.click(within(s).getByRole('button', { name: 'Save hours' }));
+
+    await waitFor(() => expect(hub.calls(HOURS_ROUTE)).toHaveLength(1));
+    const sent = hub.calls(HOURS_ROUTE)[0].body.hours;
+    expect(sent.closed).toEqual(['2030-12-25']);
+    expect(sent.days.tue).toEqual([]);
+    expect(sent.days.mon).toEqual([['12:00', '22:00'], ['23:30', '01:00']]);
+    expect(sent.days.sun).toEqual([['12:00', '23:00']]);
+    expect(notify).toHaveBeenCalledWith('Opening hours saved.');
+    expect(await within(s).findByText('12:00–22:00, 23:30–01:00')).toBeInTheDocument();
+    expect(within(s).queryByRole('button', { name: 'Save hours' })).not.toBeInTheDocument();
+  });
+
+  it('hours that make no sense are explained before anything is sent', async () => {
+    const { hub } = setup({ [HOURS_ROUTE]: ON });
+    const s = await section();
+    await userEvent.click(within(s).getByRole('button', { name: 'Set hours' }));
+    fireEvent.change(within(s).getByLabelText('Monday until'), { target: { value: '12:00' } });
+    await userEvent.click(within(s).getByRole('button', { name: 'Save hours' }));
+    expect(within(s).getByRole('alert')).toHaveTextContent(/cannot be the same/);
+    expect(hub.calls(HOURS_ROUTE)).toHaveLength(0);
+  });
+
+  it('a refusal from the hub is said, and the hours being edited are kept', async () => {
+    const { notify } = setup({ [HOURS_ROUTE]: { status: 503, body: { success: false, code: 'CLOUD', error: 'The hub could not reach the cloud.' } } });
+    const s = await section();
+    await userEvent.click(within(s).getByRole('button', { name: 'Set hours' }));
+    await userEvent.click(within(s).getByRole('button', { name: 'Save hours' }));
+    await waitFor(() => expect(notify).toHaveBeenCalledWith(expect.stringMatching(/could not reach the cloud/)));
+    expect(within(s).getByRole('button', { name: 'Save hours' })).toBeInTheDocument();
+  });
+
+  it('allowing any time again clears the hours', async () => {
+    const { hub, notify } = setup({ [PAGE]: view({ hours: SAVED }), [HOURS_ROUTE]: ON });
+    const s = await section();
+    await userEvent.click(within(s).getByRole('button', { name: 'Allow any time' }));
+    await waitFor(() => expect(hub.calls(HOURS_ROUTE)).toHaveLength(1));
+    expect(hub.calls(HOURS_ROUTE)[0].body).toEqual({ hours: null });
+    expect(notify).toHaveBeenCalledWith('Guests can ask for any time again.');
+    expect(await within(s).findByText(/Any time/)).toBeInTheDocument();
   });
 });

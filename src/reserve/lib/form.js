@@ -1,5 +1,7 @@
 // What a guest has to fill in to ask a restaurant for a table (§4.6), and how it is sent. Without React, so each rule is tested on its own.
 //
+import { isOpenLocal } from '../../../hub_server/lib/openingHours.js';
+
 // These mirror the rules the operator service enforces, and exist only so a guest hears what is wrong before sending rather than after. The
 // service is the authority: it checks everything again and its words are shown too.
 
@@ -22,8 +24,11 @@ export function codeFromPath(pathname) {
 /** "30 minutes", "1 hour", "2 hours": the notice the restaurant needs, in words. */
 const notice = mins => (mins % 60 === 0 ? (mins === 60 ? '1 hour' : `${mins / 60} hours`) : `${mins} minutes`);
 
-/** The request as the guest filled it in, checked. `errors` is by field, each a sentence for a guest. */
-export function checkRequest(form, limits, now = new Date()) {
+/**
+ * The request as the guest filled it in, checked. `errors` is by field, each a sentence for a guest. `hours` are the restaurant's opening
+ * hours, or none; the time typed is read as the restaurant's own clock.
+ */
+export function checkRequest(form, limits, now = new Date(), hours = null) {
   const errors = {};
 
   const name = String(form.guest_name ?? '').trim();
@@ -40,6 +45,7 @@ export function checkRequest(form, limits, now = new Date()) {
   if (!Number.isFinite(at)) errors.at = 'Please choose a day and time.';
   else if (at < now.getTime() + limits.min_notice_mins * MIN) errors.at = `Please choose a time at least ${notice(limits.min_notice_mins)} from now. To book sooner, phone the restaurant.`;
   else if (at > now.getTime() + limits.max_ahead_days * DAY) errors.at = `Requests can be made up to ${limits.max_ahead_days} days ahead.`;
+  else if (!isOpenLocal(hours, form.at)) errors.at = 'The restaurant is not taking bookings at that time. Please choose a time within the opening hours above.';
 
   if (String(form.note ?? '').trim().length > NOTE_MAX) errors.note = `Please keep the note to ${NOTE_MAX} characters.`;
 

@@ -66,9 +66,9 @@ guest ordering, repeat-visit recognition, reservations with staff-sent reminders
 a public page where a guest asks for a table, and a reward for coming back that the
 restaurant sets itself.
 
-Automated coverage is **2307 hub tests across 106 files** (pure rules plus live
+Automated coverage is **2328 hub tests across 107 files** (pure rules plus live
 hub fixtures that boot a real server against a throwaway data directory) and
-**1425 frontend tests** (Vitest + Testing Library in jsdom; 286 of them on the admin console's page) on the diner page and
+**1436 frontend tests** (Vitest + Testing Library in jsdom; 293 of them on the admin console's page) on the diner page and
 its basket, the booking page a guest asks for a table on, the station screens, device enrolment, every reception admin tab
 (Menu and its item editor, the menu importer, Tables, Bookings, Cash, Sales,
 Stock, Kitchen, Printers, Staff, Feedback, Plan, ledger repair, guest ordering),
@@ -291,7 +291,7 @@ drives a real browser in CI.
   `CHANGELOG.md`, `CONTRIBUTING.md` and `docs/pilot-report-template.md` (§4.10).
 - ✅ Timestamped audit log in `Darshil_docs/reports/` (per-change what/why
   + test cases; every change lands with a report).
-- ✅ Hub regression suite (2307 tests at the last count, §1): fixtures on
+- ✅ Hub regression suite (2328 tests at the last count, §1): fixtures on
   hub-chosen ports with a stale-hub guard. Safety rules are mutation-checked:
   each is broken on purpose and the suite must notice.
 - ✅ CI (GitHub Actions): `npm test` + `npm run build` on Node 20/22 for
@@ -443,7 +443,7 @@ things gate launch more than any feature:** the hosted Supabase and Razorpay run
 install and update hubs.
 
 **Blocks launch, shared:**
-- ⬜ **Hosted Supabase**: migrations 004–026 run and `npm run cloud:check` (G0-1), with backups. Every cloud feature is proven on PGlite only.
+- ⬜ **Hosted Supabase**: migrations 004–027 run and `npm run cloud:check` (G0-1), with backups. Every cloud feature is proven on PGlite only.
 - ⬜ **Razorpay live**: keys, plan ids and a public webhook address (G0-2).
 - ⬜ **Public HTTPS hosting** for the operator service (signup, webhooks, booking page, `/ops`) behind a rate-limiting proxy; the super admin
   console and `admin_api`, separately (I10); the owner view as a static site; the alert worker as a running process (it has no entry point yet).
@@ -472,7 +472,8 @@ install and update hubs.
 - **Super admin console**: no founder has signed in (needs hosted Supabase and MFA); alerts reach no one until P2-3 (channel) and P2-5
   (watcher) exist, so a dead hub goes unnoticed / Phases 3–7.
 - **Owner view**: not deployed; no password reset / more than one restaurant per login, SSO.
-- **Booking page**: no captcha; no opening hours or closed days, so guests can ask for times the restaurant is shut / verifying a guest's number.
+- **Booking page**: ✅ opening hours and closed dates (2026-12-04, §4.6): reception sets them, the page lists them and a request outside them is
+  refused. Still blocks launch: no captcha / verifying a guest's number, a guest abroad typing a time in their own zone.
 - **Diner menu**: nothing for menu and ordering / paying from the phone (needs the decision on whose Razorpay account), points and tiers.
 - **Operator console**: usable as an interim (one shared token, no names) / retire once the super admin console runs on a hosted project.
 - **Signup**: none, restaurants can be onboarded by the operator / a public signup page with captcha and email verification.
@@ -728,13 +729,20 @@ milestones (§5) when a theme is pulled into a release.
   operator service and the hub were mutation-checked (several hundred mutants: the survivors
   were real gaps, closed, a few redundant lines, removed, and a handful equivalent). See
   `docs/OPERATOR_SERVICE.md`.
+- ✅ Opening hours and closed dates for the page (2026-12-04, migration 027). In the Bookings tab, under Online
+  booking requests, reception sets the times a guest may ask for, day by day (up to three sets a day, a set may run
+  past midnight and belongs to the day it starts on), and dates the restaurant is closed. The hub checks them, adds
+  its own time zone (the reception laptop's clock is the restaurant's) and keeps them on the page's row in the cloud;
+  the operator service refuses a request outside them, and the guest's page lists them and says so before sending.
+  None set is any time, as before. Changing them needs the internet, like switching the page on. Hours the service
+  cannot read are ignored rather than turning every guest away. Rules in `hub_server/lib/openingHours.js`, shared by
+  all three. 9 tests on the rules, 15 hub and service tests, 1 on the real schema, 11 on the screens.
 - ⬜ **Still open on the page**: no captcha and no verification of the number (a determined
   person can fill a restaurant's inbox up to its cap); put the service behind a proxy that
-  rate-limits it before publishing the address widely. **The page does not know a
-  restaurant's opening hours or closed days**, so a guest can ask for a table at a time the
-  restaurant is shut and staff have to decline it: opening hours and closed dates are not
-  built (they would need a setting, a copy of it in the cloud for the page to read, and a
-  check in the hub). Guests on one wifi or mobile network share an address and so the
+  rate-limits it before publishing the address widely. The time a guest types is read in
+  their phone's zone when sent but checked against the hours as the restaurant's wall clock, so a guest in another
+  zone can be told one thing by the form and another by the service. Staff taking a booking at reception are not held to the
+  hours, and a request already waiting is not re-checked when the hours change. Guests on one wifi or mobile network share an address and so the
   limits, which are deliberately modest constants in `signup_server/lib/bookingPage.js`,
   not settings. Migration 020 has not run on a hosted project, and nothing has been run
   against the real cloud.

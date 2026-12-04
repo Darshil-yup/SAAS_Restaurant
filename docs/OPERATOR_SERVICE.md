@@ -82,6 +82,9 @@ random address, and shows it to copy: `https://<the service>/book/<code>`. The s
   at most 50 waiting in one restaurant's inbox (then it says the restaurant is not taking requests); a 4 KB body; requests for a time that went a
   day ago are cleared out. The page is served with `no-referrer` (the code is in the address), `nosniff`, no inline script and a policy that
   lets it talk only to the service that served it.
+- **Opening hours** (migration 027). A restaurant can set the times a guest may ask for and the dates it is closed, in the Bookings tab;
+  the hub keeps them on the page's row. The service lists them on the page and refuses a request outside them (on the time field, in words);
+  hours it cannot read are ignored, not used to refuse everyone. None set means any time.
 - **What it does not do.** There is **no captcha and no email or phone verification**: a determined person with many addresses and numbers can
   still fill a restaurant's inbox up to the cap, and a guest can give someone else's number. Put the service behind a proxy or CDN that rate
   limits (and set `TRUST_PROXY`) before pointing the public at it, and decide whether a captcha is wanted: it is not built.

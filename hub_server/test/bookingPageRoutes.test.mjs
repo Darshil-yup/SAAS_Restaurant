@@ -21,7 +21,8 @@ function setup({ cloud = { rid: 'r1', client: {} }, ops = OPS, memory: start = n
     readPage: async (...a) => { calls.push(['read', ...a.slice(1)]); return over.read ?? { ok: true, page: page() }; },
     enablePage: async (...a) => { calls.push(['enable', ...a.slice(1)]); return over.enable ?? { ok: true, page: page() }; },
     disablePage: async (...a) => { calls.push(['disable', ...a.slice(1)]); return over.disable ?? { ok: true, page: page({ enabled: false }) }; },
-    newAddress: async (...a) => { calls.push(['new', ...a.slice(1)]); return over.newAddress ?? { ok: true, page: page({ code: 'newcode12345' }) }; }
+    newAddress: async (...a) => { calls.push(['new', ...a.slice(1)]); return over.newAddress ?? { ok: true, page: page({ code: 'newcode12345' }) }; },
+    setHours: async (...a) => { calls.push(['hours', ...a.slice(1)]); return over.setHours ?? { ok: true, page: page({ hours: a[2] ?? undefined }) }; }
   };
   const router = bookingPageRoutes({
     guard: over.guard ?? ((req, res, next) => next()),
@@ -29,6 +30,7 @@ function setup({ cloud = { rid: 'r1', client: {} }, ops = OPS, memory: start = n
     pageOps: over.pageOps ?? fakeOps,
     operatorUrl: () => ops,
     memory,
+    timeZone: () => 'Asia/Kolkata',
     readMs: over.readMs ?? 4000,
     changeMs: over.changeMs ?? 15000
   });
@@ -245,4 +247,70 @@ test('the hub remembers its page in its own config, beside what else is there, a
   assert.equal(saves.at(-1).booking_page, null);
   assert.equal(memory.get(), null);
   assert.equal(saves.at(-1).name, 'Mejwani');
+});
+
+// --- opening hours ---------------------------------------------------------------------------------------------------------
+
+const WEEK = { sun: [], mon: [['12:00', '15:00'], ['19:00', '23:00']], tue: [], wed: [], thu: [], fri: [['18:00', '02:00']], sat: [] };
+
+test('opening hours are checked, given the hub\'s own time zone, saved to the cloud, shown and remembered', async () => {
+  const app = await serve();
+  try {
+    const r = await app.put('/admin/booking-page/hours', { hours: { days: WEEK, closed: ['2030-12-25'], time_zone: 'Mars/Olympus' } });
+    assert.equal(r.status, 200);
+    const saved = { time_zone: 'Asia/Kolkata', days: WEEK, closed: ['2030-12-25'] };
+    assert.deepEqual(app.calls, [['hours', 'r1', saved]], 'the zone is the hub\'s, whatever the screen sent');
+    assert.deepEqual((await json(r)).hours, saved);
+    assert.deepEqual(app.memory.sets, [page({ hours: saved })]);
+  } finally { await app.stop(); }
+});
+
+test('hours set to nothing are cleared, so guests may ask for any time again', async () => {
+  const app = await serve();
+  try {
+    const r = await app.put('/admin/booking-page/hours', { hours: null });
+    assert.equal(r.status, 200);
+    assert.deepEqual(app.calls, [['hours', 'r1', null]]);
+    assert.equal('hours' in (await json(r)), false);
+  } finally { await app.stop(); }
+});
+
+test('hours that make no sense are refused in words before the cloud is asked', async () => {
+  const app = await serve();
+  try {
+    for (const body of [{}, { hours: 'all day' }, { hours: { days: { ...WEEK, mon: [['19:00', '19:00']] }, closed: [] } }, { hours: { days: { sun: [], mon: [], tue: [], wed: [], thu: [], fri: [], sat: [] }, closed: [] } }]) {
+      const r = await app.put('/admin/booking-page/hours', body);
+      const b = await json(r);
+      assert.deepEqual([r.status, b.code], [400, 'INVALID'], JSON.stringify(body));
+      assert.ok(b.error.length > 10);
+    }
+    assert.deepEqual(app.calls, []);
+  } finally { await app.stop(); }
+});
+
+test('hours need the cloud and a page, and say so plainly when either is missing', async () => {
+  const offline = await serve({ cloud: null });
+  const noPage = await serve({ setHours: { ok: false, code: 'NO_PAGE', error: 'Turn on online booking first.' } });
+  try {
+    assert.equal((await offline.put('/admin/booking-page/hours', { hours: null })).status, 503);
+    const r = await noPage.put('/admin/booking-page/hours', { hours: null });
+    assert.deepEqual([r.status, (await json(r)).code], [404, 'NO_PAGE']);
+    assert.deepEqual(noPage.memory.sets, []);
+  } finally { await offline.stop(); await noPage.stop(); }
+});
+
+test('the hours route is behind the guard like the rest', async () => {
+  const app = await serve({ guard: (req, res) => res.status(403).json({ success: false }) });
+  try {
+    assert.equal((await app.put('/admin/booking-page/hours', { hours: null })).status, 403);
+    assert.deepEqual(app.calls, []);
+  } finally { await app.stop(); }
+});
+
+test('the hub remembers the hours with its page, so the screen shows them with the internet down', () => {
+  let saved = { restaurant_id: 'r1' };
+  const config = { getPairingInfo: () => saved, saveConfig: next => { saved = next; } };
+  const hours = { time_zone: 'Asia/Kolkata', days: WEEK, closed: [] };
+  pageMemory(config).set(page({ hours }));
+  assert.deepEqual(pageMemory(config).get(), page({ hours }));
 });

@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { explainError, hubGet, hubSend } from './api';
 import { ConfirmDialog, Notice } from './ui';
+import { BookingHours } from './BookingHours';
 
 // The switch for the public booking page (§4.6), and its address. A guest opens the address, fills in a short form and asks for a table;
 // the request comes to the Bookings tab, and reception accepts or declines it. The page is served by the operator service and lives in the
@@ -113,6 +114,7 @@ export function OnlineBookingPanel({ notify, onCheck }) {
           {view.enabled && hasPage && !view.needs_operator_url && (
             <p className="text-xs text-muted-foreground">Put this address on a card, a table sign or your menu. Guests open it on their own phone.</p>
           )}
+          {hasPage && <BookingHours hours={view.hours} canChange={canChange} notify={notify} onSaved={setView} />}
         </>
       )}
 

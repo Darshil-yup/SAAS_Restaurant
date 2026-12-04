@@ -3,6 +3,7 @@ import path from 'node:path';
 import express from 'express';
 
 import { BOOKING_LIMITS, createLimiter, validateGuestRequest } from './bookingPage.js';
+import { validateHours } from '../../hub_server/lib/openingHours.js';
 
 // The public booking page (§4.6): what a guest's browser talks to, and the page itself.
 //
@@ -39,13 +40,16 @@ export function publicBookingRoutes({ cloud, now = Date.now, limits = BOOKING_LI
   /** The page for a code, or null when there is none to show: unknown, switched off, or not a code at all. */
   async function pageFor(code) {
     if (!CODE_PATTERN.test(code) || !cloud) return { answer: [404, NOT_FOUND] };
-    const found = await cloud.from('booking_pages').select('restaurant_id, enabled').eq('code', code).maybeSingle();
+    const found = await cloud.from('booking_pages').select('restaurant_id, enabled, hours').eq('code', code).maybeSingle();
     if (found.error) {
       console.error('[booking] page lookup failed:', found.error.message);
       return { answer: [502, UNAVAILABLE] };
     }
     if (!found.data || !found.data.enabled) return { answer: [404, NOT_FOUND] };
-    return { restaurantId: found.data.restaurant_id };
+    // Hours the hub wrote are checked again: ones that cannot be read are no hours, rather than a page that turns every guest away.
+    const hours = found.data.hours == null ? null : validateHours(found.data.hours);
+    if (hours && !hours.ok) console.error('[booking] ignoring opening hours that could not be read:', hours.error);
+    return { restaurantId: found.data.restaurant_id, hours: hours?.ok ? hours.hours : null };
   }
 
   router.get('/booking/:code', async (req, res) => {
@@ -60,7 +64,8 @@ export function publicBookingRoutes({ cloud, now = Date.now, limits = BOOKING_LI
     res.json({
       success: true,
       restaurant: { name: restaurant.data.name, city: restaurant.data.city ?? null },
-      limits: { max_party: limits.maxParty, min_notice_mins: limits.minNoticeMins, max_ahead_days: limits.maxAheadDays }
+      limits: { max_party: limits.maxParty, min_notice_mins: limits.minNoticeMins, max_ahead_days: limits.maxAheadDays },
+      ...(page.hours ? { hours: page.hours } : {})
     });
   });
 
@@ -75,7 +80,7 @@ export function publicBookingRoutes({ cloud, now = Date.now, limits = BOOKING_LI
     // A field no person sees. A bot that fills in every field fills this one too, and is told it worked.
     if (typeof req.body?.website === 'string' && req.body.website.trim() !== '') return res.status(201).json({ success: true });
 
-    const checked = validateGuestRequest(req.body, { now: new Date(now()), limits });
+    const checked = validateGuestRequest(req.body, { now: new Date(now()), limits, hours: page.hours });
     if (!checked.ok) return res.status(400).json({ success: false, code: 'INVALID_REQUEST', error: checked.errors[0].message, errors: checked.errors });
 
     if (!accepted.hit(ip)) return tooMany();

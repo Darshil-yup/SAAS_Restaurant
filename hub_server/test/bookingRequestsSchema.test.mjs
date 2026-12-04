@@ -166,3 +166,21 @@ test('the migration is safe to run again', async () => {
   await cloud.pg.exec(fs.readFileSync(file, 'utf8'));
   assert.equal((await cloud.pg.query('SELECT count(*)::int AS n FROM public.booking_requests')).rows[0].n, 1, 'and it does not touch what is there');
 });
+
+// Migration 027: a page's opening hours, which the operator service reads to turn away a request for a time the restaurant is shut.
+
+test('migration 027: the hub keeps opening hours on its own page; they are an object and a small one; an owner cannot change them', async () => {
+  const hours = { time_zone: 'Asia/Kolkata', days: { sun: [], mon: [['19:00', '23:00']], tue: [], wed: [], thu: [], fri: [], sat: [] }, closed: ['2030-12-25'] };
+  const set = await hubA.from('booking_pages').update({ hours }).eq('restaurant_id', T.A.restaurant).select('hours');
+  assert.deepEqual(set.data, [{ hours }]);
+  assert.equal(refusedBy(await hubA.from('booking_pages').update({ hours: 'always' }).eq('restaurant_id', T.A.restaurant)), '23514', 'not an object');
+  assert.equal(refusedBy(await hubA.from('booking_pages').update({ hours: { pad: 'x'.repeat(5000) } }).eq('restaurant_id', T.A.restaurant)), '23514', 'not a big one');
+  const owner = await ownerA.from('booking_pages').update({ hours: null }).eq('restaurant_id', T.A.restaurant).select('hours');
+  assert.deepEqual(owner.data, [], 'an owner may look, not change');
+
+  const file = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'database', 'migrations', '027_booking_hours.sql');
+  await cloud.pg.exec(fs.readFileSync(file, 'utf8'));
+  await cloud.pg.exec(fs.readFileSync(file, 'utf8'));
+  const kept = await cloud.pg.query('SELECT hours FROM public.booking_pages WHERE restaurant_id = $1', [T.A.restaurant]);
+  assert.deepEqual(kept.rows[0].hours, hours, 'running it again keeps the hours');
+});

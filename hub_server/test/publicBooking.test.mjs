@@ -509,3 +509,40 @@ test('if the page has not been built the service says so rather than failing odd
     assert.match(await r.text(), /built/i);
   } finally { await app.stop(); }
 });
+
+// --- opening hours ---------------------------------------------------------------------------------------------------------
+// NOW is Friday 23 October 2026, 15:30 in Kolkata. at(5) is 20:30 that evening, at(2) is 17:30, at(29) is 20:30 on Saturday.
+
+const FRIDAY_NIGHTS = { time_zone: 'Asia/Kolkata', days: { sun: [], mon: [], tue: [], wed: [], thu: [], fri: [['19:00', '23:00']], sat: [['19:00', '23:00']] }, closed: ['2026-10-24'] };
+const withHours = hours => bookingPages.map(p => (p.restaurant_id === 'r-uuid' ? { ...p, hours } : { ...p }));
+
+test('the page is told the restaurant\'s opening hours when it has set them, and nothing when it has not', async () => {
+  const app = await serve({ cloud: memoryCloud({ restaurants, bookingPages: withHours(FRIDAY_NIGHTS) }) });
+  const plain = await serve();
+  try {
+    assert.deepEqual((await json(await app.info())).hours, FRIDAY_NIGHTS);
+    assert.equal('hours' in (await json(await plain.info())), false);
+  } finally { await app.stop(); await plain.stop(); }
+});
+
+test('a request for a time the restaurant is shut, or a date it is closed, is refused on the time and not stored', async () => {
+  const app = await serve({ cloud: memoryCloud({ restaurants, bookingPages: withHours(FRIDAY_NIGHTS) }) });
+  try {
+    for (const hours of [2, 29]) {
+      const r = await app.ask(good({ at: at(hours) }));
+      const body = await json(r);
+      assert.deepEqual([r.status, body.code, body.errors.map(e => e.field)], [400, 'INVALID_REQUEST', ['at']], `at(${hours})`);
+      assert.match(body.error, /not taking bookings/);
+    }
+    assert.equal(stored(app).length, 0);
+    assert.equal((await app.ask(good({ at: at(5) }))).status, 201, 'inside the hours it goes through');
+  } finally { await app.stop(); }
+});
+
+test('hours the hub could not have written are ignored rather than turning every guest away', async () => {
+  const app = await serve({ cloud: memoryCloud({ restaurants, bookingPages: withHours({ time_zone: 'Mars/Olympus', days: 'whenever' }) }) });
+  try {
+    assert.equal('hours' in (await json(await app.info())), false);
+    assert.equal((await app.ask(good({ at: at(2) }))).status, 201);
+  } finally { await app.stop(); }
+});
