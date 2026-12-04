@@ -27,7 +27,9 @@ export const parseTrustProxy = value => {
 const NOT_FOUND = { success: false, code: 'NOT_FOUND', error: 'This booking page is not available.' };
 const UNAVAILABLE = { success: false, code: 'UNAVAILABLE', error: 'We could not take that just now. Please try again in a minute, or phone the restaurant.' };
 
-export function publicBookingRoutes({ cloud, now = Date.now, limits = BOOKING_LIMITS }) {
+/** `captcha` is lib/turnstile.js (or a stand-in): when it is configured, a request is taken only with a token Cloudflare accepts. */
+export function publicBookingRoutes({ cloud, now = Date.now, limits = BOOKING_LIMITS, captcha = null }) {
+  const captchaOn = Boolean(captcha?.configured());
   const router = express.Router();
   const attempts = createLimiter({ ...limits.perIp.attempts, now });
   const accepted = createLimiter({ max: limits.perIp.max, windowMs: limits.perIp.windowMs, now });
@@ -65,7 +67,8 @@ export function publicBookingRoutes({ cloud, now = Date.now, limits = BOOKING_LI
       success: true,
       restaurant: { name: restaurant.data.name, city: restaurant.data.city ?? null },
       limits: { max_party: limits.maxParty, min_notice_mins: limits.minNoticeMins, max_ahead_days: limits.maxAheadDays },
-      ...(page.hours ? { hours: page.hours } : {})
+      ...(page.hours ? { hours: page.hours } : {}),
+      ...(captchaOn ? { captcha: { site_key: captcha.siteKey } } : {})
     });
   });
 
@@ -82,6 +85,13 @@ export function publicBookingRoutes({ cloud, now = Date.now, limits = BOOKING_LI
 
     const checked = validateGuestRequest(req.body, { now: new Date(now()), limits, hours: page.hours });
     if (!checked.ok) return res.status(400).json({ success: false, code: 'INVALID_REQUEST', error: checked.errors[0].message, errors: checked.errors });
+
+    // After the form is right, so a guest fixing a mistake keeps their token; before the turns are counted, so a failed check costs none.
+    if (captchaOn) {
+      const human = await captcha.verify(req.body?.captcha, ip);
+      if (human.code === 'CAPTCHA_UNAVAILABLE') return res.status(502).json(UNAVAILABLE);
+      if (!human.ok) return res.status(400).json({ success: false, code: 'CAPTCHA', error: 'Please complete the check that you are a person, then send again.' });
+    }
 
     if (!accepted.hit(ip)) return tooMany();
     if (!perPhone.hit(`${page.restaurantId}:${checked.request.phone}`)) return tooMany();
@@ -118,22 +128,31 @@ export function publicBookingRoutes({ cloud, now = Date.now, limits = BOOKING_LI
 }
 
 /** The headers the page is served with: it keeps its own address to itself, runs no inline script, and talks only to this service. */
-export const PAGE_HEADERS = {
+export const PAGE_HEADERS = Object.freeze({
   'Cache-Control': 'no-store',
   'Referrer-Policy': 'no-referrer',
   'X-Content-Type-Options': 'nosniff',
   'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
-};
+});
+
+/** The same, letting in Cloudflare's widget (its script and its frame) when the page asks guests to prove they are people. */
+export const CAPTCHA_PAGE_HEADERS = Object.freeze({
+  ...PAGE_HEADERS,
+  'Content-Security-Policy': PAGE_HEADERS['Content-Security-Policy']
+    .replace("script-src 'self'", "script-src 'self' https://challenges.cloudflare.com")
+    .replace("connect-src 'self';", "connect-src 'self'; frame-src https://challenges.cloudflare.com;")
+});
 
 /** Serves `reserve.html` at /book/:code and the built assets and fonts the pages use, and nothing else from the build. */
-export function bookingPageRoutes({ distDir }) {
+export function bookingPageRoutes({ distDir, captcha = null }) {
+  const headers = captcha?.configured() ? CAPTCHA_PAGE_HEADERS : PAGE_HEADERS;
   const router = express.Router();
   const page = path.join(path.resolve(distDir), 'reserve.html');
 
   router.get('/book/:code', (req, res) => {
     if (!CODE_PATTERN.test(req.params.code)) return res.status(404).type('text/plain').send('Not found');
     if (!fs.existsSync(page)) return res.status(503).type('text/plain').send('The booking page has not been built. Run "npm run build" where this service runs.');
-    res.set(PAGE_HEADERS);
+    res.set(headers);
     return res.sendFile(page);
   });
 

@@ -66,9 +66,9 @@ guest ordering, repeat-visit recognition, reservations with staff-sent reminders
 a public page where a guest asks for a table, and a reward for coming back that the
 restaurant sets itself.
 
-Automated coverage is **2328 hub tests across 107 files** (pure rules plus live
+Automated coverage is **2340 hub tests across 108 files** (pure rules plus live
 hub fixtures that boot a real server against a throwaway data directory) and
-**1436 frontend tests** (Vitest + Testing Library in jsdom; 293 of them on the admin console's page) on the diner page and
+**1442 frontend tests** (Vitest + Testing Library in jsdom; 293 of them on the admin console's page) on the diner page and
 its basket, the booking page a guest asks for a table on, the station screens, device enrolment, every reception admin tab
 (Menu and its item editor, the menu importer, Tables, Bookings, Cash, Sales,
 Stock, Kitchen, Printers, Staff, Feedback, Plan, ledger repair, guest ordering),
@@ -291,7 +291,7 @@ drives a real browser in CI.
   `CHANGELOG.md`, `CONTRIBUTING.md` and `docs/pilot-report-template.md` (§4.10).
 - ✅ Timestamped audit log in `Darshil_docs/reports/` (per-change what/why
   + test cases; every change lands with a report).
-- ✅ Hub regression suite (2328 tests at the last count, §1): fixtures on
+- ✅ Hub regression suite (2340 tests at the last count, §1): fixtures on
   hub-chosen ports with a stale-hub guard. Safety rules are mutation-checked:
   each is broken on purpose and the suite must notice.
 - ✅ CI (GitHub Actions): `npm test` + `npm run build` on Node 20/22 for
@@ -473,7 +473,8 @@ install and update hubs.
   (watcher) exist, so a dead hub goes unnoticed / Phases 3–7.
 - **Owner view**: not deployed; no password reset / more than one restaurant per login, SSO.
 - **Booking page**: ✅ opening hours and closed dates (2026-12-04, §4.6): reception sets them, the page lists them and a request outside them is
-  refused. Still blocks launch: no captcha / verifying a guest's number, a guest abroad typing a time in their own zone.
+  refused. ✅ a captcha (Cloudflare Turnstile, 2026-12-04), on once the operator service has its two keys. Still blocks launch: getting
+  those keys / verifying a guest's number, a guest abroad typing a time in their own zone.
 - **Diner menu**: nothing for menu and ordering / paying from the phone (needs the decision on whose Razorpay account), points and tiers.
 - **Operator console**: usable as an interim (one shared token, no names) / retire once the super admin console runs on a hosted project.
 - **Signup**: none, restaurants can be onboarded by the operator / a public signup page with captcha and email verification.
@@ -737,9 +738,18 @@ milestones (§5) when a theme is pulled into a release.
   None set is any time, as before. Changing them needs the internet, like switching the page on. Hours the service
   cannot read are ignored rather than turning every guest away. Rules in `hub_server/lib/openingHours.js`, shared by
   all three. 9 tests on the rules, 15 hub and service tests, 1 on the real schema, 11 on the screens.
-- ⬜ **Still open on the page**: no captcha and no verification of the number (a determined
-  person can fill a restaurant's inbox up to its cap); put the service behind a proxy that
-  rate-limits it before publishing the address widely. The time a guest types is read in
+- ✅ A captcha on the page (2026-12-04): Cloudflare Turnstile (free). With `TURNSTILE_SITE_KEY` and
+  `TURNSTILE_SECRET_KEY` set on the operator service, the page shows Cloudflare's widget and the service
+  takes a request only with a token Cloudflare accepts (`signup_server/lib/turnstile.js`). It fails closed:
+  if Cloudflare cannot be asked, the guest is told to try again or phone. Checked after the form, so a guest
+  fixing a mistake keeps their token, and before the turns are counted, so a failed check costs none. The
+  page's content-security policy lets in Cloudflare's script and frame only when the check is on. Without the
+  keys the page is as before and the service warns at start. 12 hub tests, 6 on the page; tried in a real
+  browser with Cloudflare's test keys, which made a real verification call.
+- ⬜ **Still open on the page**: no Turnstile keys yet (an account with Cloudflare, and the page's
+  public address as the widget's hostname); no verification of the number (a determined person
+  with many numbers can still fill a restaurant's inbox up to its cap); put the service behind a
+  proxy that rate-limits it before publishing the address widely. The time a guest types is read in
   their phone's zone when sent but checked against the hours as the restaurant's wall clock, so a guest in another
   zone can be told one thing by the form and another by the service. Staff taking a booking at reception are not held to the
   hours, and a request already waiting is not re-checked when the hours change. Guests on one wifi or mobile network share an address and so the

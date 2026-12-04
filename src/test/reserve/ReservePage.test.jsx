@@ -1,6 +1,6 @@
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { ReservePage } from '@/reserve/ReservePage';
@@ -456,5 +456,83 @@ describe('opening hours', () => {
     await send();
     expect(screen.getByLabelText('Day and time')).toHaveAccessibleDescription(/not taking bookings/);
     expect(hub.calls(SEND)).toHaveLength(0);
+  });
+});
+
+// --- the check that a guest is a person ------------------------------------------------------------------------------------
+// When the service asks for it, the page shows Cloudflare's widget and sends the token it gives. window.turnstile stands in for the
+// widget's script, which the page would otherwise load from Cloudflare.
+
+describe('the check that a guest is a person', () => {
+  const WITH_CAPTCHA = { body: { ...PAGE.body, captcha: { site_key: 'site-key-1' } } };
+  let widget;
+  beforeEach(() => {
+    widget = { opts: null, render: vi.fn((el, opts) => { widget.opts = opts; return 'w' + widget.render.mock.calls.length; }), remove: vi.fn() };
+    window.turnstile = widget;
+  });
+  afterEach(() => { delete window.turnstile; });
+
+  it('is not shown, and no token is sent, when the service does not ask for it', async () => {
+    const hub = await ready({ [SEND]: SENT });
+    await fill();
+    await send();
+    await screen.findByRole('heading', { name: 'Request sent' });
+    expect(widget.render).not.toHaveBeenCalled();
+    expect('captcha' in hub.calls(SEND)[0].body).toBe(false);
+  });
+
+  it('shows the widget with the page\'s site key, and will not send before it is done', async () => {
+    const hub = await ready({ [INFO]: WITH_CAPTCHA, [SEND]: SENT });
+    await waitFor(() => expect(widget.render).toHaveBeenCalledTimes(1));
+    expect(widget.opts.sitekey).toBe('site-key-1');
+    await fill();
+    await send();
+    expect(screen.getByRole('alert')).toHaveTextContent(/check that you are a person/);
+    expect(hub.calls(SEND)).toHaveLength(0);
+  });
+
+  it('sends the token the widget gave', async () => {
+    const hub = await ready({ [INFO]: WITH_CAPTCHA, [SEND]: SENT });
+    await waitFor(() => expect(widget.render).toHaveBeenCalled());
+    act(() => widget.opts.callback('token-1'));
+    await fill();
+    await send();
+    await screen.findByRole('heading', { name: 'Request sent' });
+    expect(hub.calls(SEND)[0].body.captcha).toBe('token-1');
+  });
+
+  it('a token that has run out is not sent', async () => {
+    const hub = await ready({ [INFO]: WITH_CAPTCHA, [SEND]: SENT });
+    await waitFor(() => expect(widget.render).toHaveBeenCalled());
+    act(() => widget.opts.callback('token-1'));
+    act(() => widget.opts['expired-callback']());
+    await fill();
+    await send();
+    expect(hub.calls(SEND)).toHaveLength(0);
+  });
+
+  it('a token the service turns down is said, and the check is asked again with a fresh widget', async () => {
+    const hub = await ready({ [INFO]: WITH_CAPTCHA, [SEND]: { status: 400, body: { success: false, code: 'CAPTCHA', error: 'Please complete the check that you are a person, then send again.' } } });
+    await waitFor(() => expect(widget.render).toHaveBeenCalled());
+    act(() => widget.opts.callback('token-1'));
+    await fill();
+    await send();
+    expect(await screen.findByRole('alert')).toHaveTextContent(/check that you are a person/);
+    await waitFor(() => expect(widget.render).toHaveBeenCalledTimes(2));
+    expect(widget.remove).toHaveBeenCalledWith('w1');
+    await send();
+    expect(hub.calls(SEND)).toHaveLength(1);
+    expect(screen.getByLabelText('Your name')).toHaveValue('Asha Rao');
+  });
+
+  it('a mistake in the form keeps the token, so the guest is not asked again for it', async () => {
+    const hub = await ready({ [INFO]: WITH_CAPTCHA, [SEND]: { status: 400, body: { success: false, code: 'INVALID_REQUEST', error: 'x', errors: [{ field: 'phone', message: 'Please give a phone number the restaurant can reach you on.' }] } } });
+    await waitFor(() => expect(widget.render).toHaveBeenCalled());
+    act(() => widget.opts.callback('token-1'));
+    await fill();
+    await send();
+    await screen.findByText(/Please give a phone number/);
+    expect(widget.render).toHaveBeenCalledTimes(1);
+    expect(hub.calls(SEND)[0].body.captcha).toBe('token-1');
   });
 });

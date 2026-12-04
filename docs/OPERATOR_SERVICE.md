@@ -31,6 +31,7 @@ It does five jobs:
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | The API keys. Use the **test mode** pair first. Without them subscriptions cannot be started. |
 | `RAZORPAY_WEBHOOK_SECRET` | The secret set on the webhook in Razorpay's dashboard. Without it the webhook refuses everything. |
 | `RAZORPAY_PLAN_PRO`, `RAZORPAY_PLAN_ENTERPRISE` | The Razorpay **plan ids** (`plan_…`) behind our Pro and Enterprise. A plan with no id is simply not offered. |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile, the booking page's check that a guest is a person. Both, or the page asks no check (the service warns at start). Make a widget for the page's public hostname in Cloudflare's dashboard. The secret stays here; the site key is public. |
 | `TRUST_PROXY` | Set it when the service sits behind a proxy or CDN, or every guest looks like one caller and is limited together. `true`, a number of hops (`1`), or a name (`loopback`). Unset means nobody's `X-Forwarded-For` is believed, which is right when nothing is in front of it. |
 
 On each hub, one variable: **`OPERATOR_SERVICE_URL`**, the service's address. It must be `https`, except for `localhost` while
@@ -85,9 +86,13 @@ random address, and shows it to copy: `https://<the service>/book/<code>`. The s
 - **Opening hours** (migration 027). A restaurant can set the times a guest may ask for and the dates it is closed, in the Bookings tab;
   the hub keeps them on the page's row. The service lists them on the page and refuses a request outside them (on the time field, in words);
   hours it cannot read are ignored, not used to refuse everyone. None set means any time.
-- **What it does not do.** There is **no captcha and no email or phone verification**: a determined person with many addresses and numbers can
+- **A captcha** (Cloudflare Turnstile), when both `TURNSTILE_*` keys are set. The page shows Cloudflare's widget and sends its token; the
+  service asks Cloudflare before storing anything, after the form is right and before the turns are counted. A request without a good token
+  is refused (400 `CAPTCHA`); if Cloudflare cannot be asked, nothing is taken (502) and the guest is told to try again or phone. The token
+  is not stored. The page's policy lets in `https://challenges.cloudflare.com` (script and frame) only while the check is on.
+- **What it does not do.** There is **no email or phone verification**: a determined person with many addresses and numbers can
   still fill a restaurant's inbox up to the cap, and a guest can give someone else's number. Put the service behind a proxy or CDN that rate
-  limits (and set `TRUST_PROXY`) before pointing the public at it, and decide whether a captcha is wanted: it is not built.
+  limits (and set `TRUST_PROXY`) before pointing the public at it.
 - **What it keeps.** A guest's name, number, party, time and note, in the cloud, until the hub clears it when staff answer, or the service does
   a day after the time asked for. The service stores no address and no browser details.
 - **A restaurant that is offline** simply sees its requests when it is next online. A request is not lost with the laptop: nothing is cleared

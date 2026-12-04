@@ -52,8 +52,11 @@ export function checkRequest(form, limits, now = new Date(), hours = null) {
   return { ok: Object.keys(errors).length === 0, errors };
 }
 
-/** What is sent: the time as the moment it names, the words trimmed, and no note at all when there is none. `trap` is the field no person sees. */
-export function requestBody(form, trap = '') {
+/**
+ * What is sent: the time as the moment it names, the words trimmed, and no note at all when there is none. `trap` is the field no person
+ * sees; `captcha` the token Cloudflare's widget gave, when the page asks for one.
+ */
+export function requestBody(form, trap = '', captcha = '') {
   const note = String(form.note ?? '').trim();
   return {
     guest_name: String(form.guest_name).trim(),
@@ -61,6 +64,7 @@ export function requestBody(form, trap = '') {
     party_size: Number(form.party_size),
     at: new Date(form.at).toISOString(),
     ...(note ? { note } : {}),
-    website: trap
+    website: trap,
+    ...(captcha ? { captcha } : {})
   };
 }

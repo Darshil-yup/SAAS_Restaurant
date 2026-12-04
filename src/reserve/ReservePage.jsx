@@ -1,6 +1,40 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { NOTE_MAX, checkRequest, codeFromPath, inputValue, requestBody } from './lib/form';
 import { describeHours } from '../../hub_server/lib/openingHours.js';
+
+// Cloudflare's widget, loaded only on a page that asks for it, and once. The operator service's page headers let in this script and its frame.
+const TURNSTILE_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+let turnstileLoading = null;
+function loadTurnstile() {
+  if (window.turnstile) return Promise.resolve(window.turnstile);
+  turnstileLoading ??= new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = TURNSTILE_SRC;
+    script.async = true;
+    script.onload = () => (window.turnstile ? resolve(window.turnstile) : reject(new Error('no widget')));
+    script.onerror = () => { turnstileLoading = null; reject(new Error('blocked')); };
+    document.head.appendChild(script);
+  });
+  return turnstileLoading;
+}
+
+/** The check that the guest is a person. `round` draws a fresh widget (a token is good once); `onToken` gets the token, or '' when there is none. */
+function HumanCheck({ siteKey, round, onToken }) {
+  const box = useRef(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let id = null;
+    let gone = false;
+    onToken('');
+    loadTurnstile().then(widget => {
+      if (gone || !box.current) return;
+      id = widget.render(box.current, { sitekey: siteKey, callback: onToken, 'expired-callback': () => onToken(''), 'error-callback': () => onToken('') });
+    }).catch(() => { if (!gone) setFailed(true); });
+    return () => { gone = true; if (id !== null) window.turnstile?.remove(id); };
+  }, [siteKey, round, onToken]);
+  if (failed) return <p role="alert" className="error">The check that you are a person did not load. Please reload the page, or phone the restaurant.</p>;
+  return <div className="field human" ref={box} />;
+}
 
 const formatDay = date => new Date(`${date}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
@@ -37,6 +71,8 @@ export function ReservePage() {
   const [sending, setSending] = useState(false);
   const [serverErrors, setServerErrors] = useState({});
   const [banner, setBanner] = useState(null);
+  const [token, setToken] = useState('');
+  const [round, setRound] = useState(0);
 
   const load = useCallback(async () => {
     setPhase('loading');
@@ -87,6 +123,7 @@ export function ReservePage() {
 
   const checked = checkRequest(form, limits, new Date(), page.hours ?? null);
   const hours = describeHours(page.hours ?? null);
+  const siteKey = page.captcha?.site_key ?? null;
   const shown = { ...(tried ? checked.errors : {}), ...serverErrors };
   const set = key => e => {
     setForm(f => ({ ...f, [key]: e.target.value }));
@@ -100,15 +137,18 @@ export function ReservePage() {
     setTried(true);
     setBanner(null);
     if (!checked.ok) return;
+    if (siteKey && !token) { setBanner('Please complete the check that you are a person, then send again.'); return; }
     setSending(true);
     try {
       const res = await fetch(`/public/booking/${code}/requests`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(requestBody(form, trap))
+        body: JSON.stringify(requestBody(form, trap, token))
       });
       const body = await res.json().catch(() => ({}));
       if (res.ok) { setPhase('sent'); return; }
+      // The service has spent the token unless it stopped at a mistake in the form, so the guest is asked again.
+      if (siteKey && body.code !== 'INVALID_REQUEST') setRound(r => r + 1);
       if (res.status === 404) { setPhase('unavailable'); return; }
       if (res.status === 400 && Array.isArray(body.errors)) {
         setServerErrors(Object.fromEntries(body.errors.map(e => [e.field, e.message])));
@@ -171,6 +211,8 @@ export function ReservePage() {
         <div className="trap" aria-hidden="true">
           <label>Website <input type="text" name="website" tabIndex={-1} autoComplete="off" value={trap} onChange={e => setTrap(e.target.value)} /></label>
         </div>
+
+        {siteKey && <HumanCheck siteKey={siteKey} round={round} onToken={setToken} />}
 
         {banner && <p role="alert" className="error banner">{banner}</p>}
         <button type="submit" className="primary" disabled={sending}>{sending ? 'Sending…' : 'Send request'}</button>
