@@ -1,4 +1,4 @@
-/* EXPERIMENT (reception, hub dashboard, kitchen display, station screens, waiter handset, owner view, operator console, super admin console): hard corners. Radius by element size, 2px to 16px, in place of the soft 14px cards and pill shapes:
+/* EXPERIMENT (reception, hub dashboard, kitchen display, station screens, waiter handset, owner view, operator console, diner menu, booking page, super admin console): hard corners. Radius by element size, 2px to 16px, in place of the soft 14px cards and pill shapes:
      2px  tiny parts: switch thumbs, checkboxes
      4px  pills, badges, status chips, switches
      6px  buttons, inputs, selects, sidebar items
@@ -6,7 +6,7 @@
     10px  cards and panels
     16px  dialogs
    Circles (avatars, dots: anything with a `size-*` class) stay round; they are shapes, not corners.
-   Remove the import in the admin, dashboard, kitchen, station, waiter, owner and ops *_main.jsx files and admin_web/src/main.jsx to undo. */
+   Remove the import in the admin, dashboard, kitchen, station, waiter, owner, ops, diner and reserve *_main.jsx files and admin_web/src/main.jsx to undo. */
 
 :root {
   /* Tailwind's rounded-sm..4xl are multiples of --radius: sm ≈ 4px, md ≈ 5px, lg = 6px, xl ≈ 8px, 2xl ≈ 11px. */
