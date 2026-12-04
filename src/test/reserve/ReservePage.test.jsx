@@ -459,6 +459,48 @@ describe('opening hours', () => {
   });
 });
 
+// --- a restaurant in another time zone --------------------------------------------------------------------------------------
+// A guest abroad, or a phone set to another zone, types the restaurant's time: "19:30" means half past seven where the restaurant is. The
+// restaurant here is in New York; NOW_NY is 18:00 there, 7 December 2026 (a Monday), whatever zone the test runs in.
+
+describe('a restaurant in another time zone', () => {
+  const NY = 'America/New_York';
+  const NOW_NY = new Date('2026-12-07T23:00:00Z');
+  const HOURS = { time_zone: NY, days: { sun: [], mon: [['18:00', '22:00']], tue: [], wed: [], thu: [], fri: [], sat: [] }, closed: [] };
+  const good = { guest_name: 'Asha Rao', phone: '98765 43210', party_size: '4', at: '2026-12-07T19:30', note: '' };
+  const phoneZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+  it("the time typed is the restaurant's clock: notice is counted from the restaurant's now, and it is sent as that moment", () => {
+    expect(checkRequest(good, LIMITS, NOW_NY, HOURS).errors.at).toBeUndefined();
+    expect(checkRequest({ ...good, at: '2026-12-07T18:10' }, LIMITS, NOW_NY, HOURS).errors.at).toMatch(/30 minutes/);
+    expect(checkRequest({ ...good, at: '2026-12-07T18:30' }, LIMITS, NOW_NY, HOURS).errors.at).toBeUndefined();
+    expect(requestBody(good, '', '', NY).at).toBe('2026-12-08T00:30:00.000Z');
+  });
+
+  it("the earliest and latest times are on the restaurant's clock, and the field says whose clock it is", async () => {
+    vi.setSystemTime(NOW_NY);
+    await ready({ [INFO]: { body: { ...PAGE.body, hours: HOURS } } });
+    const when = screen.getByLabelText('Day and time');
+    expect(when).toHaveAttribute('min', '2026-12-07T18:30');
+    expect(when).toHaveAttribute('max', '2027-02-05T18:00');
+    if (phoneZone !== NY) expect(when).toHaveAccessibleDescription(/Mejwani's local time \(Eastern Standard Time\)/);
+  });
+
+  it("sends the moment in the restaurant's zone", async () => {
+    vi.setSystemTime(NOW_NY);
+    const hub = await ready({ [INFO]: { body: { ...PAGE.body, hours: HOURS } }, [SEND]: SENT });
+    await fill({ when: '2026-12-07T19:30' });
+    await send();
+    await screen.findByRole('heading', { name: 'Request sent' });
+    expect(hub.calls(SEND)[0].body.at).toBe('2026-12-08T00:30:00.000Z');
+  });
+
+  it("says nothing about zones when the phone keeps the restaurant's time", async () => {
+    await ready({ [INFO]: { body: { ...PAGE.body, hours: { ...HOURS, time_zone: phoneZone } } } });
+    expect(screen.getByLabelText('Day and time')).not.toHaveAccessibleDescription(/local time/);
+  });
+});
+
 // --- the check that a guest is a person ------------------------------------------------------------------------------------
 // When the service asks for it, the page shows Cloudflare's widget and sends the token it gives. window.turnstile stands in for the
 // widget's script, which the page would otherwise load from Cloudflare.

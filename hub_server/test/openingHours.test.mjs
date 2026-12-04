@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { validateHours, isOpenAt, isOpenLocal, localTime, describeHours } from '../lib/openingHours.js';
+import { validateHours, isOpenAt, isOpenLocal, localTime, instantFor, describeHours } from '../lib/openingHours.js';
 
 // The times a guest may ask a restaurant for a table (§4.6). Kept with the booking page, read by the operator service (which refuses
 // a request outside them) and by the guest's form (which says so before sending). Wall-clock times in the restaurant's own time zone,
@@ -53,6 +53,18 @@ test('the form checks a wall-clock time as typed, with no zone at all', () => {
   assert.equal(isOpenLocal(h, '2026-12-07T19:30'), true);
   assert.equal(isOpenLocal(h, '2026-12-07T18:30'), false);
   assert.equal(isOpenLocal(null, '2026-12-07T03:00'), true);
+});
+
+test("a wall-clock time typed for the restaurant is the instant it names in the restaurant's zone, whatever the phone's zone", () => {
+  const iso = (text, zone) => new Date(instantFor(text, zone)).toISOString();
+  assert.equal(iso('2026-12-07T19:30', IST), '2026-12-07T14:00:00.000Z');
+  assert.equal(iso('2026-12-07T19:30', 'America/New_York'), '2026-12-08T00:30:00.000Z');
+  assert.equal(iso('2026-07-07T19:30', 'Europe/London'), '2026-07-07T18:30:00.000Z', 'summer time');
+  assert.equal(iso('2026-12-07T19:30', 'Europe/London'), '2026-12-07T19:30:00.000Z', 'winter');
+  assert.equal(iso('2026-03-29T03:30', 'Europe/London'), '2026-03-29T02:30:00.000Z', 'the morning the clocks go forward');
+  assert.ok(Number.isFinite(instantFor('2026-03-29T01:30', 'Europe/London')), 'a time the clocks skip is still some nearby instant, not an error');
+  assert.equal(iso('2026-12-07T19:30:00', IST), '2026-12-07T14:00:00.000Z', 'seconds, when a field writes them');
+  for (const bad of ['', 'not a time', '2026-12-07', '2026-02-30T19:30']) assert.ok(Number.isNaN(instantFor(bad, IST)), bad);
 });
 
 test('good hours are kept in a tidy form: days in order, closed dates sorted, repeats and past dates dropped', () => {

@@ -475,7 +475,7 @@ install and update hubs.
 - **Owner view**: not deployed; no password reset / more than one restaurant per login, SSO.
 - **Booking page**: ✅ opening hours and closed dates (2026-12-04, §4.6): reception sets them, the page lists them and a request outside them is
   refused. ✅ a captcha (Cloudflare Turnstile, 2026-12-04), on once the operator service has its two keys. Still blocks launch: getting
-  those keys / verifying a guest's number, a guest abroad typing a time in their own zone.
+  those keys / verifying a guest's number. ✅ a guest whose phone is in another zone (2026-12-04): the time typed is the restaurant's.
 - **Diner menu**: nothing for menu and ordering / paying from the phone (needs the decision on whose Razorpay account), points and tiers.
 - **Operator console**: usable as an interim (one shared token, no names) / retire once the super admin console runs on a hosted project.
 - **Signup**: none, restaurants can be onboarded by the operator / a public signup page with captcha and email verification.
@@ -739,6 +739,13 @@ milestones (§5) when a theme is pulled into a release.
   None set is any time, as before. Changing them needs the internet, like switching the page on. Hours the service
   cannot read are ignored rather than turning every guest away. Rules in `hub_server/lib/openingHours.js`, shared by
   all three. 9 tests on the rules, 15 hub and service tests, 1 on the real schema, 11 on the screens.
+- ✅ A guest in another time zone (2026-12-04). The time typed on the page is the restaurant's clock, in the zone
+  that comes with its hours: the notice and how far ahead are counted from the restaurant's now, the field's earliest
+  and latest times are on its clock, the request is sent as that moment, and when the phone's clock reads differently
+  the field says "Times are <restaurant>'s local time (<zone>)". Before, the page read the time on the phone's clock
+  and the service on the restaurant's, so the two could disagree. `instantFor` in `hub_server/lib/openingHours.js`.
+  1 rule test, 4 page tests; checked in a browser on a phone in India against a New York restaurant on the real
+  operator service (19:30 typed was stored as 00:30 UTC). Without hours the page keeps the phone's clock.
 - ✅ A captcha on the page (2026-12-04): Cloudflare Turnstile (free). With `TURNSTILE_SITE_KEY` and
   `TURNSTILE_SECRET_KEY` set on the operator service, the page shows Cloudflare's widget and the service
   takes a request only with a token Cloudflare accepts (`signup_server/lib/turnstile.js`). It fails closed:
@@ -750,9 +757,8 @@ milestones (§5) when a theme is pulled into a release.
 - ⬜ **Still open on the page**: no Turnstile keys yet (an account with Cloudflare, and the page's
   public address as the widget's hostname); no verification of the number (a determined person
   with many numbers can still fill a restaurant's inbox up to its cap); put the service behind a
-  proxy that rate-limits it before publishing the address widely. The time a guest types is read in
-  their phone's zone when sent but checked against the hours as the restaurant's wall clock, so a guest in another
-  zone can be told one thing by the form and another by the service. Staff taking a booking at reception are not held to the
+  proxy that rate-limits it before publishing the address widely. A restaurant with no hours set
+  sends no time zone, so there a guest abroad is still read on their phone's clock. Staff taking a booking at reception are not held to the
   hours, and a request already waiting is not re-checked when the hours change. Guests on one wifi or mobile network share an address and so the
   limits, which are deliberately modest constants in `signup_server/lib/bookingPage.js`,
   not settings. Migration 020 has not run on a hosted project, and nothing has been run

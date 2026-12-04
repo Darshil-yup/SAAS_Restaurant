@@ -130,6 +130,11 @@ export function ReservePage() {
     setServerErrors(s => { if (!s[key]) return s; const { [key]: _gone, ...rest } = s; return rest; });
   };
   const now = Date.now();
+  const zone = page.hours?.time_zone ?? null;
+  // Said only when the phone's clock reads differently from the restaurant's; zones are compared by the time they show, as one zone has many names.
+  const zoneHint = zone && inputValue(new Date(now), zone) !== inputValue(new Date(now))
+    ? `Times are ${name}'s local time (${new Intl.DateTimeFormat('en-GB', { timeZone: zone, timeZoneName: 'long' }).formatToParts(now).find(p => p.type === 'timeZoneName').value}).`
+    : null;
 
   const submit = async event => {
     event.preventDefault();
@@ -143,7 +148,7 @@ export function ReservePage() {
       const res = await fetch(`/public/booking/${code}/requests`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(requestBody(form, trap, token))
+        body: JSON.stringify(requestBody(form, trap, token, zone))
       });
       const body = await res.json().catch(() => ({}));
       if (res.ok) { setPhase('sent'); return; }
@@ -193,13 +198,13 @@ export function ReservePage() {
             {Array.from({ length: limits.max_party }, (_, i) => i + 1).map(n => <option key={n} value={String(n)}>{n}</option>)}
           </select>
         </Field>
-        <Field id="rq-at" label="Day and time" error={shown.at}>
+        <Field id="rq-at" label="Day and time" error={shown.at} hint={zoneHint}>
           <input
             type="datetime-local"
             name="at"
             value={form.at}
-            min={inputValue(new Date(now + limits.min_notice_mins * MIN))}
-            max={inputValue(new Date(now + limits.max_ahead_days * DAY))}
+            min={inputValue(new Date(now + limits.min_notice_mins * MIN), zone)}
+            max={inputValue(new Date(now + limits.max_ahead_days * DAY), zone)}
             onChange={set('at')}
           />
         </Field>

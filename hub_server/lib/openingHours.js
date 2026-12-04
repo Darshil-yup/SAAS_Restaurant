@@ -94,6 +94,24 @@ function openOn(hours, { date, day, mins: m }) {
 /** Whether a guest may ask for this instant. No hours is any time. */
 export const isOpenAt = (hours, instant) => !hours || openOn(hours, localTime(instant, hours.time_zone));
 
+/**
+ * A wall-clock time as a datetime-local field writes it ("2026-12-07T19:30"), read in `timeZone`, as milliseconds like Date.parse; NaN when it
+ * is not a time. A time the clocks skip in spring comes out as a nearby instant.
+ */
+export function instantFor(text, timeZone) {
+  const [date, time = ''] = String(text).split('T');
+  const day = calendarDay(date);
+  if (!day || !TIME.test(time.slice(0, 5))) return NaN;
+  const wall = day.getTime() + mins(time.slice(0, 5)) * 60000;
+  let t = wall;
+  // Correct the guess by the zone's offset; twice, because the offset at the guess can differ from the offset at the answer near a change.
+  for (let i = 0; i < 2; i++) {
+    const seen = localTime(new Date(t), timeZone);
+    t += wall - (calendarDay(seen.date).getTime() + seen.mins * 60000);
+  }
+  return t;
+}
+
 /** The same for a wall-clock time as a datetime-local field writes it ("2026-12-07T19:30"), read as the restaurant's own clock. */
 export function isOpenLocal(hours, text) {
   if (!hours) return true;
