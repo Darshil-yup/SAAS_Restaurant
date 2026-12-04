@@ -2,6 +2,8 @@
 // to the page's own origin. The Vite dev server is a different origin: there,
 // localStorage.mejwani_hub_url (for example http://localhost:4585) points the page at a hub.
 
+import { fetchWithManagerPin } from '@/services/managerPin';
+
 const TIMEOUT_MS = 30000;
 
 export function hubBase() {
@@ -42,13 +44,14 @@ const timeoutSignal = ms =>
 export async function hubFetch(path, { method = 'GET', body } = {}) {
   let response;
   try {
-    response = await fetch(`${hubBase()}${path}`, {
+    // A function, so a resend after a manager's PIN gets its own timeout rather than what is left of the first.
+    response = await fetchWithManagerPin(`${hubBase()}${path}`, () => ({
       method,
       headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
       cache: 'no-store',
       signal: timeoutSignal(TIMEOUT_MS)
-    });
+    }));
   } catch (cause) {
     const timedOut = cause?.name === 'TimeoutError' || cause?.name === 'AbortError';
     throw new HubError({

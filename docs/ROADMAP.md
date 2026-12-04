@@ -66,9 +66,9 @@ guest ordering, repeat-visit recognition, reservations with staff-sent reminders
 a public page where a guest asks for a table, and a reward for coming back that the
 restaurant sets itself.
 
-Automated coverage is **2288 hub tests across 104 files** (pure rules plus live
+Automated coverage is **2299 hub tests across 105 files** (pure rules plus live
 hub fixtures that boot a real server against a throwaway data directory) and
-**1415 frontend tests** (Vitest + Testing Library in jsdom; 286 of them on the admin console's page) on the diner page and
+**1420 frontend tests** (Vitest + Testing Library in jsdom; 286 of them on the admin console's page) on the diner page and
 its basket, the booking page a guest asks for a table on, the station screens, device enrolment, every reception admin tab
 (Menu and its item editor, the menu importer, Tables, Bookings, Cash, Sales,
 Stock, Kitchen, Printers, Staff, Feedback, Plan, ledger repair, guest ordering),
@@ -291,7 +291,7 @@ drives a real browser in CI.
   `CHANGELOG.md`, `CONTRIBUTING.md` and `docs/pilot-report-template.md` (§4.10).
 - ✅ Timestamped audit log in `Darshil_docs/reports/` (per-change what/why
   + test cases; every change lands with a report).
-- ✅ Hub regression suite (2288 tests at the last count, §1): fixtures on
+- ✅ Hub regression suite (2299 tests at the last count, §1): fixtures on
   hub-chosen ports with a stale-hub guard. Safety rules are mutation-checked:
   each is broken on purpose and the suite must notice.
 - ✅ CI (GitHub Actions): `npm test` + `npm run build` on Node 20/22 for
@@ -316,7 +316,8 @@ drives a real browser in CI.
   another's and changes nothing. **What is still open:** it is not deployed (it
   needs a hosted Supabase project and a static host); bookings are not on it;
   password reset and SSO are not built; a login belongs to one restaurant; and on
-  the reception laptop a person's role is still stored but not enforced (§4.7).
+  the reception laptop only the manager role is enforced, as a PIN in front of voids,
+  refunds, cancelling and staff changes (§4.7).
   Building it found that **a freshly provisioned restaurant's hub could never
   pair**: it looked the restaurant up before it was bound and row-level security
   hid the row. Fixed in 015 (`restaurant_for_pairing_code()`), with the hub
@@ -453,8 +454,8 @@ install and update hubs.
 - ⬜ **Terms, privacy policy, licence**: guest phone numbers and feedback are stored, so India's DPDP Act applies; the LICENSE is deferred (§4.10).
 
 **Console by console** (blocks launch / can follow):
-- **Reception**: no role at the laptop, so anyone signed in can void, refund or cancel the subscription; a manager PIN before money actions
-  (§4.7) / the Bookings "Change" buttons (§4.6).
+- **Reception**: ✅ manager PIN before money actions (2026-12-04, §4.7): once the restaurant has a manager, voiding, refunding,
+  cancelling the subscription and changing staff ask for their PIN / the Bookings "Change" buttons (§4.6).
 - **Hub dashboard**: ✅ fixed 2026-12-03. It read the hub at a fixed port 4000 and watched and read the cloud for the demo restaurant's
   id; it now reads the hub that served it (`hubBase()`, as reception), remembers the restaurant the hub reports
   (`kullina_dashboard_restaurant`), uses only that for the cloud fallback and its live updates (filtered to that restaurant), guesses none
@@ -626,7 +627,7 @@ milestones (§5) when a theme is pulled into a release.
   was never used cannot be cancelled (nothing was authorised); it lapses. A plan can
   be switched only once the first payment has gone through. Anyone at the reception
   laptop can start or cancel, because the hub speaks as the restaurant's `kitchen`
-  identity and there is no manager PIN in front of it. There is no public signup page
+  identity. Cancelling asks for a manager's PIN once the restaurant has a manager (§4.7); starting or switching does not. There is no public signup page
   (needs a captcha, email verification and a host).
 
 ### 4.5 Customer-facing surfaces  🟡
@@ -773,9 +774,19 @@ milestones (§5) when a theme is pulled into a release.
   staff member and shown to reception, **the cloud enforces them for owners and
   managers** (read-only; only the hub's `kitchen` identity writes, migration
   015), and **the hub now keeps every money decision off the waiters' handsets**
-  (void, refund, settle, split, discount: reception only). What is not done is a
-  role *at* the reception laptop: whoever is signed in there can still void or
-  refund, with no manager PIN and no cashier/manager split.
+  (void, refund, settle, split, discount: reception only). At the reception
+  laptop a **manager's PIN** now approves voiding and refunding a bill, cancelling
+  the subscription and every change to the staff list (2026-12-04,
+  `lib/managerPin.js`). The hub asks with 403 `MANAGER_PIN_REQUIRED`; reception's
+  pages show one masked prompt and resend with `X-Manager-Pin`, and the bill
+  records the approving manager (`voided_by`, `refund_by`), not what the screen
+  sent. Staff changes are included so nobody can make themselves a manager. Five
+  wrong PINs a minute lock it for a minute. **Not done:** a restaurant with no
+  manager is not asked (that is how the first one is added); settling, splitting,
+  discounts, menu prices and device revocation are not behind it; a forgotten
+  last manager PIN can only be reset by editing `waiters.json`; and the PIN is 4
+  digits, so the lockout slows guessing rather than stopping it. 11 hub tests
+  (`managerPin.test.mjs`), 5 page tests (`services/managerPin.test.jsx`).
 - ✅ Role-scoped device tokens: a station tablet enrols with a `kitchen` token
   that can read the board and mark tickets and stations done, and is refused
   everything else with 403 `DEVICE_SCOPE`. Default-deny -- `requireDevice` refuses

@@ -26,9 +26,9 @@ if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
  * with a ROLE and a short-lived invite code, and they set their own PIN on a handset. Until they
  * do, the row has no hash at all and cannot sign in -- an invited person is not yet a credential.
  *
- * Roles are carried here and shown to reception. What a role may DO is §4.7's job (role-scoped
- * UIs and tokens); today every signed-in person can do what the handset allows, and the honest
- * thing is that this stores the answer rather than pretending to enforce it.
+ * Roles are carried here and shown to reception. One is enforced: a manager's PIN approves voids,
+ * refunds, cancelling the subscription and staff changes at reception (lib/managerPin.js). On a
+ * handset every signed-in person can still do what the handset allows, whatever their role.
  */
 
 // Fresh hubs need someone to log in as. Seeded once, editable via the
@@ -282,6 +282,17 @@ class WaiterStore {
     if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return rejection;
 
     return { ok: true, waiter: this.publicShape(waiter) };
+  }
+
+  /** Whether anyone could approve a manager-only action: an active manager who has set a PIN. */
+  hasManager() {
+    return this.waiters.some(w => normalizeRole(w.role) === 'manager' && w.active !== false && this.hasPin(w));
+  }
+
+  /** The active manager this PIN belongs to, or null. Reception types only the PIN, so every manager is tried. */
+  managerWithPin(pin) {
+    const hit = this.waiters.find(w => normalizeRole(w.role) === 'manager' && this.verify(w.id, pin).ok);
+    return hit ? this.publicShape(hit) : null;
   }
 
   getById(id) {

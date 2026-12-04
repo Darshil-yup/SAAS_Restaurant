@@ -21,6 +21,7 @@ import { TicketCard } from './kitchen/TicketCard';
 import { BillModal } from './kitchen/BillModal';
 import { PrintPreview } from './kitchen/PrintPreview';
 import { ReadyTickets } from './kitchen/ReadyTickets';
+import { ManagerPinPrompt } from './components/ManagerPinPrompt';
 
 installCrashReporter({ source: 'kds' });
 
@@ -397,6 +398,7 @@ if (mountPoint) {
   ReactDOM.createRoot(mountPoint).render(
     <React.StrictMode>
       <KitchenHubApp />
+      <ManagerPinPrompt />
     </React.StrictMode>
   );
 }

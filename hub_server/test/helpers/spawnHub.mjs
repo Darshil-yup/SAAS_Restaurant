@@ -171,13 +171,14 @@ async function bootHub({ port, trustLoopback, menu, tables, enrollmentCode = 'TE
   };
 }
 
-/** JSON fetch helper: `call(hub, '/path', { method, body, token })`. */
-export function call(hub, pathname, { method = 'GET', body, token } = {}) {
+/** JSON fetch helper: `call(hub, '/path', { method, body, token, headers })`. */
+export function call(hub, pathname, { method = 'GET', body, token, headers } = {}) {
   return fetch(`${hub.base}${pathname}`, {
     method,
     headers: {
       'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {})
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...headers
     },
     body: body === undefined ? undefined : JSON.stringify(body)
   });

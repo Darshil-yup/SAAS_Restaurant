@@ -9,6 +9,8 @@
 // The token is kept in localStorage so an installed PWA stays enrolled across
 // launches. The KDS running on the hub machine needs none of this.
 
+import { fetchWithManagerPin } from './managerPin';
+
 const TOKEN_KEY = 'mejwani_hub_device_token';
 
 let cachedToken = null;
@@ -117,12 +119,12 @@ export async function enrollWithCode(hubUrl, enrollmentCode, deviceLabel = 'Wait
   return { ok: true, token: body.device_token };
 }
 
-/** fetch() that attaches the device token. Mirrors the fetch signature. */
+/** fetch() that attaches the device token, and asks for a manager's PIN when the hub wants one. Mirrors the fetch signature. */
 export function authFetch(url, options = {}) {
   const token = getToken();
   const headers = { ...(options.headers || {}) };
   if (token) headers.Authorization = `Bearer ${token}`;
-  return fetch(url, { ...options, headers });
+  return fetchWithManagerPin(url, { ...options, headers });
 }
 
 /** Build a WebSocket URL carrying the device token (WS cannot set headers). */
