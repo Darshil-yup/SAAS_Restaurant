@@ -449,7 +449,7 @@ install and update hubs.
   console and `admin_api`, separately (I10); the owner view as a static site; the alert worker as a running process (it has no entry point yet).
   Secrets (service key, Razorpay) held by the operator service's host.
 - 🟡 **Hub installer and updates** (§4.9): ✅ the installer is built (2026-12-04): its own Node, auto-start at boot, restart when it stops, firewall
-  rule, data kept apart from the program; not yet installed with administrator rights on a real laptop. ⬜ Updates: installing a newer package
+  rule, data kept apart from the program; installed once with administrator rights on a real laptop, whose update path then needed two fixes not yet rerun. ⬜ Updates: installing a newer package
   over the old one works, but nothing is signed and nothing fetches one, so a fix still reaches a restaurant by hand.
 - ❌ **Restaurant bills are not valid GST tax invoices yet** (G0-3): no GSTIN, HSN/SAC, IGST path or financial-year number series. Needs a CA's
   answers; it blocks the reception and kitchen bill screens, not only Kullina's own invoicing (Phase 5).
@@ -907,8 +907,7 @@ milestones (§5) when a theme is pulled into a release.
   a minute (back to 2 s after 5 minutes up), and writes its output to `logs\hub.log`, rolled at 5 MB, five kept. Task Scheduler rather than
   a Windows service, which would need a third-party wrapper (nssm, WinSW). 8 tests: every import is packed, the package runs from a folder
   with no node_modules above it, nothing private is in it, the scripts parse and the dry run changes nothing. Run by hand from a package: the
-  hub read the home's `.env`, and killed, was back in 2 seconds. **Open:** not yet installed with administrator rights on a real laptop
-  (the task, the rule and the permissions are untested); USB printing as LOCAL SERVICE not tried; Node's own licence text should ship
+  hub read the home's `.env`, and killed, was back in 2 seconds. Tried with administrator rights on a real laptop (2026-12-04): a fresh install worked (the task at boot as LOCAL SERVICE, on battery, no time limit; the rule: port, local subnet, the hub's node.exe, Private and Domain; the home readable by administrators, SYSTEM and LOCAL SERVICE only; the page answering; the hub back 8 seconds after it was killed), and the uninstall removed the task, the rule and the program. It found two bugs in an update, both fixed: the program folder was renamed before Windows had let go of node.exe, so the update failed with the hub stopped (it now waits for the processes to end, retries for 15 seconds, and if it still cannot swap, puts the old version back and starts it; any other failure after the hub is stopped starts it again too); and the permissions were applied file by file to a home that already had files, which left them unreadable to everyone, an administrator included (now set on the folder only, and what is inside is reset to inherit). **The fixed update has not been run yet.** **Open:** rerun the update on a laptop; USB printing as LOCAL SERVICE not tried; Node's own licence text should ship
   beside `node.exe` (the official zip has it, this machine's install does not); the cloud address is passed by hand (`-SupabaseUrl`,
   `-SupabaseAnonKey`) until there is a hosted project to bake in; the laptop's sleep settings are not touched; a fresh home still pairs to
   the demo restaurant, as the hub always has.
@@ -1025,7 +1024,7 @@ The product can onboard a new restaurant without engineering.
 - 🟡 PR 19 — Razorpay chosen; the webhooks, plan status and the owner's start /
   switch / cancel flow are built and tested against stand-ins (2026-10-23). There
   are no keys, and Razorpay has never been called for real.
-- 🟡 PR 20 — the fleet view is built (the read-only operator console, 2026-10-24); the Windows installer is built (2026-12-04), not yet run on a laptop with administrator rights; signed updates are not.
+- 🟡 PR 20 — the fleet view is built (the read-only operator console, 2026-10-24); the Windows installer is built and was installed on a real laptop (2026-12-04); the fixed update path is not yet rerun; signed updates are not built.
 - 🟡 4.10 CHANGELOG and CONTRIBUTING are written; LICENSE is the owner's call, deferred to later (2026-10-26).
 
 ### M4 — Customer surfaces  🟡

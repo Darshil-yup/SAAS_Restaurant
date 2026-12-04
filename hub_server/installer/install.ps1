@@ -45,7 +45,26 @@ function Read-EnvLines([string]$file) { if (Test-Path -LiteralPath $file) { retu
 function Stop-Hub {
   Stop-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
   # Stopping the task ends the supervisor, not the hub it started; both run on the hub's own node.exe, so that finds them all.
-  Get-Process node -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($InstallDir, [StringComparison]::OrdinalIgnoreCase) } | Stop-Process -Force
+  $procs = @(Get-Process node -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($InstallDir, [StringComparison]::OrdinalIgnoreCase) })
+  $procs | Stop-Process -Force
+  # Stop-Process returns before Windows lets go of node.exe; the folder cannot be renamed until it has.
+  $procs | Wait-Process -Timeout 20 -ErrorAction SilentlyContinue
+}
+# Renames, retried for a few seconds (an antivirus scan can hold a file that was just copied). True when it was done.
+function Move-Folder([string]$from, [string]$to) {
+  for ($try = 0; $try -lt 15; $try++) {
+    try { Rename-Item -LiteralPath $from -NewName (Split-Path $to -Leaf); return $true } catch { $script:moveError = $_.Exception.Message; Start-Sleep -Seconds 1 }
+  }
+  return $false
+}
+
+# Once the hub has been stopped, anything that goes wrong starts it again before giving up: a restaurant is never left without it.
+# (A trap applies to the scope it is declared in, so it is here at the top and not beside Stop-Hub.)
+$hubStopped = $false
+trap {
+  Write-Output "The install stopped: $($_.Exception.Message)"
+  if ($hubStopped) { Start-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue }
+  Done 1
 }
 
 Write-Output "Kullina Hub $($manifest.version) (Node $($manifest.node))"
@@ -77,7 +96,7 @@ if ($listener) {
 }
 
 Step 'Stop the running hub, if there is one'
-if (-not $DryRun) { Stop-Hub }
+if (-not $DryRun) { Stop-Hub; $hubStopped = $true }
 
 Step "Copy the hub to $InstallDir"
 if (-not $DryRun) {
@@ -88,19 +107,36 @@ if (-not $DryRun) {
   foreach ($item in 'node', 'app', 'manifest.json', 'uninstall.ps1', 'Uninstall Kullina Hub.cmd', 'README.txt') {
     Copy-Item -LiteralPath (Join-Path $Package $item) -Destination $staging -Recurse -Force
   }
-  if (Test-Path -LiteralPath $InstallDir) {
+  # An update that cannot swap the folders leaves the installed version in place and running: a restaurant is never left without its hub.
+  $hadOne = Test-Path -LiteralPath $InstallDir
+  if ($hadOne) {
     Remove-Item -LiteralPath $previous -Recurse -Force -ErrorAction SilentlyContinue
-    Rename-Item -LiteralPath $InstallDir -NewName (Split-Path $previous -Leaf)
+    if (-not (Move-Folder $InstallDir $previous)) {
+      Remove-Item -LiteralPath $staging -Recurse -Force -ErrorAction SilentlyContinue
+      Start-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
+      Write-Output "Could not replace the program in $InstallDir ($script:moveError). The installed version is unchanged and running again; close anything open in that folder and try again."
+      Done 1
+    }
   }
-  Rename-Item -LiteralPath $staging -NewName (Split-Path $InstallDir -Leaf)
+  if (-not (Move-Folder $staging $InstallDir)) {
+    if ($hadOne) { [void](Move-Folder $previous $InstallDir); Start-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue }
+    Write-Output "Could not put the new version in $InstallDir ($script:moveError). The installed version is unchanged."
+    Done 1
+  }
 }
 
 Step "Keep the restaurant's data in $dataDir, and the logs in $(Join-Path $HomeDir 'logs')"
 if (-not $DryRun) {
   New-Item -ItemType Directory -Path $dataDir, (Join-Path $HomeDir 'logs') -Force | Out-Null
-  # By SID, so it works whatever the language of Windows: Administrators, SYSTEM full; LOCAL SERVICE (the hub) modify; nobody else.
-  & icacls.exe $HomeDir /inheritance:r /grant:r '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-18:(OI)(CI)F' '*S-1-5-19:(OI)(CI)M' /T /Q | Out-Null
+  # On the home only, by SID so it works whatever the language of Windows: Administrators, SYSTEM full; LOCAL SERVICE (the hub) modify;
+  # nobody else. What is already inside is reset to inherit that (on an update), never given the folder's entries one by one: done
+  # with /T, that left files no one could open, an administrator included.
+  & icacls.exe $HomeDir /inheritance:r /grant:r '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-18:(OI)(CI)F' '*S-1-5-19:(OI)(CI)M' /Q | Out-Null
   if ($LASTEXITCODE -ne 0) { throw "icacls could not set the permissions on $HomeDir" }
+  if (Get-ChildItem -LiteralPath $HomeDir -Force) {
+    & icacls.exe (Join-Path $HomeDir '*') /reset /T /C /Q | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "icacls could not reset the permissions inside $HomeDir" }
+  }
 }
 
 if ($ImportFrom) {
