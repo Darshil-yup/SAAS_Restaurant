@@ -8,7 +8,8 @@
    Circles (avatars, dots: anything with a `size-*` class) stay round; they are shapes, not corners.
    Remove the import in the admin, dashboard, kitchen, station, waiter, owner, ops, diner and reserve *_main.jsx files and admin_web/src/main.jsx to undo. */
 
-:root {
+/* As :root:root, because the build can load this file before the design system's tokens, whose plain :root would otherwise win. */
+:root:root {
   /* Tailwind's rounded-sm..4xl are multiples of --radius: sm ≈ 4px, md ≈ 5px, lg = 6px, xl ≈ 8px, 2xl ≈ 11px. */
   --radius: 0.375rem;
   /* The design system's own scale (used by its component classes and a few buttons). */

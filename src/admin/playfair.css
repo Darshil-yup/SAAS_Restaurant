@@ -18,8 +18,9 @@
   font-display: swap;
 }
 
-/* The design system's display/heading/title classes read --font-display. */
-:root {
+/* The design system's display/heading/title classes read --font-display. As :root:root, because the build can load this file before the
+   design system's tokens, whose plain :root would otherwise win. */
+:root:root {
   --font-display: 'Playfair', Georgia, 'Times New Roman', serif;
 }
 
