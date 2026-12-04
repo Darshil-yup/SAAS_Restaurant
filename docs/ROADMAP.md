@@ -66,7 +66,7 @@ guest ordering, repeat-visit recognition, reservations with staff-sent reminders
 a public page where a guest asks for a table, and a reward for coming back that the
 restaurant sets itself.
 
-Automated coverage is **2340 hub tests across 108 files** (pure rules plus live
+Automated coverage is **2348 hub tests across 110 files** (pure rules plus live
 hub fixtures that boot a real server against a throwaway data directory) and
 **1442 frontend tests** (Vitest + Testing Library in jsdom; 293 of them on the admin console's page) on the diner page and
 its basket, the booking page a guest asks for a table on, the station screens, device enrolment, every reception admin tab
@@ -291,7 +291,7 @@ drives a real browser in CI.
   `CHANGELOG.md`, `CONTRIBUTING.md` and `docs/pilot-report-template.md` (§4.10).
 - ✅ Timestamped audit log in `Darshil_docs/reports/` (per-change what/why
   + test cases; every change lands with a report).
-- ✅ Hub regression suite (2340 tests at the last count, §1): fixtures on
+- ✅ Hub regression suite (2348 tests at the last count, §1): fixtures on
   hub-chosen ports with a stale-hub guard. Safety rules are mutation-checked:
   each is broken on purpose and the suite must notice.
 - ✅ CI (GitHub Actions): `npm test` + `npm run build` on Node 20/22 for
@@ -448,8 +448,9 @@ install and update hubs.
 - ⬜ **Public HTTPS hosting** for the operator service (signup, webhooks, booking page, `/ops`) behind a rate-limiting proxy; the super admin
   console and `admin_api`, separately (I10); the owner view as a static site; the alert worker as a running process (it has no entry point yet).
   Secrets (service key, Razorpay) held by the operator service's host.
-- ⬜ **Hub installer and updates** (§4.9): auto-start service, firewall rule, recovery after reboot, signed auto-update. Today each laptop is set
-  up by hand with Node, and there is no way to ship a fix to restaurants.
+- 🟡 **Hub installer and updates** (§4.9): ✅ the installer is built (2026-12-04): its own Node, auto-start at boot, restart when it stops, firewall
+  rule, data kept apart from the program; not yet installed with administrator rights on a real laptop. ⬜ Updates: installing a newer package
+  over the old one works, but nothing is signed and nothing fetches one, so a fix still reaches a restaurant by hand.
 - ❌ **Restaurant bills are not valid GST tax invoices yet** (G0-3): no GSTIN, HSN/SAC, IGST path or financial-year number series. Needs a CA's
   answers; it blocks the reception and kitchen bill screens, not only Kullina's own invoicing (Phase 5).
 - ⬜ **Terms, privacy policy, licence**: guest phone numbers and feedback are stored, so India's DPDP Act applies; the LICENSE is deferred (§4.10).
@@ -893,8 +894,24 @@ milestones (§5) when a theme is pulled into a release.
   the cloud, not revenue; a restaurant's money is its own. No alerting: it tells you when you look. It has not run
   against a hosted Supabase project or a public address, and migration 021 has not run on one. On a phone the
   table scrolls sideways. **The plan to close all of this is the super admin console below.**
-- ⬜ One-click hub installer for Windows (auto-start service, firewall rule,
-  update channel) — M3 · PR 20.
+- 🟡 **The Windows installer (2026-12-04, `hub_server/installer/`, `hub_server/supervisor.js`, `npm run package:hub`)**. `npm run build && npm run package:hub` makes `release/kullina-hub-<version>/`: this machine's `node.exe`, the hub, the built
+  pages and only the six packages the hub imports (and theirs, copied from `node_modules`, so the build is offline), with a manifest; 114 MB,
+  90 of them Node. On the laptop, "Install Kullina Hub.cmd" asks for administrator rights and `install.ps1`: copies the program to
+  `C:\Program Files\Kullina Hub` (the version before kept as `.previous`); keeps the data, `.env` and logs in `C:\ProgramData\Kullina\Hub`, readable
+  by administrators, SYSTEM and LOCAL SERVICE only (set by SID, so any language of Windows); registers a Task Scheduler task that runs the
+  supervisor at boot as LOCAL SERVICE, before anyone signs in and on battery (a power cut), with no time limit; adds a firewall rule for the
+  hub's port, for its own `node.exe`, from the local subnet only, on Private and Domain networks, and says so when the Wi-Fi is Public; refuses
+  when another program holds the port (a hub still run by hand); starts the hub and waits for it to answer. `-ImportFrom` moves a hub run by
+  hand (its `hub_server\data` and `.env`) into an empty home; `-DryRun` prints the plan and changes nothing. `uninstall.ps1` removes the task,
+  the rule and the program and keeps the data unless `-RemoveData`. The supervisor runs the hub as a child, restarts it after 2 s doubling to
+  a minute (back to 2 s after 5 minutes up), and writes its output to `logs\hub.log`, rolled at 5 MB, five kept. Task Scheduler rather than
+  a Windows service, which would need a third-party wrapper (nssm, WinSW). 8 tests: every import is packed, the package runs from a folder
+  with no node_modules above it, nothing private is in it, the scripts parse and the dry run changes nothing. Run by hand from a package: the
+  hub read the home's `.env`, and killed, was back in 2 seconds. **Open:** not yet installed with administrator rights on a real laptop
+  (the task, the rule and the permissions are untested); USB printing as LOCAL SERVICE not tried; Node's own licence text should ship
+  beside `node.exe` (the official zip has it, this machine's install does not); the cloud address is passed by hand (`-SupabaseUrl`,
+  `-SupabaseAnonKey`) until there is a hosted project to bake in; the laptop's sleep settings are not touched; a fresh home still pairs to
+  the demo restaurant, as the hub always has.
 - ⬜ Signed auto-updates for the hub binary.
 
 #### 4.9a Super admin console: the plan  🚧
@@ -1008,7 +1025,7 @@ The product can onboard a new restaurant without engineering.
 - 🟡 PR 19 — Razorpay chosen; the webhooks, plan status and the owner's start /
   switch / cancel flow are built and tested against stand-ins (2026-10-23). There
   are no keys, and Razorpay has never been called for real.
-- 🟡 PR 20 — the fleet view is built (the read-only operator console, 2026-10-24); the Windows installer is not.
+- 🟡 PR 20 — the fleet view is built (the read-only operator console, 2026-10-24); the Windows installer is built (2026-12-04), not yet run on a laptop with administrator rights; signed updates are not.
 - 🟡 4.10 CHANGELOG and CONTRIBUTING are written; LICENSE is the owner's call, deferred to later (2026-10-26).
 
 ### M4 — Customer surfaces  🟡

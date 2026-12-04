@@ -15,7 +15,8 @@
     "preview": "vite preview",
     "test": "npm run test:hub && npm run test:web",
     "test:hub": "node --test --test-concurrency=4 hub_server/test/*.test.mjs",
-    "test:web": "vitest run"
+    "test:web": "vitest run",
+    "package:hub": "node hub_server/scripts/package-hub.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",
