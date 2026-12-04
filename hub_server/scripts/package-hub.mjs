@@ -2,19 +2,26 @@
 //
 //   kullina-hub-<version>/
 //     node/node.exe              this machine's Node, so the laptop needs nothing installed first
-//     app/hub_server/            server.js, supervisor.js and lib/ (no data, no tests)
+//     app/hub_server/            server.js, supervisor.js, updater.js and lib/ (no data, no tests)
 //     app/dist/                  the built pages
 //     app/node_modules/          only the packages the hub imports, and theirs, copied from this repo's node_modules
 //     app/package.json           the version the hub reports to the cloud
-//     install.ps1, uninstall.ps1, Install Kullina Hub.cmd, Uninstall Kullina Hub.cmd, README.txt   (from hub_server/installer/)
+//     install.ps1, uninstall.ps1, update.ps1, Install Kullina Hub.cmd, Uninstall Kullina Hub.cmd, README.txt   (from hub_server/installer/)
 //     manifest.json              version, Node version, when it was built
+//
+// Signed (`npm run package:hub -- --sign <private key .pem>`, or KULLINA_UPDATE_SIGNING_KEY=<that file>), it also writes
+// kullina-hub-<version>.tar.gz and latest.json beside the folder: the two files to put at the hubs' update address (lib/hubUpdate.js).
 //
 // Copying from node_modules rather than running npm keeps the build offline and the versions exactly the ones the tests ran on.
 
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+
+import { signRelease } from '../lib/hubUpdate.js';
+import { TAR } from '../updater.js';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -58,7 +65,7 @@ function defaultVersion() {
   return sha ? `${version}+${sha}` : version;
 }
 
-export function buildPackage({ outDir = path.join(REPO, 'release'), distDir = path.join(REPO, 'dist'), version = defaultVersion(), nodeExe = process.execPath } = {}) {
+export function buildPackage({ outDir = path.join(REPO, 'release'), distDir = path.join(REPO, 'dist'), version = defaultVersion(), nodeExe = process.execPath, signingKey = null } = {}) {
   if (!fs.existsSync(path.join(distDir, 'index.html'))) throw new Error(`No built pages in ${distDir} (run npm run build first)`);
   const nodeVersion = spawnSync(nodeExe, ['-v'], { encoding: 'utf8' }).stdout.trim();
   const dir = path.join(outDir, `kullina-hub-${version}`);
@@ -69,7 +76,7 @@ export function buildPackage({ outDir = path.join(REPO, 'release'), distDir = pa
   fs.copyFileSync(nodeExe, path.join(dir, 'node', 'node.exe'));
 
   fs.mkdirSync(path.join(app, 'hub_server'), { recursive: true });
-  for (const f of ['server.js', 'supervisor.js']) fs.copyFileSync(path.join(REPO, 'hub_server', f), path.join(app, 'hub_server', f));
+  for (const f of ['server.js', 'supervisor.js', 'updater.js']) fs.copyFileSync(path.join(REPO, 'hub_server', f), path.join(app, 'hub_server', f));
   fs.cpSync(path.join(REPO, 'hub_server', 'lib'), path.join(app, 'hub_server', 'lib'), { recursive: true });
   fs.cpSync(distDir, path.join(app, 'dist'), { recursive: true });
   fs.writeFileSync(path.join(app, 'package.json'), JSON.stringify({ name: 'kullina-hub', version, private: true, type: 'module' }, null, 2) + '\n');
@@ -78,10 +85,22 @@ export function buildPackage({ outDir = path.join(REPO, 'release'), distDir = pa
   fs.cpSync(path.join(REPO, 'hub_server', 'installer'), dir, { recursive: true });
   const manifest = { version, node: nodeVersion, built_at: new Date().toISOString() };
   fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
-  return { dir, manifest };
+  if (!signingKey) return { dir, manifest };
+
+  const file = `${path.basename(dir)}.tar.gz`;
+  const archive = path.join(outDir, file);
+  const r = spawnSync(TAR, ['-czf', archive, '-C', outDir, path.basename(dir)], { encoding: 'utf8' });
+  if (r.status !== 0) throw new Error(`tar failed: ${r.stderr || r.error}`);
+  const bytes = fs.readFileSync(archive);
+  const release = signRelease({ ...manifest, file, size: bytes.length, sha256: crypto.createHash('sha256').update(bytes).digest('hex') }, signingKey);
+  fs.writeFileSync(path.join(outDir, 'latest.json'), JSON.stringify(release, null, 2) + '\n');
+  return { dir, manifest, release, archive };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const { dir, manifest } = buildPackage();
+  const i = process.argv.indexOf('--sign');
+  const keyFile = i > 0 ? process.argv[i + 1] : process.env.KULLINA_UPDATE_SIGNING_KEY;
+  const { dir, manifest, archive } = buildPackage({ signingKey: keyFile ? fs.readFileSync(keyFile, 'utf8') : null });
   console.log(`Built Kullina Hub ${manifest.version} (Node ${manifest.node}) in ${dir}`);
+  if (archive) console.log(`Signed release: ${archive} and ${path.join(path.dirname(archive), 'latest.json')}`);
 }

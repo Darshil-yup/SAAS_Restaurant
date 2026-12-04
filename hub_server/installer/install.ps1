@@ -4,6 +4,7 @@
 
     powershell -ExecutionPolicy Bypass -File install.ps1 [-Port 4000] [-SupabaseUrl <url>] [-SupabaseAnonKey <key>]
                                                          [-OperatorServiceUrl <url>] [-ImportFrom <folder of a hub run by hand>]
+                                                         [-UpdateUrl <https address of the signed releases>]
 
   What it does:
     - copies the hub, with its own Node, to the program folder (the version before is kept beside it, as "Kullina Hub.previous");
@@ -11,6 +12,8 @@
       hub's account, so updating or removing the program never touches them;
     - registers a startup task that runs the hub at boot as LOCAL SERVICE (before anyone signs in, on battery too), restarts it if it
       stops, and logs to home\logs;
+    - registers an update task, as SYSTEM, daily at 04:00 and a few minutes after boot, that runs update.ps1: with an UPDATE_URL it
+      installs a newer release only when it is signed with Kullina's key (updater.js), otherwise it does nothing;
     - opens the hub's port in the firewall to the local network only, and only for the hub's own node.exe;
     - starts the hub and waits until it answers.
 
@@ -25,6 +28,7 @@ param(
   [string]$SupabaseAnonKey = '',
   [string]$OperatorServiceUrl = '',
   [string]$ImportFrom = '',
+  [string]$UpdateUrl = '',
   [string]$InstallDir = (Join-Path $env:ProgramFiles 'Kullina Hub'),
   [string]$HomeDir = (Join-Path $env:ProgramData 'Kullina\Hub'),
   [switch]$DryRun,
@@ -104,7 +108,7 @@ if (-not $DryRun) {
   $previous = "$InstallDir.previous"
   Remove-Item -LiteralPath $staging -Recurse -Force -ErrorAction SilentlyContinue
   New-Item -ItemType Directory -Path $staging -Force | Out-Null
-  foreach ($item in 'node', 'app', 'manifest.json', 'uninstall.ps1', 'Uninstall Kullina Hub.cmd', 'README.txt') {
+  foreach ($item in 'node', 'app', 'manifest.json', 'uninstall.ps1', 'update.ps1', 'Uninstall Kullina Hub.cmd', 'README.txt') {
     Copy-Item -LiteralPath (Join-Path $Package $item) -Destination $staging -Recurse -Force
   }
   # An update that cannot swap the folders leaves the installed version in place and running: a restaurant is never left without its hub.
@@ -159,6 +163,7 @@ $settings = [ordered]@{ PORT = "$Port" }
 if ($SupabaseUrl) { $settings.SUPABASE_URL = $SupabaseUrl }
 if ($SupabaseAnonKey) { $settings.SUPABASE_ANON_KEY = $SupabaseAnonKey }
 if ($OperatorServiceUrl) { $settings.OPERATOR_SERVICE_URL = $OperatorServiceUrl }
+if ($UpdateUrl) { $settings.UPDATE_URL = $UpdateUrl }
 Step ("Write $envFile with PORT=$Port" + $(if ($settings.Count -gt 1) { ' and ' + (@($settings.Keys | Select-Object -Skip 1) -join ', ') } else { '' }))
 if (-not $DryRun) {
   $lines = [System.Collections.Generic.List[string]]::new()
@@ -182,6 +187,22 @@ if (-not $DryRun) {
     -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -MultipleInstances IgnoreNew
   Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Principal $principal -Settings $taskSettings `
     -Description "Kullina Hub $($manifest.version): the restaurant's local server. Data in $HomeDir." -Force | Out-Null
+}
+
+$updaterTask = 'Kullina Hub Updater'
+$updateArgs = "-NoProfile -ExecutionPolicy Bypass -File ""$(Join-Path $InstallDir 'update.ps1')"" -HomeDir ""$HomeDir"""
+Step "Register the update task ""$updaterTask"" as SYSTEM, daily at 04:00 and at boot: powershell.exe $updateArgs"
+# Not while it runs: then this install is the update it started, and re-registering could end it part-way.
+if (-not $DryRun -and (Get-ScheduledTask -TaskName $updaterTask -ErrorAction SilentlyContinue).State -ne 'Running') {
+  $system = (New-Object Security.Principal.SecurityIdentifier 'S-1-5-18').Translate([Security.Principal.NTAccount]).Value
+  $boot = New-ScheduledTaskTrigger -AtStartup
+  $boot.Delay = 'PT3M'   # after the hub is up
+  $updateSettings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
+    -ExecutionTimeLimit (New-TimeSpan -Hours 1) -MultipleInstances IgnoreNew
+  Register-ScheduledTask -TaskName $updaterTask -Trigger @((New-ScheduledTaskTrigger -Daily -At '04:00'), $boot) `
+    -Action (New-ScheduledTaskAction -Execute (Join-Path $PSHOME 'powershell.exe') -Argument $updateArgs -WorkingDirectory $env:SystemRoot) `
+    -Principal (New-ScheduledTaskPrincipal -UserId $system -LogonType ServiceAccount -RunLevel Highest) -Settings $updateSettings `
+    -Description 'Installs a newer Kullina Hub when one signed with Kullina''s key is at UPDATE_URL. Log: home\logs\update.log.' -Force | Out-Null
 }
 
 $ruleName = "Kullina Hub (TCP $Port)"

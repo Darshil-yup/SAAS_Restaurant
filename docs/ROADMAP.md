@@ -449,8 +449,9 @@ install and update hubs.
   console and `admin_api`, separately (I10); the owner view as a static site; the alert worker as a running process (it has no entry point yet).
   Secrets (service key, Razorpay) held by the operator service's host.
 - 🟡 **Hub installer and updates** (§4.9): ✅ the installer is built (2026-12-04): its own Node, auto-start at boot, restart when it stops, firewall
-  rule, data kept apart from the program; installed, updated and removed with administrator rights on a real laptop (two update bugs found and fixed on the way); not yet through a reboot. ⬜ Updates: installing a newer package
-  over the old one works, but nothing is signed and nothing fetches one, so a fix still reaches a restaurant by hand.
+  rule, data kept apart from the program; installed, updated and removed with administrator rights on a real laptop (two update bugs found and fixed on the way); not yet through a reboot. ✅ Signed updates (2026-12-05): a
+  SYSTEM task fetches `latest.json` from the hub's `UPDATE_URL` daily and at boot, installs a newer package only when it is signed with
+  Kullina's Ed25519 key, and refuses older or tampered ones; tried for real on a laptop. ⬜ Nowhere hosts the releases yet, so no `UPDATE_URL`.
 - ❌ **Restaurant bills are not valid GST tax invoices yet** (G0-3): no GSTIN, HSN/SAC, IGST path or financial-year number series. Needs a CA's
   answers; it blocks the reception and kitchen bill screens, not only Kullina's own invoicing (Phase 5).
 - ⬜ **Terms, privacy policy, licence**: guest phone numbers and feedback are stored, so India's DPDP Act applies; the LICENSE is deferred (§4.10).
@@ -917,7 +918,21 @@ milestones (§5) when a theme is pulled into a release.
   beside `node.exe` (the official zip has it, this machine's install does not); the cloud address is passed by hand (`-SupabaseUrl`,
   `-SupabaseAnonKey`) until there is a hosted project to bake in; the laptop's sleep settings are not touched; a fresh home still pairs to
   the demo restaurant, as the hub always has.
-- ⬜ Signed auto-updates for the hub binary.
+- ✅ **Signed auto-updates for the hub** (2026-12-05; `hub_server/lib/hubUpdate.js`, `hub_server/lib/updateKey.js`, `hub_server/updater.js`,
+  `hub_server/installer/update.ps1`). `npm run package:hub -- --sign <key.pem>` also writes `kullina-hub-<version>.tar.gz` and `latest.json`
+  (version, build time, Node, file, size, SHA-256, Ed25519 signature over those fields; Node's own crypto, no new dependency). The private key
+  is kept off the repo on the build machine (it must be backed up); the public key is built into the hub. `install.ps1 -UpdateUrl <https
+  address>` saves `UPDATE_URL` and registers "Kullina Hub Updater" as SYSTEM, daily at 04:00 and 3 minutes after boot. It runs `update.ps1`,
+  whose `updater.js` takes a release only when it is signed with the built-in key, built later than the installed one (so an old signed
+  release cannot be replayed), exactly the size and hash signed, and carries a matching manifest; it unpacks it beside the program (writable
+  only by administrators) and runs that package's own `install.ps1`, which keeps the data and the version before. Anything refused is noted
+  in `home\logs\update.log` and leaves nothing behind. https only, or plain http to the laptop itself. 19 tests. Tried with administrator
+  rights on a real laptop: install, an update from a local address to a newer release signed with the real key (data and settings kept, the
+  old version kept as `.previous`, the hub answering), a tampered release refused, and the uninstall (which now removes the update task too).
+  It found that `update.ps1` and `uninstall.ps1` lost their own folder when run with `-File` (an advanced script has no `$PSScriptRoot` while
+  its defaults are worked out), so double-clicking "Uninstall Kullina Hub.cmd" had been failing; fixed and tested. **Open:** nowhere hosts
+  the releases yet; a hub installed by hand from a folder is not checked against the key; a server that keeps serving an old `latest.json`
+  holds a hub back without its knowing; replacing the key needs an update signed with the old one first.
 
 #### 4.9a Super admin console: the plan  🚧
 
@@ -967,8 +982,8 @@ subscription length (out of scope for the console); D8 the tamper-evident-ledger
 
 **Never built without a new written decision:** anything that edits, voids or reissues a tenant's bills, invoices, cash-ups or guests;
 impersonation; tenant revenue dashboards or benchmarking; bulk operations on tenant financial data; shared admin accounts or static tokens
-as the long-term auth; auto-suspension that blocks service; a CRM, ticket inbox or status page; fleet-wide hub release rollout (it waits
-on the installer and auto-update above).
+as the long-term auth; auto-suspension that blocks service; a CRM, ticket inbox or status page; fleet-wide hub release rollout (the installer and
+signed updates above are built; a staged rollout across restaurants is not).
 
 **Checked against the repo on 2026-10-25, before anything is built (the sheet's own §14 list is still to be answered in full):**
 - *Next free migration was 022* (the last was `021_ops_console.sql`), as the sheet expected. **022 was taken on 2026-10-26 by `022_invoice_events.sql`** (G0-4), so the admin console's tables start at 023.

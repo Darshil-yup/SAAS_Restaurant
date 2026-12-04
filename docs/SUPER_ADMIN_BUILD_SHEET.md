@@ -306,7 +306,7 @@ Size: S (≤½ day), M (1–2 days), L (3+ days). Phases 1–4 can be built and 
 - Shared admin accounts or static tokens as the long-term auth.
 - Auto-suspension that blocks service (I7).
 - A CRM, ticket inbox, or status page. Use Notion/Sheets, a support tool, and a hosted status page until a real pain appears.
-- Fleet-wide hub release rollout (depends on the installer and auto-update, still ⬜ in the roadmap).
+- Fleet-wide hub release rollout (the installer and signed updates are built, 2026-12-05; a staged rollout across restaurants is not).
 
 ---
 

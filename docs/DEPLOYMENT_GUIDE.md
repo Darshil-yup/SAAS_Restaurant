@@ -34,6 +34,15 @@ boot (before anyone signs in, on battery too), restarts it when it stops, and ke
 -OperatorServiceUrl … -Port …`); `-DryRun` shows the plan first; `-ImportFrom <folder>` moves a hub that was run by hand. Installing a newer
 package the same way updates it and keeps the data. Everything is in the package's `README.txt`.
 
+### Signed updates
+Build a release with the signing key (kept off the repo; back it up, since a lost key means hubs can only be updated by hand):
+```bash
+npm run package:hub -- --sign <path to hub-update-signing-key.pem>   # or KULLINA_UPDATE_SIGNING_KEY=<that path>
+```
+Besides the folder, `release/` gets `kullina-hub-<version>.tar.gz` and `latest.json`; put both at one https address. Install with
+`install.ps1 -UpdateUrl <that address>` and the "Kullina Hub Updater" task (SYSTEM, daily at 04:00 and after boot) installs each newer
+release signed with the key, keeping the data. What it did or refused is in `C:\ProgramData\Kullina\Hub\logs\update.log`.
+
 ### Manual Startup (development)
 ```bash
 cd /path/to/SAAS_Restaurant

@@ -26,12 +26,14 @@ Where things are
   C:\Program Files\Kullina Hub            the program (replaced by every update; the one before is kept as "Kullina Hub.previous")
   C:\ProgramData\Kullina\Hub\data         the restaurant's data: menu, tables, bills, bookings
   C:\ProgramData\Kullina\Hub\.env         the hub's settings
-  C:\ProgramData\Kullina\Hub\logs         hub.log, and older logs as hub.log.1 to hub.log.5
+  C:\ProgramData\Kullina\Hub\logs         hub.log, and older logs as hub.log.1 to hub.log.5; update.log
 Only administrators and the hub itself can read the data folder.
 
 Update
 ------
-Run "Install Kullina Hub.cmd" from the new version's folder. The data and settings are kept.
+Installed with -UpdateUrl <address>, the hub updates itself: the "Kullina Hub Updater" task checks daily at 04:00
+and after the laptop starts, and installs a newer version only when it is signed by Kullina. The data and settings
+are kept; logs\update.log says what it did. By hand: run "Install Kullina Hub.cmd" from the new version's folder.
 
 Remove
 ------
