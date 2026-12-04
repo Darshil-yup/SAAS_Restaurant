@@ -2,6 +2,9 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { OpsApp } from './ops/OpsApp';
 import './index.css';
+import './admin/vanilla.css'; // EXPERIMENT: neutral colours; delete this line to undo
+import './admin/playfair.css'; // EXPERIMENT: Playfair for headings; delete this line to undo
+import './admin/corners.css'; // EXPERIMENT: hard corners; delete this line to undo
 
 // Light or dark as the operator's system is set. (The product's other pages do this in an inline script, which the console's page is not
 // allowed to have.)

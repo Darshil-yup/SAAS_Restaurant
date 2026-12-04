@@ -1,6 +1,6 @@
-/* EXPERIMENT: reception, hub dashboard, kitchen display, station screens, waiter handset and the super admin console without the brand colours. Neutral greys and near-black (near-white in dark)
+/* EXPERIMENT: reception, hub dashboard, kitchen display, station screens, waiter handset, owner view, operator console and the super admin console without the brand colours. Neutral greys and near-black (near-white in dark)
    in place of Brand Red, Teal and Dark; status colours (green / amber / blue / rust) keep their meaning. Remove the imports
-   in the admin, dashboard, kitchen, station and waiter *_main.jsx files and admin_web/src/main.jsx to undo. */
+   in the admin, dashboard, kitchen, station, waiter, owner and ops *_main.jsx files and admin_web/src/main.jsx to undo. */
 :root:not(.dark) {
   /* shadcn tokens */
   --foreground: #09090b;

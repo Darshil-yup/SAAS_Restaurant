@@ -1,5 +1,5 @@
-/* EXPERIMENT (reception, hub dashboard, kitchen display, station screens, waiter handset, super admin console): Playfair (SIL OFL 1.1) for display, heading and title text, in place of Cabinet Grotesk. Body text stays
-   Instrument Sans. Remove the imports in the admin, dashboard, kitchen, station and waiter *_main.jsx files and admin_web/src/main.jsx (and the Playfair entries in admin_web/vite.config.js FONTS) to undo. */
+/* EXPERIMENT (reception, hub dashboard, kitchen display, station screens, waiter handset, owner view, operator console, super admin console): Playfair (SIL OFL 1.1) for display, heading and title text, in place of Cabinet Grotesk. Body text stays
+   Instrument Sans. Remove the imports in the admin, dashboard, kitchen, station, waiter, owner and ops *_main.jsx files and admin_web/src/main.jsx (and the Playfair entries in admin_web/vite.config.js FONTS) to undo. */
 @font-face {
   font-family: 'Playfair';
   src: url('/fonts/Playfair-Variable.ttf') format('truetype');
