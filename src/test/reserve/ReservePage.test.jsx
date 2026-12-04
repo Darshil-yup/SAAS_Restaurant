@@ -13,6 +13,10 @@ import { fakeHub, deferred } from '../helpers/fakeHub';
 
 const NOW = new Date(2026, 9, 23, 12, 0, 0);
 const LIMITS = { max_party: 20, min_notice_mins: 30, max_ahead_days: 60 };
+// The latest time a guest may ask for, and a minute past it: 60 days of elapsed time, so 12:00 on the clock again, or 11:00 where the
+// machine running the tests leaves summer time on the way.
+const LATEST = new Date(NOW.getTime() + 60 * 24 * 60 * 60 * 1000);
+const PAST_LATEST = new Date(LATEST.getTime() + 60 * 1000);
 const PAGE = { body: { success: true, restaurant: { name: 'Mejwani', city: 'Nagpur' }, limits: LIMITS } };
 const CODE = 'pagecode12';
 const INFO = `GET /public/booking/${CODE}`;
@@ -84,8 +88,8 @@ describe('what a guest has to fill in', () => {
     expect(checkRequest({ ...good, at: at(23, '12:29') }, LIMITS, NOW).errors.at).toMatch(/30 minutes/);
     expect(checkRequest({ ...good, at: at(23, '12:30') }, LIMITS, NOW).errors.at).toBeUndefined();
     expect(checkRequest({ ...good, at: at(23, '11:00') }, LIMITS, NOW).errors.at).toMatch(/30 minutes/);
-    expect(checkRequest({ ...good, at: '2026-12-22T12:00' }, LIMITS, NOW).errors.at).toBeUndefined();
-    expect(checkRequest({ ...good, at: '2026-12-22T12:01' }, LIMITS, NOW).errors.at).toMatch(/60 days/);
+    expect(checkRequest({ ...good, at: inputValue(LATEST) }, LIMITS, NOW).errors.at).toBeUndefined();
+    expect(checkRequest({ ...good, at: inputValue(PAST_LATEST) }, LIMITS, NOW).errors.at).toMatch(/60 days/);
     expect(checkRequest({ ...good, at: 'not a time' }, LIMITS, NOW).errors.at).toMatch(/day and time/i);
     expect(checkRequest({ ...good, at: at(24, '19:30') }, { ...LIMITS, min_notice_mins: 120 }, NOW).errors.at).toBeUndefined();
     expect(checkRequest({ ...good, at: at(23, '13:59') }, { ...LIMITS, min_notice_mins: 120 }, NOW).errors.at).toMatch(/2 hours|120 minutes/);
@@ -139,7 +143,7 @@ describe('the booking page', () => {
     expect(screen.getByLabelText('How many people')).toHaveValue('2');
     const when = screen.getByLabelText('Day and time');
     expect(when).toHaveAttribute('min', '2026-10-23T12:30');
-    expect(when).toHaveAttribute('max', '2026-12-22T12:00');
+    expect(when).toHaveAttribute('max', inputValue(LATEST));
     expect(screen.getByLabelText(/Anything we should know/)).toHaveAttribute('maxlength', '200');
   });
 
