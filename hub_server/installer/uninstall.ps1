@@ -46,7 +46,11 @@ if (-not $DryRun) {
 
 if ($RemoveData) {
   Step "Delete the restaurant's data, settings and logs in $HomeDir, for good"
-  if (-not $DryRun) { Remove-Item -LiteralPath $HomeDir -Recurse -Force -ErrorAction SilentlyContinue }
+  if (-not $DryRun) {
+    Remove-Item -LiteralPath $HomeDir -Recurse -Force -ErrorAction SilentlyContinue
+    $parent = Split-Path $HomeDir -Parent   # C:\ProgramData\Kullina, gone too once nothing else is in it
+    if ((Test-Path -LiteralPath $parent) -and -not (Get-ChildItem -LiteralPath $parent -Force)) { Remove-Item -LiteralPath $parent -Force -ErrorAction SilentlyContinue }
+  }
 } else {
   Write-Output "The restaurant's data, settings and logs are kept in $HomeDir; installing again picks them up."
 }
