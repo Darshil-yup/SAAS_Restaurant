@@ -2,7 +2,7 @@
    Instrument Sans. Remove the imports in the admin, dashboard, kitchen, station, waiter, owner, ops, diner and reserve *_main.jsx files and admin_web/src/main.jsx (and the Playfair entries in admin_web/vite.config.js FONTS) to undo. */
 @font-face {
   font-family: 'Playfair';
-  src: url('/fonts/Playfair-Variable.ttf') format('truetype');
+  src: url('/fonts/Playfair-Variable.woff2') format('woff2');
   font-weight: 300 900;
   font-stretch: 87.5% 112.5%;
   font-style: normal;
@@ -11,7 +11,7 @@
 
 @font-face {
   font-family: 'Playfair';
-  src: url('/fonts/Playfair-Italic-Variable.ttf') format('truetype');
+  src: url('/fonts/Playfair-Italic-Variable.woff2') format('woff2');
   font-weight: 300 900;
   font-stretch: 87.5% 112.5%;
   font-style: italic;

@@ -19,7 +19,7 @@ const FONTS = [
   'CabinetGrotesk-Variable.woff2', 'CabinetGrotesk-Variable.woff', 'CabinetGrotesk-Variable.ttf',
   'InstrumentSans-Variable.ttf', 'InstrumentSans-Italic-Variable.ttf',
   'JetBrainsMono-Regular.woff2', 'JetBrainsMono-Medium.woff2', 'JetBrainsMono-Bold.woff2', 'JetBrainsMono-ExtraBold.woff2',
-  'Playfair-Variable.ttf', 'Playfair-Italic-Variable.ttf'   // EXPERIMENT: Playfair for headings (src/admin/playfair.css)
+  'Playfair-Variable.woff2', 'Playfair-Italic-Variable.woff2'   // EXPERIMENT: Playfair for headings (src/admin/playfair.css)
 ];
 
 function fonts() {

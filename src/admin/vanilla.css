@@ -1,7 +1,9 @@
 /* EXPERIMENT: reception, hub dashboard, kitchen display, station screens, waiter handset, owner view, operator console, diner menu, booking page and the super admin console without the brand colours. Neutral greys and near-black (near-white in dark)
    in place of Brand Red, Teal and Dark; status colours (green / amber / blue / rust) keep their meaning. Remove the imports
-   in the admin, dashboard, kitchen, station, waiter, owner, ops, diner and reserve *_main.jsx files and admin_web/src/main.jsx to undo. */
-:root:not(.dark) {
+   in the admin, dashboard, kitchen, station, waiter, owner, ops, diner and reserve *_main.jsx files and admin_web/src/main.jsx to undo.
+   The light and dark blocks repeat :root so they outrank every theme rule in tokens.css and index.css (three parts at most),
+   whatever order the build loads the files in: it loads this shared file first. */
+:root:root:root:not(.dark) {
   /* shadcn tokens */
   --foreground: #09090b;
   --card-foreground: #09090b;
@@ -47,9 +49,8 @@
   --kl-picked-border: #71717a;
 }
 
-/* Dark: three-part selector to match tokens.css's OS-dark rule (`:root:not([data-theme="light"]):not(.light)`); being later, it
-   wins. Black floor, near-black cards, high contrast. */
-:root.dark:not(.light) {
+/* Dark: black floor, near-black cards, high contrast. */
+:root:root:root.dark:not(.light) {
   /* shadcn tokens: a black floor, near-black cards, borders and secondary text bright enough to read */
   --background: #000000;
   --foreground: #ffffff;
