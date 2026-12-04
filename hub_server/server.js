@@ -53,6 +53,7 @@ import { createBillingClient, normalizeOperatorUrl } from './lib/billingClient.j
 import { requestMessages } from './lib/bookingRequests.js';
 import { pullInbox } from './lib/bookingInbox.js';
 import { createInboxRunner, withinMs } from './lib/bookingInboxRunner.js';
+import { pullPinResets } from './lib/pinResets.js';
 import { createHeartbeatRunner, makeCollector } from './lib/heartbeat.js';
 import { bookingPageRoutes, pageMemory } from './lib/bookingPageRoutes.js';
 import { billingRoutes } from './lib/billingRoutes.js';
@@ -1738,6 +1739,9 @@ const hubCloud = async () => {
 const inbox = createInboxRunner({ cloudSession: hubCloud, pull: cloud => pullInbox(cloud.client, cloud.rid, reservationStore) });
 const pullBookingInbox = inbox.run;
 
+// The owner's resets of a manager's PIN, from the owner view (lib/pinResets.js, migration 026): collected the same way.
+const pinResets = createInboxRunner({ cloudSession: hubCloud, pull: cloud => pullPinResets(cloud.client, cloud.rid, waiterStore), label: 'Manager PIN reset' });
+
 // The hub's report on itself (lib/heartbeat.js): every few minutes it tells the cloud it is alive and how its sync is doing, which is what
 // the operator console shows. Counts and times only; asked afresh each time, so a queue that grew is reported as grown.
 const HUB_STARTED_AT = new Date().toISOString();
@@ -2974,6 +2978,8 @@ server.listen(PORT, '0.0.0.0', () => {
     // internet the requests simply wait in the cloud, and nothing else on the hub is affected.
     setTimeout(pullBookingInbox, Number(process.env.HUB_BOOKING_INBOX_FIRST_MS) || 5000).unref();
     setInterval(pullBookingInbox, Number(process.env.HUB_BOOKING_INBOX_MS) || 2 * 60 * 1000).unref();
+    setTimeout(pinResets.run, Number(process.env.HUB_BOOKING_INBOX_FIRST_MS) || 5000).unref();
+    setInterval(pinResets.run, Number(process.env.HUB_BOOKING_INBOX_MS) || 2 * 60 * 1000).unref();
 
     // Tell the cloud this hub is alive, now and every five minutes. Fail-soft: a report that does not get through is shown as one on
     // /sync-status and tried again, and nothing else on the hub is affected.

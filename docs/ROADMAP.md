@@ -66,9 +66,9 @@ guest ordering, repeat-visit recognition, reservations with staff-sent reminders
 a public page where a guest asks for a table, and a reward for coming back that the
 restaurant sets itself.
 
-Automated coverage is **2299 hub tests across 105 files** (pure rules plus live
+Automated coverage is **2307 hub tests across 106 files** (pure rules plus live
 hub fixtures that boot a real server against a throwaway data directory) and
-**1420 frontend tests** (Vitest + Testing Library in jsdom; 286 of them on the admin console's page) on the diner page and
+**1425 frontend tests** (Vitest + Testing Library in jsdom; 286 of them on the admin console's page) on the diner page and
 its basket, the booking page a guest asks for a table on, the station screens, device enrolment, every reception admin tab
 (Menu and its item editor, the menu importer, Tables, Bookings, Cash, Sales,
 Stock, Kitchen, Printers, Staff, Feedback, Plan, ledger repair, guest ordering),
@@ -291,7 +291,7 @@ drives a real browser in CI.
   `CHANGELOG.md`, `CONTRIBUTING.md` and `docs/pilot-report-template.md` (§4.10).
 - ✅ Timestamped audit log in `Darshil_docs/reports/` (per-change what/why
   + test cases; every change lands with a report).
-- ✅ Hub regression suite (2299 tests at the last count, §1): fixtures on
+- ✅ Hub regression suite (2307 tests at the last count, §1): fixtures on
   hub-chosen ports with a stale-hub guard. Safety rules are mutation-checked:
   each is broken on purpose and the suite must notice.
 - ✅ CI (GitHub Actions): `npm test` + `npm run build` on Node 20/22 for
@@ -317,7 +317,8 @@ drives a real browser in CI.
   needs a hosted Supabase project and a static host); bookings are not on it;
   password reset and SSO are not built; a login belongs to one restaurant; and on
   the reception laptop only the manager role is enforced, as a PIN in front of voids,
-  refunds, cancelling and staff changes (§4.7).
+  refunds, cancelling and staff changes (§4.7). Its one write is the owner resetting
+  a forgotten manager PIN (migration 026).
   Building it found that **a freshly provisioned restaurant's hub could never
   pair**: it looked the restaurant up before it was bound and row-level security
   hid the row. Fixed in 015 (`restaurant_for_pairing_code()`), with the hub
@@ -442,7 +443,7 @@ things gate launch more than any feature:** the hosted Supabase and Razorpay run
 install and update hubs.
 
 **Blocks launch, shared:**
-- ⬜ **Hosted Supabase**: migrations 004–025 run and `npm run cloud:check` (G0-1), with backups. Every cloud feature is proven on PGlite only.
+- ⬜ **Hosted Supabase**: migrations 004–026 run and `npm run cloud:check` (G0-1), with backups. Every cloud feature is proven on PGlite only.
 - ⬜ **Razorpay live**: keys, plan ids and a public webhook address (G0-2).
 - ⬜ **Public HTTPS hosting** for the operator service (signup, webhooks, booking page, `/ops`) behind a rate-limiting proxy; the super admin
   console and `admin_api`, separately (I10); the owner view as a static site; the alert worker as a running process (it has no entry point yet).
@@ -783,10 +784,23 @@ milestones (§5) when a theme is pulled into a release.
   sent. Staff changes are included so nobody can make themselves a manager. Five
   wrong PINs a minute lock it for a minute. **Not done:** a restaurant with no
   manager is not asked (that is how the first one is added); settling, splitting,
-  discounts, menu prices and device revocation are not behind it; a forgotten
-  last manager PIN can only be reset by editing `waiters.json`; and the PIN is 4
+  discounts, menu prices and device revocation are not behind it; and the PIN is 4
   digits, so the lockout slows guessing rather than stopping it. 11 hub tests
   (`managerPin.test.mjs`), 5 page tests (`services/managerPin.test.jsx`).
+- ✅ **The owner resets a forgotten manager PIN** from the owner view (2026-12-04,
+  migration 026, `lib/pinResets.js`, `src/owner/ManagerPinReset.jsx`). The page
+  makes a one-time code, shows it to the owner once and sends only its sha256;
+  the hub collects the request every two minutes, clears that manager's PIN and
+  lets them choose a new one with the code on a waiter handset ("I have an invite
+  code"). No PIN or PIN hash is ever in the cloud, and the code's hash is readable
+  by no login: the hub is handed it by `pending_manager_pin_resets()`, which
+  answers only its own `kitchen` identity, and wipes it as it settles the request.
+  Only an owner may ask (not a manager); a name nobody has becomes a new manager;
+  while the reset is unredeemed the manager PIN gate stays shut, for a week at
+  most. **Not done:** migration 026 has not run on a hosted project, the owner
+  view is not deployed, and the owner types the name (the staff list is not in
+  the cloud). 8 tests on a real Postgres engine (`managerPinReset.test.mjs`), 5
+  page tests (`OwnerApp.test.jsx`).
 - ✅ Role-scoped device tokens: a station tablet enrols with a `kitchen` token
   that can read the board and mark tickets and stations done, and is refused
   everything else with 403 `DEVICE_SCOPE`. Default-deny -- `requireDevice` refuses

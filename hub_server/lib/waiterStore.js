@@ -284,9 +284,40 @@ class WaiterStore {
     return { ok: true, waiter: this.publicShape(waiter) };
   }
 
-  /** Whether anyone could approve a manager-only action: an active manager who has set a PIN. */
-  hasManager() {
-    return this.waiters.some(w => normalizeRole(w.role) === 'manager' && w.active !== false && this.hasPin(w));
+  /**
+   * Whether the restaurant has a manager to approve manager-only actions: one who has set a PIN, or one the owner has just reset
+   * and who has not set the new one yet. The second keeps the gate shut while they do (lib/pinResets.js); an owner's reset that
+   * nobody redeems lapses with its invite, so reception is never locked out for good by a code nobody used.
+   */
+  hasManager(now = new Date()) {
+    return this.waiters.some(w => normalizeRole(w.role) === 'manager' && w.active !== false
+      && (this.hasPin(w) || (w.owner_reset === true && new Date(w.invite_expires_at).getTime() > now.getTime())));
+  }
+
+  /**
+   * The owner's reset, collected from the cloud: the person with this name (any capitals) loses their PIN at once, becomes a
+   * manager, and can set a new PIN with the code the owner holds, whose sha256 is `codeHash`. Nobody of that name: a new manager.
+   */
+  resetByOwner({ name, codeHash }, now = new Date()) {
+    const cleanName = typeof name === 'string' ? name.trim().slice(0, 60) : '';
+    if (!cleanName) return { ok: false, error: 'The request has no name.', code: 'INVALID_NAME' };
+    if (!/^[0-9a-f]{64}$/.test(String(codeHash ?? ''))) return { ok: false, error: 'The request has no usable code.', code: 'INVALID_CODE' };
+
+    const invite = { role: 'manager', invite_hash: codeHash, invite_expires_at: new Date(now.getTime() + INVITE_TTL_MS).toISOString(), owner_reset: true };
+    const person = this.waiters.find(w => w.active !== false && w.name.toLowerCase() === cleanName.toLowerCase());
+    if (person) {
+      this.waiters = this.waiters.map(w => {
+        if (w.id !== person.id) return w;
+        const { pin_hash: _h, pin_salt: _s, pin_set_at: _t, ...rest } = w;
+        return { ...rest, ...invite };
+      });
+      this.save();
+      return { ok: true, added: false, waiter: { ...this.publicShape(person), role: 'manager' } };
+    }
+    const created = { id: 'w_' + crypto.randomBytes(4).toString('hex'), name: cleanName, ...invite, active: true, created_at: now.toISOString() };
+    this.waiters = [created, ...this.waiters];
+    this.save();
+    return { ok: true, added: true, waiter: this.publicShape(created) };
   }
 
   /** The active manager this PIN belongs to, or null. Reception types only the PIN, so every manager is tried. */
