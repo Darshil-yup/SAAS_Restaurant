@@ -1,9 +1,12 @@
 # The owner's view: setting it up
 
-A read-only page for an owner to see how the restaurant is doing from anywhere: sales, the till, stock, what guests said.
+A page for an owner to see how the restaurant is doing from anywhere: sales, the till, stock, what guests said.
 It reads the cloud copy the hub keeps and **changes nothing**; the database enforces that, not the page (migration 015).
+The one exception is **resetting a manager's forgotten PIN** (migration 026): the owner names the manager and is shown a
+one-time code to give them; the restaurant's hub clears that manager's PIN within two minutes of being online, and the
+manager sets a new one with the code on a waiter handset ("I have an invite code"). Only an owner's login may do this.
 
-**Not deployed anywhere yet.** It needs a hosted Supabase project (with migrations 001-021 applied) and a static host. The
+**Not deployed anywhere yet.** It needs a hosted Supabase project (with migrations 001-026 applied) and a static host. The
 page builds with the rest of the app (`npm run build` produces `dist/owner.html`).
 
 ## What the page can and cannot do
