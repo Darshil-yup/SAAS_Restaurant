@@ -14,34 +14,44 @@ This guide details the procedure for deploying the **LAN-First Restaurant POS Hu
 - **Subnet Reservation**: Assign a Static IP reservation for the Reception Laptop (e.g. `192.168.1.50`).
 
 ### Windows Firewall Configuration (Reception Laptop)
-On Windows, Windows Defender Firewall blocks incoming TCP connections on port `4000` by default.
-
-To allow Waiter phones to reach the hub server, run PowerShell as Administrator:
-```powershell
-New-NetFirewallRule -DisplayName "Mejwani POS Hub Server (Port 4000)" -Direction Inbound -Protocol TCP -LocalPort 4000 -Action Allow
-```
+The installer (§2) adds the rule: the hub's port, for the hub's own `node.exe`, from the local network only, on networks Windows treats as
+Private. If the restaurant's Wi-Fi is set to Public, phones cannot reach the hub; the installer says so and prints the command that makes it
+Private.
 
 ---
 
 ## 2. Server Startup & Service Management
 
-### Manual Startup
+### Installing on the reception laptop (Windows)
+Build the package on a development machine, then copy the folder to the laptop:
+```bash
+npm run build
+npm run package:hub          # makes release/kullina-hub-<version>/
+```
+On the laptop, double-click **Install Kullina Hub.cmd** in that folder and allow it to make changes. It brings its own Node, runs the hub at
+boot (before anyone signs in, on battery too), restarts it when it stops, and keeps the restaurant's data, settings and logs in
+`C:\ProgramData\Kullina\Hub`. Cloud settings and another port go on the command line (`install.ps1 -SupabaseUrl … -SupabaseAnonKey …
+-OperatorServiceUrl … -Port …`); `-DryRun` shows the plan first; `-ImportFrom <folder>` moves a hub that was run by hand. Installing a newer
+package the same way updates it and keeps the data. Everything is in the package's `README.txt`.
+
+### Signed updates
+Build a release with the signing key (kept off the repo; back it up, since a lost key means hubs can only be updated by hand):
+```bash
+npm run package:hub -- --sign <path to hub-update-signing-key.pem>   # or KULLINA_UPDATE_SIGNING_KEY=<that path>
+```
+Besides the folder, `release/` gets `kullina-hub-<version>.tar.gz` and `latest.json`; put both at one https address. Install with
+`install.ps1 -UpdateUrl <that address>` and the "Kullina Hub Updater" task (SYSTEM, daily at 04:00 and after boot) installs each newer
+release signed with the key, keeping the data. What it did or refused is in `C:\ProgramData\Kullina\Hub\logs\update.log`.
+
+### Manual Startup (development)
 ```bash
 cd /path/to/SAAS_Restaurant
 npm run build
 npm run hub
 ```
 
-### Auto-Start on Windows Boot (pm2 or nssm)
-To ensure the hub server restarts automatically if the laptop reboots:
-
-Using `pm2`:
-```bash
-npm install -g pm2
-pm2 start hub_server/server.js --name "mejwani-pos-hub"
-pm2 save
-pm2 startup
-```
+### Auto-Start on Windows Boot
+The installer above does this. (`pm2 startup` does not support Windows, which is why the earlier pm2 instructions are gone.)
 
 ---
 

@@ -1,0 +1,44 @@
+/* EXPERIMENT (reception, hub dashboard, kitchen display, station screens, waiter handset, owner view, operator console, diner menu, booking page, super admin console): Playfair (SIL OFL 1.1) for display, heading and title text, in place of Cabinet Grotesk. Body text stays
+   Instrument Sans. Remove the imports in the admin, dashboard, kitchen, station, waiter, owner, ops, diner and reserve *_main.jsx files and admin_web/src/main.jsx (and the Playfair entries in admin_web/vite.config.js FONTS) to undo. */
+@font-face {
+  font-family: 'Playfair';
+  src: url('/fonts/Playfair-Variable.woff2') format('woff2');
+  font-weight: 300 900;
+  font-stretch: 87.5% 112.5%;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Playfair';
+  src: url('/fonts/Playfair-Italic-Variable.woff2') format('woff2');
+  font-weight: 300 900;
+  font-stretch: 87.5% 112.5%;
+  font-style: italic;
+  font-display: swap;
+}
+
+/* The design system's display/heading/title classes read --font-display. As :root:root, because the build can load this file before the
+   design system's tokens, whose plain :root would otherwise win. */
+:root:root {
+  --font-display: 'Playfair', Georgia, 'Times New Roman', serif;
+}
+
+/* Tailwind bakes the heading font into the `font-heading` class at build time, so it is set here too. `typography-heading-*`
+   (super admin, operator console, owner view) is defined nowhere in the design system, so those titles fell back to the body font. */
+.font-heading,
+[class*='typography-heading'] {
+  font-family: 'Playfair', Georgia, 'Times New Roman', serif;
+}
+
+/* Playfair's default figures are old-style (a 0 reads like an o); figures in headings and stats should stand full height. */
+.font-heading,
+[class*='typography-heading'],
+[class*='typography-display'],
+[class*='typography-title'],
+[class*='typography-rating'] {
+  font-feature-settings: 'lnum' 1;
+  /* Tight setting: Playfair's open default spacing reads loose at heading sizes. */
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+}
