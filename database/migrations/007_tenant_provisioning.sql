@@ -102,7 +102,7 @@ CREATE OR REPLACE FUNCTION public.provision_restaurant(
 RETURNS TABLE (restaurant_id UUID, pairing_code TEXT, slug TEXT, trial_ends_at TIMESTAMPTZ)
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = public, extensions, pg_temp
 AS $$
 DECLARE
     v_id    UUID;

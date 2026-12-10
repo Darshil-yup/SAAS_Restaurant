@@ -75,7 +75,7 @@ CREATE FUNCTION public.provision_kitchen_staff(
 RETURNS UUID
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = public, extensions, pg_temp
 AS $$
 DECLARE
     v_uid          UUID := auth.uid();
@@ -146,7 +146,7 @@ CREATE OR REPLACE FUNCTION public.set_hub_provisioning_secret(
 RETURNS VOID
 LANGUAGE SQL
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = public, extensions, pg_temp
 AS $$
     UPDATE public.restaurants
        SET hub_provisioning_secret_hash = crypt(p_secret, gen_salt('bf'))
