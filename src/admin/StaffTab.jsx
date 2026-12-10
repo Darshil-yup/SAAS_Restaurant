@@ -190,9 +190,9 @@ export function StaffTab({ notify }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-border/70 bg-card px-5 py-4">
         <div>
-          <div className="text-xs uppercase tracking-wide text-muted-foreground">Staff &amp; devices</div>
+          <div className="text-xs font-medium text-muted-foreground">Staff &amp; devices</div>
           <div className="mt-1 text-sm" aria-live="polite">{staffSummary(staff, devices)}</div>
         </div>
         <Button className="h-10" onClick={() => setDialog({ type: 'add' })}>
@@ -200,8 +200,8 @@ export function StaffTab({ notify }) {
         </Button>
       </div>
 
-      <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4" aria-labelledby="staff-h">
-        <h2 id="staff-h" className="typography-title-md">Staff</h2>
+      <section className="flex flex-col gap-3 rounded-[14px] border border-border/70 bg-card p-5" aria-labelledby="staff-h">
+        <h2 id="staff-h" className="font-heading text-lg font-semibold tracking-tight">Staff</h2>
         {live.length === 0 ? (
           <EmptyState icon={Users} title="Nobody on the list yet">
             Add someone and read them the invite code. They choose their own PIN, so you never have to know it.
@@ -213,6 +213,10 @@ export function StaffTab({ notify }) {
               const removed = person.active === false;
               return (
                 <li key={person.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5" aria-label={person.name}>
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span aria-hidden="true" className={removed ? 'flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary font-heading font-bold text-muted-foreground' : 'flex size-10 shrink-0 items-center justify-center rounded-full bg-accent font-heading font-bold text-primary'}>
+                      {String(person.name || '?').trim().charAt(0).toUpperCase()}
+                    </span>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className={removed ? 'truncate font-semibold text-muted-foreground line-through' : 'truncate font-semibold'}>{person.name}</span>
@@ -220,6 +224,7 @@ export function StaffTab({ notify }) {
                       <Badge variant="outline" style={toneStyle(status.tone)}>{status.label}</Badge>
                     </div>
                     <div className="text-sm text-muted-foreground">{status.detail}</div>
+                  </div>
                   </div>
                   {!removed && (
                     <div className="flex flex-wrap gap-2">
@@ -251,10 +256,10 @@ export function StaffTab({ notify }) {
         )}
       </section>
 
-      <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4" aria-labelledby="devices-h">
+      <section className="flex flex-col gap-3 rounded-[14px] border border-border/70 bg-card p-5" aria-labelledby="devices-h">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 id="devices-h" className="typography-title-md">Devices</h2>
+            <h2 id="devices-h" className="font-heading text-lg font-semibold tracking-tight">Devices</h2>
             <p className="text-xs text-muted-foreground">
               Handsets and station screens that have been let onto this hub. Removing one refuses it on its very next request.
             </p>

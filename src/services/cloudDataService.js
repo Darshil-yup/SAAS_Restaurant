@@ -9,7 +9,11 @@ export const isCloudConfigured = () => {
   return Boolean(url && !url.includes('example.supabase.co'));
 };
 
-export const fetchCloudDashboardData = async (restaurantId = '11111111-1111-1111-1111-111111111111') => {
+// Always for a named restaurant: there is no default, so a dashboard that does not know its restaurant reads nothing rather than the demo one.
+export const fetchCloudDashboardData = async (restaurantId) => {
+  if (!restaurantId) {
+    return { ok: false, error: 'No restaurant to read: open the dashboard on the restaurant\'s network once so it learns which restaurant it belongs to.' };
+  }
   if (!isCloudConfigured()) {
     return { ok: false, error: 'Supabase URL not configured for cloud remote mode' };
   }
@@ -68,12 +72,8 @@ export const fetchCloudDashboardData = async (restaurantId = '11111111-1111-1111
     return {
       ok: true,
       data: {
-        restaurant: restaurant || {
-          id: restaurantId,
-          name: 'Hotel Mejwani (Cloud Remote)',
-          city: 'Nagpur',
-          currency: '₹'
-        },
+        // restaurant_id is what the hub reports too, so the page reads one field whichever source answered.
+        restaurant: { ...(restaurant || { id: restaurantId, name: null, currency: '₹' }), restaurant_id: restaurantId },
         tables,
         active_tickets: activeTickets,
         completed_tickets: completedTickets,
@@ -94,15 +94,17 @@ export const fetchCloudDashboardData = async (restaurantId = '11111111-1111-1111
 };
 
 export const subscribeCloudRealtime = (restaurantId, onUpdate) => {
-  if (!isCloudConfigured()) return () => {};
+  if (!restaurantId || !isCloudConfigured()) return () => {};
 
+  // Only this restaurant's rows: without the filter every change the login can see would wake the page.
+  const filter = `restaurant_id=eq.${restaurantId}`;
   try {
     const channel = supabase
       .channel(`cloud-dash-${restaurantId}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => {
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders', filter }, () => {
         onUpdate();
       })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'tables' }, () => {
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'tables', filter }, () => {
         onUpdate();
       })
       .subscribe();

@@ -8,6 +8,7 @@ this roadmap is scoped to any single tenant.
 Legend: ✅ shipped · 🟡 partial · ⬜ not started · 🚧 planned and specified · 🔬 R&D, only on sign-off · ❌ blocked on a person or an outside party
 
 **Last reconciled against the code:** 2026-10-28 for Phases 4-7 of the super admin console (§4.9a, M5), 2026-10-27 for Phases 2 & 3, 2026-10-26 for Phase 1, the bill history and Phase 0 gates; 2026-10-25 for §4.9 (the super admin plan below); the rest 2026-10-24 (M1 and M2 complete, M3 mostly
+**Last reconciled against the code:** 2026-12-03 for §3a (what production needs, console by console); 2026-10-26 for Phase 1 of the super admin console (§4.9a), the bill history and the Phase 0 gates; 2026-10-25 for §4.9 (the super admin plan below); the rest 2026-10-24 (M1 and M2 complete, M3 mostly
 built, M4 mostly built). Between 2026-09-19 and 2026-10-13 the file lived on an
 unmerged `docs/roadmap` branch, so §6's maintenance rule could not be followed and
 the document fell a full two milestones behind. It is on the working line now, and
@@ -66,9 +67,9 @@ guest ordering, repeat-visit recognition, reservations with staff-sent reminders
 a public page where a guest asks for a table, and a reward for coming back that the
 restaurant sets itself.
 
-Automated coverage is **2041 hub tests across 98 files** (pure rules plus live
+Automated coverage is **2348 hub tests across 110 files** (pure rules plus live
 hub fixtures that boot a real server against a throwaway data directory) and
-**1277 frontend tests** (Vitest + Testing Library in jsdom; 165 of them on the admin console's page) on the diner page and
+**1442 frontend tests** (Vitest + Testing Library in jsdom; 293 of them on the admin console's page) on the diner page and
 its basket, the booking page a guest asks for a table on, the station screens, device enrolment, every reception admin tab
 (Menu and its item editor, the menu importer, Tables, Bookings, Cash, Sales,
 Stock, Kitchen, Printers, Staff, Feedback, Plan, ledger repair, guest ordering),
@@ -281,6 +282,8 @@ drives a real browser in CI.
   `.type-*` and `.typography-*` class aliases; status colour palettes
   (green / amber / blue / rust); JetBrains Mono for numerics.
 - ✅ 40+ restaurant-oriented UI components.
+- ✅ The consoles' new look (2026-11-28, `report_2026-11-28_003000_console_redesign.md`): hub dashboard, reception, kitchen display, station screens and waiter handset share white cards on a soft floor, Cabinet Grotesk figures, Brand Dark segments, links between consoles, entrance motion and five meaningful loops (`kl-*` in `src/index.css`), all off for reduced motion. **Open:** dark mode and live motion on the three service consoles not yet looked at; dialogs, the diner page and the owner view not redone.
+- 🧪 Experiment on all eight consoles and both guest pages (2026-12-03; owner view, operator console, diner menu and booking page added 2026-12-04; heading font, corner scale and the dark palette made to win the stylesheet order 2026-12-05; `report_2026-12-03_010000_vanilla_playfair_corners.md`): vanilla palette with a black, high-contrast dark theme, Playfair headings, hard corners (2–16px), in `src/admin/{vanilla,playfair,corners}.css`. **Open:** decide whether it replaces the brand look (and update the style guide if so); Playfair is WOFF2 since 2026-12-05 (631 KB upright, 709 KB italic, from 1.7 MB each); a Latin-only subset would cut it further, at the cost of the other scripts Playfair covers.
 - ✅ The base reset for `button` is in Tailwind's `base` layer (2026-10-26). It used to sit outside any layer and beat every utility, so the default `Button` and the operator console's buttons were unfilled; pinned by `hub_server/test/designSystemCss.test.mjs`. Looked at across the product's screens the same day (`report_2026-10-26_190000_design_system_button_layer.md`): `/ops` "Open console" is now filled and the station sound toggle gains an outline; reception and owner are unchanged (they already worked around it in `admin.css`). **Open:** the `:focus-visible` rule in the same file is still unlayered and squashes a focused button's corners to 4px on kitchen, station, waiter and ops.
 
 ### Documentation & process
@@ -289,7 +292,7 @@ drives a real browser in CI.
   `CHANGELOG.md`, `CONTRIBUTING.md` and `docs/pilot-report-template.md` (§4.10).
 - ✅ Timestamped audit log in `Darshil_docs/reports/` (per-change what/why
   + test cases; every change lands with a report).
-- ✅ Hub regression suite (2041 tests at the last count, §1): fixtures on
+- ✅ Hub regression suite (2348 tests at the last count, §1): fixtures on
   hub-chosen ports with a stale-hub guard. Safety rules are mutation-checked:
   each is broken on purpose and the suite must notice.
 - ✅ CI (GitHub Actions): `npm test` + `npm run build` on Node 20/22 for
@@ -314,7 +317,9 @@ drives a real browser in CI.
   another's and changes nothing. **What is still open:** it is not deployed (it
   needs a hosted Supabase project and a static host); bookings are not on it;
   password reset and SSO are not built; a login belongs to one restaurant; and on
-  the reception laptop a person's role is still stored but not enforced (§4.7).
+  the reception laptop only the manager role is enforced, as a PIN in front of voids,
+  refunds, cancelling and staff changes (§4.7). Its one write is the owner resetting
+  a forgotten manager PIN (migration 026).
   Building it found that **a freshly provisioned restaurant's hub could never
   pair**: it looked the restaurant up before it was bound and row-level security
   hid the row. Fixed in 015 (`restaurant_for_pairing_code()`), with the hub
@@ -332,8 +337,8 @@ drives a real browser in CI.
   done and is refused everything else -- placing orders, every bill route, staff,
   the plan. Default-deny: a route is closed to it until someone opens it, and the
   five that are open are pinned by a test. Devices enrolled before this keep full
-  authority. What remains is in §4.7. The reception Kitchen Display still sends no
-  token, so it only works on the reception laptop itself.
+  authority. What remains is in §4.7. The Kitchen Display enrols with a `kitchen`
+  token too when it is opened anywhere but the reception laptop (2026-12-04).
 - 🟡 **Billing replication is proven as far as it can be without a cloud**: bills
   and cash-ups push to the cloud (005, 006), a boot backfill carries up anything
   the cloud has not confirmed, and a hub with an empty or partial ledger restores
@@ -425,7 +430,59 @@ drives a real browser in CI.
   checking, a kitchen-feed payload that lost its `id` so the board would have
   ignored new orders. Two flakes were root-caused rather than retried: a test
   cleaning up a directory the sync queue was still writing into, and timestamps
-  compared across two Windows processes whose clocks differ by a tick.
+  compared across two Windows processes whose clocks differ by a tick. A third
+  (2026-12-04): the Kitchen Display's connection-light and live-feed tests failed
+  now and then under load because a closed display still reconnected three seconds
+  later, and that ghost socket turned up in whichever test was running.
+
+---
+
+## 3a. Going live: what production needs that is not built
+
+Assessed 2026-12-03, console by console. Not features: what stands between the code and a paying restaurant using it live. **Three
+things gate launch more than any feature:** the hosted Supabase and Razorpay runs, public hosting for the cloud pieces, and a way to
+install and update hubs.
+
+**Blocks launch, shared:**
+- ⬜ **Hosted Supabase**: migrations 004–027 run and `npm run cloud:check` (G0-1), with backups. Every cloud feature is proven on PGlite only.
+- ⬜ **Razorpay live**: keys, plan ids and a public webhook address (G0-2).
+- ⬜ **Public HTTPS hosting** for the operator service (signup, webhooks, booking page, `/ops`) behind a rate-limiting proxy; the super admin
+  console and `admin_api`, separately (I10); the owner view as a static site; the alert worker as a running process (it has no entry point yet).
+  Secrets (service key, Razorpay) held by the operator service's host.
+- 🟡 **Hub installer and updates** (§4.9): ✅ the installer is built (2026-12-04): its own Node, auto-start at boot, restart when it stops, firewall
+  rule, data kept apart from the program; installed, updated and removed with administrator rights on a real laptop (two update bugs found and fixed on the way); not yet through a reboot. ✅ Signed updates (2026-12-05): a
+  SYSTEM task fetches `latest.json` from the hub's `UPDATE_URL` daily and at boot, installs a newer package only when it is signed with
+  Kullina's Ed25519 key, and refuses older or tampered ones; tried for real on a laptop. ⬜ Nowhere hosts the releases yet, so no `UPDATE_URL`.
+- ❌ **Restaurant bills are not valid GST tax invoices yet** (G0-3): no GSTIN, HSN/SAC, IGST path or financial-year number series. Needs a CA's
+  answers; it blocks the reception and kitchen bill screens, not only Kullina's own invoicing (Phase 5).
+- ⬜ **Terms, privacy policy, licence**: guest phone numbers and feedback are stored, so India's DPDP Act applies; the LICENSE is deferred (§4.10).
+
+**Console by console** (blocks launch / can follow):
+- **Reception**: ✅ manager PIN before money actions (2026-12-04, §4.7): once the restaurant has a manager, voiding, refunding,
+  cancelling the subscription and changing staff ask for their PIN / the Bookings "Change" buttons (§4.6).
+- **Hub dashboard**: ✅ fixed 2026-12-03. It read the hub at a fixed port 4000 and watched and read the cloud for the demo restaurant's
+  id; it now reads the hub that served it (`hubBase()`, as reception), remembers the restaurant the hub reports
+  (`kullina_dashboard_restaurant`), uses only that for the cloud fallback and its live updates (filtered to that restaurant), guesses none
+  when it has never seen its hub, and no longer falls back to the demo name or pairing code. 10 tests. Not run against a hosted cloud.
+- **Kitchen display**: ✅ token fixed 2026-12-04. Opened anywhere but the reception laptop, it now asks once for the enrollment code and
+  enrols as a `kitchen` screen, as a station tablet does, and sends that token on every request and on the live feed; a revoked token is
+  dropped and the code asked for again. Such a screen shows the board and its buttons; its bill buttons are refused by the hub with the
+  hub's own words, by design (bills stay with reception and handsets). The reception laptop is unchanged and sends no token. 6 tests; enrolled and used on a scratch hub with loopback trust off /
+  line-level cancel, waste after cooking.
+- **Waiter handset**: *to verify*: installing the app and the camera QR scanner normally need HTTPS, and the hub serves `http://` on the
+  restaurant's network; confirm how pilots run it / an automated QR-scanner test, the table timer that counts minutes forever.
+- **Station screens**: nothing found / a theme switch.
+- **Super admin console**: no founder has signed in (needs hosted Supabase and MFA); alerts reach no one until P2-3 (channel) and P2-5
+  (watcher) exist, so a dead hub goes unnoticed / Phases 3–7.
+- **Owner view**: not deployed; no password reset / more than one restaurant per login, SSO.
+- **Booking page**: ✅ opening hours and closed dates (2026-12-04, §4.6): reception sets them, the page lists them and a request outside them is
+  refused. ✅ a captcha (Cloudflare Turnstile, 2026-12-04), on once the operator service has its two keys. Still blocks launch: getting
+  those keys / verifying a guest's number. ✅ a guest whose phone is in another zone (2026-12-04): the time typed is the restaurant's.
+- **Diner menu**: nothing for menu and ordering / paying from the phone (needs the decision on whose Razorpay account), points and tiers.
+- **Operator console**: usable as an interim (one shared token, no names) / retire once the super admin console runs on a hosted project.
+- **Signup**: none, restaurants can be onboarded by the operator / a public signup page with captcha and email verification.
+
+Also kept as a shareable page with the console sync plan: <https://claude.ai/artifact/7zLT8Rn9nH59K52ixGBk1t> (private to its owner until shared).
 
 ---
 
@@ -576,7 +633,7 @@ milestones (§5) when a theme is pulled into a release.
   was never used cannot be cancelled (nothing was authorised); it lapses. A plan can
   be switched only once the first payment has gone through. Anyone at the reception
   laptop can start or cancel, because the hub speaks as the restaurant's `kitchen`
-  identity and there is no manager PIN in front of it. There is no public signup page
+  identity. Cancelling asks for a manager's PIN once the restaurant has a manager (§4.7); starting or switching does not. There is no public signup page
   (needs a captcha, email verification and a host).
 
 ### 4.5 Customer-facing surfaces  🟡
@@ -676,13 +733,35 @@ milestones (§5) when a theme is pulled into a release.
   operator service and the hub were mutation-checked (several hundred mutants: the survivors
   were real gaps, closed, a few redundant lines, removed, and a handful equivalent). See
   `docs/OPERATOR_SERVICE.md`.
-- ⬜ **Still open on the page**: no captcha and no verification of the number (a determined
-  person can fill a restaurant's inbox up to its cap); put the service behind a proxy that
-  rate-limits it before publishing the address widely. **The page does not know a
-  restaurant's opening hours or closed days**, so a guest can ask for a table at a time the
-  restaurant is shut and staff have to decline it: opening hours and closed dates are not
-  built (they would need a setting, a copy of it in the cloud for the page to read, and a
-  check in the hub). Guests on one wifi or mobile network share an address and so the
+- ✅ Opening hours and closed dates for the page (2026-12-04, migration 027). In the Bookings tab, under Online
+  booking requests, reception sets the times a guest may ask for, day by day (up to three sets a day, a set may run
+  past midnight and belongs to the day it starts on), and dates the restaurant is closed. The hub checks them, adds
+  its own time zone (the reception laptop's clock is the restaurant's) and keeps them on the page's row in the cloud;
+  the operator service refuses a request outside them, and the guest's page lists them and says so before sending.
+  None set is any time, as before. Changing them needs the internet, like switching the page on. Hours the service
+  cannot read are ignored rather than turning every guest away. Rules in `hub_server/lib/openingHours.js`, shared by
+  all three. 9 tests on the rules, 15 hub and service tests, 1 on the real schema, 11 on the screens.
+- ✅ A guest in another time zone (2026-12-04). The time typed on the page is the restaurant's clock, in the zone
+  that comes with its hours: the notice and how far ahead are counted from the restaurant's now, the field's earliest
+  and latest times are on its clock, the request is sent as that moment, and when the phone's clock reads differently
+  the field says "Times are <restaurant>'s local time (<zone>)". Before, the page read the time on the phone's clock
+  and the service on the restaurant's, so the two could disagree. `instantFor` in `hub_server/lib/openingHours.js`.
+  1 rule test, 4 page tests; checked in a browser on a phone in India against a New York restaurant on the real
+  operator service (19:30 typed was stored as 00:30 UTC). Without hours the page keeps the phone's clock.
+- ✅ A captcha on the page (2026-12-04): Cloudflare Turnstile (free). With `TURNSTILE_SITE_KEY` and
+  `TURNSTILE_SECRET_KEY` set on the operator service, the page shows Cloudflare's widget and the service
+  takes a request only with a token Cloudflare accepts (`signup_server/lib/turnstile.js`). It fails closed:
+  if Cloudflare cannot be asked, the guest is told to try again or phone. Checked after the form, so a guest
+  fixing a mistake keeps their token, and before the turns are counted, so a failed check costs none. The
+  page's content-security policy lets in Cloudflare's script and frame only when the check is on. Without the
+  keys the page is as before and the service warns at start. 12 hub tests, 6 on the page; tried in a real
+  browser with Cloudflare's test keys, which made a real verification call.
+- ⬜ **Still open on the page**: no Turnstile keys yet (an account with Cloudflare, and the page's
+  public address as the widget's hostname); no verification of the number (a determined person
+  with many numbers can still fill a restaurant's inbox up to its cap); put the service behind a
+  proxy that rate-limits it before publishing the address widely. A restaurant with no hours set
+  sends no time zone, so there a guest abroad is still read on their phone's clock. Staff taking a booking at reception are not held to the
+  hours, and a request already waiting is not re-checked when the hours change. Guests on one wifi or mobile network share an address and so the
   limits, which are deliberately modest constants in `signup_server/lib/bookingPage.js`,
   not settings. Migration 020 has not run on a hosted project, and nothing has been run
   against the real cloud.
@@ -723,9 +802,32 @@ milestones (§5) when a theme is pulled into a release.
   staff member and shown to reception, **the cloud enforces them for owners and
   managers** (read-only; only the hub's `kitchen` identity writes, migration
   015), and **the hub now keeps every money decision off the waiters' handsets**
-  (void, refund, settle, split, discount: reception only). What is not done is a
-  role *at* the reception laptop: whoever is signed in there can still void or
-  refund, with no manager PIN and no cashier/manager split.
+  (void, refund, settle, split, discount: reception only). At the reception
+  laptop a **manager's PIN** now approves voiding and refunding a bill, cancelling
+  the subscription and every change to the staff list (2026-12-04,
+  `lib/managerPin.js`). The hub asks with 403 `MANAGER_PIN_REQUIRED`; reception's
+  pages show one masked prompt and resend with `X-Manager-Pin`, and the bill
+  records the approving manager (`voided_by`, `refund_by`), not what the screen
+  sent. Staff changes are included so nobody can make themselves a manager. Five
+  wrong PINs a minute lock it for a minute. **Not done:** a restaurant with no
+  manager is not asked (that is how the first one is added); settling, splitting,
+  discounts, menu prices and device revocation are not behind it; and the PIN is 4
+  digits, so the lockout slows guessing rather than stopping it. 11 hub tests
+  (`managerPin.test.mjs`), 5 page tests (`services/managerPin.test.jsx`).
+- ✅ **The owner resets a forgotten manager PIN** from the owner view (2026-12-04,
+  migration 026, `lib/pinResets.js`, `src/owner/ManagerPinReset.jsx`). The page
+  makes a one-time code, shows it to the owner once and sends only its sha256;
+  the hub collects the request every two minutes, clears that manager's PIN and
+  lets them choose a new one with the code on a waiter handset ("I have an invite
+  code"). No PIN or PIN hash is ever in the cloud, and the code's hash is readable
+  by no login: the hub is handed it by `pending_manager_pin_resets()`, which
+  answers only its own `kitchen` identity, and wipes it as it settles the request.
+  Only an owner may ask (not a manager); a name nobody has becomes a new manager;
+  while the reset is unredeemed the manager PIN gate stays shut, for a week at
+  most. **Not done:** migration 026 has not run on a hosted project, the owner
+  view is not deployed, and the owner types the name (the staff list is not in
+  the cloud). 8 tests on a real Postgres engine (`managerPinReset.test.mjs`), 5
+  page tests (`OwnerApp.test.jsx`).
 - ✅ Role-scoped device tokens: a station tablet enrols with a `kitchen` token
   that can read the board and mark tickets and stations done, and is refused
   everything else with 403 `DEVICE_SCOPE`. Default-deny -- `requireDevice` refuses
@@ -802,6 +904,38 @@ milestones (§5) when a theme is pulled into a release.
   table scrolls sideways. **The plan to close all of this is the super admin console below.**
 - ✅ One-click hub installer for Windows (`deploy/windows/install-hub.ps1`, auto-start service, firewall rule, status & uninstaller preserving data) — M3 · PR 20 (2026-10-27).
 - ⬜ Signed auto-updates for the hub binary.
+- 🟡 **The Windows installer (2026-12-04, `hub_server/installer/`, `hub_server/supervisor.js`, `npm run package:hub`)**. `npm run build && npm run package:hub` makes `release/kullina-hub-<version>/`: this machine's `node.exe`, the hub, the built
+  pages and only the six packages the hub imports (and theirs, copied from `node_modules`, so the build is offline), with a manifest; 114 MB,
+  90 of them Node. On the laptop, "Install Kullina Hub.cmd" asks for administrator rights and `install.ps1`: copies the program to
+  `C:\Program Files\Kullina Hub` (the version before kept as `.previous`); keeps the data, `.env` and logs in `C:\ProgramData\Kullina\Hub`, readable
+  by administrators, SYSTEM and LOCAL SERVICE only (set by SID, so any language of Windows); registers a Task Scheduler task that runs the
+  supervisor at boot as LOCAL SERVICE, before anyone signs in and on battery (a power cut), with no time limit; adds a firewall rule for the
+  hub's port, for its own `node.exe`, from the local subnet only, on Private and Domain networks, and says so when the Wi-Fi is Public; refuses
+  when another program holds the port (a hub still run by hand); starts the hub and waits for it to answer. `-ImportFrom` moves a hub run by
+  hand (its `hub_server\data` and `.env`) into an empty home; `-DryRun` prints the plan and changes nothing. `uninstall.ps1` removes the task,
+  the rule and the program and keeps the data unless `-RemoveData`. The supervisor runs the hub as a child, restarts it after 2 s doubling to
+  a minute (back to 2 s after 5 minutes up), and writes its output to `logs\hub.log`, rolled at 5 MB, five kept. Task Scheduler rather than
+  a Windows service, which would need a third-party wrapper (nssm, WinSW). 8 tests: every import is packed, the package runs from a folder
+  with no node_modules above it, nothing private is in it, the scripts parse and the dry run changes nothing. Run by hand from a package: the
+  hub read the home's `.env`, and killed, was back in 2 seconds. Tried with administrator rights on a real laptop (2026-12-04): a fresh install worked (the task at boot as LOCAL SERVICE, on battery, no time limit; the rule: port, local subnet, the hub's node.exe, Private and Domain; the home readable by administrators, SYSTEM and LOCAL SERVICE only; the page answering; the hub back 8 seconds after it was killed), and the uninstall removed the task, the rule and the program. It found two bugs in an update, both fixed: the program folder was renamed before Windows had let go of node.exe, so the update failed with the hub stopped (it now waits for the processes to end, retries for 15 seconds, and if it still cannot swap, puts the old version back and starts it; any other failure after the hub is stopped starts it again too); and the permissions were applied file by file to a home that already had files, which left them unreadable to everyone, an administrator included (now set on the folder only, and what is inside is reset to inherit). Rerun the same day on the same laptop, all passed: a fresh install; the hub killed and back; an update with a file in the program folder held open, which stopped with a message, left nothing behind and the hub running; a real update, which kept the port, the data and the version before, and left the files inheriting the home's permissions (an administrator can read `.env`); and the uninstall, which removed the task, the rule, the program and the home (it now also removes `C:ProgramDataKullina` when that is left empty). **Open:** a reboot of a laptop with the hub installed has not been tried (the task is a boot trigger, and was started by hand); USB printing as LOCAL SERVICE not tried; Node's own licence text should ship
+  beside `node.exe` (the official zip has it, this machine's install does not); the cloud address is passed by hand (`-SupabaseUrl`,
+  `-SupabaseAnonKey`) until there is a hosted project to bake in; the laptop's sleep settings are not touched; a fresh home still pairs to
+  the demo restaurant, as the hub always has.
+- ✅ **Signed auto-updates for the hub** (2026-12-05; `hub_server/lib/hubUpdate.js`, `hub_server/lib/updateKey.js`, `hub_server/updater.js`,
+  `hub_server/installer/update.ps1`). `npm run package:hub -- --sign <key.pem>` also writes `kullina-hub-<version>.tar.gz` and `latest.json`
+  (version, build time, Node, file, size, SHA-256, Ed25519 signature over those fields; Node's own crypto, no new dependency). The private key
+  is kept off the repo on the build machine (it must be backed up); the public key is built into the hub. `install.ps1 -UpdateUrl <https
+  address>` saves `UPDATE_URL` and registers "Kullina Hub Updater" as SYSTEM, daily at 04:00 and 3 minutes after boot. It runs `update.ps1`,
+  whose `updater.js` takes a release only when it is signed with the built-in key, built later than the installed one (so an old signed
+  release cannot be replayed), exactly the size and hash signed, and carries a matching manifest; it unpacks it beside the program (writable
+  only by administrators) and runs that package's own `install.ps1`, which keeps the data and the version before. Anything refused is noted
+  in `home\logs\update.log` and leaves nothing behind. https only, or plain http to the laptop itself. 19 tests. Tried with administrator
+  rights on a real laptop: install, an update from a local address to a newer release signed with the real key (data and settings kept, the
+  old version kept as `.previous`, the hub answering), a tampered release refused, and the uninstall (which now removes the update task too).
+  It found that `update.ps1` and `uninstall.ps1` lost their own folder when run with `-File` (an advanced script has no `$PSScriptRoot` while
+  its defaults are worked out), so double-clicking "Uninstall Kullina Hub.cmd" had been failing; fixed and tested. **Open:** nowhere hosts
+  the releases yet; a hub installed by hand from a folder is not checked against the key; a server that keeps serving an old `latest.json`
+  holds a hub back without its knowing; replacing the key needs an update signed with the old one first.
 
 #### 4.9a Super admin console: the plan  🚧
 
@@ -851,8 +985,8 @@ subscription length (out of scope for the console); D8 the tamper-evident-ledger
 
 **Never built without a new written decision:** anything that edits, voids or reissues a tenant's bills, invoices, cash-ups or guests;
 impersonation; tenant revenue dashboards or benchmarking; bulk operations on tenant financial data; shared admin accounts or static tokens
-as the long-term auth; auto-suspension that blocks service; a CRM, ticket inbox or status page; fleet-wide hub release rollout (it waits
-on the installer and auto-update above).
+as the long-term auth; auto-suspension that blocks service; a CRM, ticket inbox or status page; fleet-wide hub release rollout (the installer and
+signed updates above are built; a staged rollout across restaurants is not).
 
 **Checked against the repo on 2026-10-25, before anything is built (the sheet's own §14 list is still to be answered in full):**
 - *Next free migration was 022* (the last was `021_ops_console.sql`), as the sheet expected. **022 was taken on 2026-10-26 by `022_invoice_events.sql`** (G0-4), so the admin console's tables start at 023.
@@ -915,6 +1049,7 @@ The product can onboard a new restaurant without engineering.
   switch / cancel flow are built and tested against stand-ins (2026-10-23). There
   are no keys, and Razorpay has never been called for real.
 - ✅ PR 20 — the fleet view is built (operator console, 2026-10-24) and the one-click Windows hub service installer is built (`deploy/windows/`, 2026-10-27).
+- 🟡 PR 20 — the fleet view is built (the read-only operator console, 2026-10-24); the Windows installer is built and was installed, updated and removed on a real laptop (2026-12-04); signed updates are not built.
 - 🟡 4.10 CHANGELOG and CONTRIBUTING are written; LICENSE is the owner's call, deferred to later (2026-10-26).
 
 ### M4 — Customer surfaces  🟡
@@ -947,6 +1082,8 @@ proven against a hosted project or only a stand-in.
   - [x] Phase 5: billing ops, MRR & churn metrics, dunning queue, and internal signed routes (`027_admin_billing.sql`, `internalAdminRoutes.js`, `BillingOps.jsx`; invoicing 🔒 on CA answer D5).
   - [x] Phase 6: in-console provisioning, 8-step go-live checklist, KOT routing diagnostic, partner reports (migration 028, `OnboardingBoard.jsx`).
   - [x] Phase 7: compliance desk, DPDP data subject requests, legal & authority register, quarterly access review, backup & restore posture report (migration 029, `ComplianceDesk.jsx`).
+- 🟡 Phase 2 (alerting), started 2026-10-27: **P2-2, the alert engine, is ✅** (`Darshil_docs/reports/report_2026-10-27_120000_alert_engine.md`): six rules, the open/acknowledged/resolved lifecycle, escalation (every 10 minutes, three times, then flagged), quiet hours (a P2 never pages 22:00-08:00 India time), migration 024 with the worker's own database role, and the worker's pass; on a real Postgres engine and stand-ins only. **Nothing sends a message yet and there is no entry point to run the worker** (P2-3); **P2-4, the alerts inbox, is ✅** (`Darshil_docs/reports/report_2026-10-27_160000_alerts_inbox.md`): the API routes and the console's Alerts place, so alerts can now be seen and acknowledged or resolved by a person, each with a reason of at least ten characters. **P2-1, one restaurant's timeline, is ✅** (`Darshil_docs/reports/report_2026-10-28_170000_tenant_timeline.md`): migration 025, the API route, the event words and the page's Timeline, with kinds filtered in the database and the inbox's restaurant names opening the page. P2-3 and P2-5 are 🚧. Open question for P2-3: a one-tap acknowledge link has no room for the 10-character reason invariant I4 requires.
+- 🚧 Phases 3-7 as in the table in §4.9a; Phase 5 invoicing is ❌ on a CA's answer.
 
 ---
 

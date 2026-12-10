@@ -509,3 +509,120 @@ test('if the page has not been built the service says so rather than failing odd
     assert.match(await r.text(), /built/i);
   } finally { await app.stop(); }
 });
+
+// --- opening hours ---------------------------------------------------------------------------------------------------------
+// NOW is Friday 23 October 2026, 15:30 in Kolkata. at(5) is 20:30 that evening, at(2) is 17:30, at(29) is 20:30 on Saturday.
+
+const FRIDAY_NIGHTS = { time_zone: 'Asia/Kolkata', days: { sun: [], mon: [], tue: [], wed: [], thu: [], fri: [['19:00', '23:00']], sat: [['19:00', '23:00']] }, closed: ['2026-10-24'] };
+const withHours = hours => bookingPages.map(p => (p.restaurant_id === 'r-uuid' ? { ...p, hours } : { ...p }));
+
+test('the page is told the restaurant\'s opening hours when it has set them, and nothing when it has not', async () => {
+  const app = await serve({ cloud: memoryCloud({ restaurants, bookingPages: withHours(FRIDAY_NIGHTS) }) });
+  const plain = await serve();
+  try {
+    assert.deepEqual((await json(await app.info())).hours, FRIDAY_NIGHTS);
+    assert.equal('hours' in (await json(await plain.info())), false);
+  } finally { await app.stop(); await plain.stop(); }
+});
+
+test('a request for a time the restaurant is shut, or a date it is closed, is refused on the time and not stored', async () => {
+  const app = await serve({ cloud: memoryCloud({ restaurants, bookingPages: withHours(FRIDAY_NIGHTS) }) });
+  try {
+    for (const hours of [2, 29]) {
+      const r = await app.ask(good({ at: at(hours) }));
+      const body = await json(r);
+      assert.deepEqual([r.status, body.code, body.errors.map(e => e.field)], [400, 'INVALID_REQUEST', ['at']], `at(${hours})`);
+      assert.match(body.error, /not taking bookings/);
+    }
+    assert.equal(stored(app).length, 0);
+    assert.equal((await app.ask(good({ at: at(5) }))).status, 201, 'inside the hours it goes through');
+  } finally { await app.stop(); }
+});
+
+test('hours the hub could not have written are ignored rather than turning every guest away', async () => {
+  const app = await serve({ cloud: memoryCloud({ restaurants, bookingPages: withHours({ time_zone: 'Mars/Olympus', days: 'whenever' }) }) });
+  try {
+    assert.equal('hours' in (await json(await app.info())), false);
+    assert.equal((await app.ask(good({ at: at(2) }))).status, 201);
+  } finally { await app.stop(); }
+});
+
+// --- the check that a guest is a person ------------------------------------------------------------------------------------
+// With Turnstile keys set, a request must carry a token Cloudflare accepts. `captcha` stands in for lib/turnstile.js.
+
+const fakeCaptcha = (answer = { ok: true }) => {
+  const calls = [];
+  return { calls, configured: () => true, siteKey: 'site-key-1', verify: async (token, ip) => { calls.push([token, ip]); return typeof answer === 'function' ? answer(token) : answer; } };
+};
+
+test('with the check on, the page is told the site key; with it off, nothing', async () => {
+  const on = await serve({ captcha: fakeCaptcha() });
+  const off = await serve();
+  try {
+    assert.deepEqual((await json(await on.info())).captcha, { site_key: 'site-key-1' });
+    assert.equal('captcha' in (await json(await off.info())), false);
+  } finally { await on.stop(); await off.stop(); }
+});
+
+test("with the check on, a request is stored only when Cloudflare accepts its token, and the guest's address goes with it", async () => {
+  const captcha = fakeCaptcha(token => (token === 'good-token' ? { ok: true } : { ok: false, code: 'CAPTCHA_FAILED' }));
+  const app = await serve({ captcha });
+  try {
+    for (const body of [good(), good({ captcha: 'bad-token' })]) {
+      const r = await app.ask(body);
+      const b = await json(r);
+      assert.deepEqual([r.status, b.code], [400, 'CAPTCHA'], JSON.stringify(body));
+      assert.match(b.error, /person/);
+    }
+    assert.equal(stored(app).length, 0);
+    const r = await app.ask(good({ captcha: 'good-token' }));
+    assert.equal(r.status, 201);
+    assert.equal(stored(app).length, 1);
+    assert.equal('captcha' in stored(app)[0], false, 'the token is not stored');
+    assert.deepEqual(captcha.calls.map(c => c[0]), [undefined, 'bad-token', 'good-token']);
+    assert.match(captcha.calls[0][1], /127\.0\.0\.1/);
+  } finally { await app.stop(); }
+});
+
+test("failed checks do not use up a guest's turns", async () => {
+  const app = await serve({ captcha: fakeCaptcha(token => (token === 'good-token' ? { ok: true } : { ok: false, code: 'CAPTCHA_FAILED' })) });
+  try {
+    for (let i = 0; i < BOOKING_LIMITS.perIp.max + 2; i += 1) assert.equal((await app.ask(good({ captcha: 'bad-token' }))).status, 400);
+    assert.equal((await app.ask(good({ captcha: 'good-token' }))).status, 201);
+  } finally { await app.stop(); }
+});
+
+test('when Cloudflare cannot be asked, the guest is told to try again and nothing is stored', async () => {
+  const app = await serve({ captcha: fakeCaptcha({ ok: false, code: 'CAPTCHA_UNAVAILABLE' }) });
+  try {
+    const r = await app.ask(good({ captcha: 'good-token' }));
+    assert.deepEqual([r.status, (await json(r)).code], [502, 'UNAVAILABLE']);
+    assert.equal(stored(app).length, 0);
+  } finally { await app.stop(); }
+});
+
+test('the trap and a wrong form are answered before Cloudflare is asked', async () => {
+  const captcha = fakeCaptcha();
+  const app = await serve({ captcha });
+  try {
+    assert.equal((await app.ask(good({ website: 'http://spam.example', captcha: 'good-token' }))).status, 201);
+    assert.equal((await app.ask(good({ guest_name: '', captcha: 'good-token' }))).status, 400);
+    assert.equal(captcha.calls.length, 0);
+    assert.equal(stored(app).length, 0);
+  } finally { await app.stop(); }
+});
+
+test("with the check on, the page may load Cloudflare's widget and nothing else from elsewhere; off, it may not", async () => {
+  const dir = builtPage();
+  const on = await serve({ distDir: dir, captcha: fakeCaptcha() });
+  const off = await serve({ distDir: dir });
+  const directive = (csp, name) => csp.split(';').map(d => d.trim()).find(d => d.startsWith(name));
+  try {
+    const csp = (await on.get(`/book/${CODE}`)).headers.get('content-security-policy');
+    assert.equal(directive(csp, 'script-src'), "script-src 'self' https://challenges.cloudflare.com");
+    assert.equal(directive(csp, 'frame-src'), 'frame-src https://challenges.cloudflare.com');
+    assert.match(csp, /connect-src 'self'/);
+    const plain = (await off.get(`/book/${CODE}`)).headers.get('content-security-policy');
+    assert.doesNotMatch(plain, /cloudflare/);
+  } finally { await on.stop(); await off.stop(); fs.rmSync(dir, { recursive: true, force: true }); }
+});

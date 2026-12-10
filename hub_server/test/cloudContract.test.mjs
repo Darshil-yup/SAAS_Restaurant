@@ -275,7 +275,7 @@ test('every column the hub names when reading the cloud exists', () => {
     ['restaurants', 'plan, plan_status, trial_ends_at, current_period_end'],
     ['restaurants', 'id, name, slug, city, pairing_code, plan, plan_status, trial_ends_at, current_period_end'],
     ['staff_users', 'id, restaurant_id, role'],
-    ['booking_pages', 'code, enabled']
+    ['booking_pages', 'code, enabled, hours']
   ];
   for (const [table, list] of named) {
     for (const col of list.split(',').map(s => s.trim())) assert.ok(SCHEMA[table]?.columns.has(col), `${table}.${col}`);
@@ -300,7 +300,7 @@ test('what the source asks the cloud for is what this test checks: no read goes 
     'inventorySync.js: hub_ref, menu_item_ref, variant_ref, lines',
     'supabaseClient.js: id, restaurant_id, role',
     // the booking page's address and whether it is on (the inbox itself is read whole, and is checked against migration 020 by its own tests)
-    'bookingInbox.js: code, enabled',
+    'bookingInbox.js: code, enabled, hours',
     'invoiceSync.js: id', 'reconciliationSync.js: id', 'syncQueue.js: id',
     // cloud:check's own probe asks whether its bill landed once
     'cloudCheck.js: hub_ref'

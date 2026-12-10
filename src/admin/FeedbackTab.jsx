@@ -39,7 +39,7 @@ function Entry({ entry }) {
   const attention = needsAttention(entry);
   return (
     <li
-      className={cn('rounded-xl border bg-card px-4 py-3', attention ? 'border-l-4' : 'border-border')}
+      className={cn('rounded-[14px] border bg-card px-5 py-4', attention ? 'border-l-4' : 'border-border')}
       style={attention ? { borderColor: 'var(--status-rust-border)', borderLeftColor: 'var(--status-rust-text)' } : undefined}
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
@@ -92,11 +92,11 @@ export function FeedbackTab() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-[14px] border border-border/70 bg-card px-5 py-4">
         <div>
-          <div className="text-xs uppercase tracking-wide text-muted-foreground">Guest feedback</div>
+          <div className="text-xs font-medium text-muted-foreground">Guest feedback</div>
           <div className="mt-1 flex items-baseline gap-2">
-            <span className="text-3xl font-bold tabular-nums">{data.average ?? '–'}</span>
+            <span className="font-heading text-4xl font-bold tracking-tight tabular-nums">{data.average ?? '–'}</span>
             <span className="text-sm text-muted-foreground">{summaryLine(data)}</span>
           </div>
         </div>

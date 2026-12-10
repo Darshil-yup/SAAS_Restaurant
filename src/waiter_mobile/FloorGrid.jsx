@@ -68,11 +68,11 @@ export const FloorGrid = ({ selectedTable, onSelectTable, tables: propTables, se
 
       {/* Empty State */}
       {shown.length === 0 && !isLoading && (
-        <div className="text-center rounded-[var(--radius-md)] border border-dashed p-8"
-          style={{ color: 'var(--color-muted)', borderColor: 'var(--color-hairline)', background: 'var(--color-canvas)' }}>
-          {isUnauthorized
-            ? <Lock size={32} className="mx-auto mb-2" style={{ color: 'var(--color-muted)' }} />
-            : <Armchair size={32} className="mx-auto mb-2" style={{ color: 'var(--color-muted)' }} />}
+        <div className="text-center rounded-[14px] border p-8"
+          style={{ color: 'var(--muted-foreground)', borderColor: 'color-mix(in srgb, var(--border) 70%, transparent)', background: 'var(--card)' }}>
+          <span className="kl-float mx-auto mb-3 flex size-14 items-center justify-center rounded-full" style={{ background: 'var(--accent)', color: 'var(--primary)' }}>
+            {isUnauthorized ? <Lock size={24} /> : <Armchair size={24} />}
+          </span>
           <div className="font-bold mb-1" style={{ color: 'var(--color-ink)', fontFamily: 'var(--font-display)' }}>
             {isUnauthorized
               ? 'Handset Not Enrolled'
@@ -106,7 +106,8 @@ export const FloorGrid = ({ selectedTable, onSelectTable, tables: propTables, se
 
           return (
             <div key={t.id} onClick={() => onSelectTable(t.id)} className={`table-card${sel ? ' selected' : ''}`}>
-              <span className="absolute top-2 right-2 w-[7px] h-[7px] rounded-full" style={{ background: st.color }} />
+              {/* A bill waiting to be cleared is the one table asking for the waiter: its dot pulses. */}
+              <span className={`absolute top-2.5 right-2.5 w-2 h-2 rounded-full${t.status === 'ready' ? ' kl-ping' : ''}`} style={{ background: st.color, '--ping': st.color }} />
 
               {draftCount > 0 && (
                 <Badge variant="default" className="absolute top-1.5 left-1.5 text-[8px] px-1.5 py-0 font-mono"
@@ -115,7 +116,7 @@ export const FloorGrid = ({ selectedTable, onSelectTable, tables: propTables, se
                 </Badge>
               )}
 
-              <div className="typography-title-md" style={{ color: 'var(--color-ink)', letterSpacing: '-0.3px' }}>{t.name}</div>
+              <div className="typography-title-md" style={{ color: 'var(--foreground)', letterSpacing: '-0.3px', fontSize: '20px', fontWeight: 700 }}>{t.name}</div>
 
               <div className="flex items-center justify-center gap-[3px] mt-[2px]" style={{ fontSize: '10px', color: 'var(--color-muted)' }}>
                 <Users size={10} /> {t.capacity}p

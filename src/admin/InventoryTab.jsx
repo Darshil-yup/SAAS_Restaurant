@@ -371,9 +371,9 @@ export function InventoryTab({ menu, notify }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-border/70 bg-card px-5 py-4">
         <div>
-          <div className="text-xs uppercase tracking-wide text-muted-foreground">Stock &amp; recipes</div>
+          <div className="text-xs font-medium text-muted-foreground">Stock &amp; recipes</div>
           <div className="mt-1 text-sm" aria-live="polite">{summaryLine(data.summary)}</div>
         </div>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Show">
@@ -390,9 +390,9 @@ export function InventoryTab({ menu, notify }) {
       )}
 
       {view === 'stock' && (
-        <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4" aria-labelledby="stock-h">
+        <section className="flex flex-col gap-3 rounded-[14px] border border-border/70 bg-card p-5" aria-labelledby="stock-h">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="stock-h" className="typography-title-md">Ingredients</h2>
+            <h2 id="stock-h" className="font-heading text-lg font-semibold tracking-tight">Ingredients</h2>
             <Button className="h-10" onClick={() => setDialog({ type: 'ingredient', editing: {} })}><Plus className="size-4" aria-hidden="true" />Add ingredient</Button>
           </div>
           {ingredients.length === 0 ? (
@@ -429,10 +429,10 @@ export function InventoryTab({ menu, notify }) {
       )}
 
       {view === 'reorder' && (
-        <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4" aria-labelledby="reorder-h">
+        <section className="flex flex-col gap-3 rounded-[14px] border border-border/70 bg-card p-5" aria-labelledby="reorder-h">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 id="reorder-h" className="typography-title-md">Shopping list</h2>
+              <h2 id="reorder-h" className="font-heading text-lg font-semibold tracking-tight">Shopping list</h2>
               <p className="text-xs text-muted-foreground">Everything at or below its warning level, the emptiest first.</p>
             </div>
             {data.reorder?.items?.length > 0 && (
@@ -471,9 +471,9 @@ export function InventoryTab({ menu, notify }) {
       )}
 
       {view === 'recipes' && (
-        <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4" aria-labelledby="rec-h">
+        <section className="flex flex-col gap-3 rounded-[14px] border border-border/70 bg-card p-5" aria-labelledby="rec-h">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="rec-h" className="typography-title-md">Recipes</h2>
+            <h2 id="rec-h" className="font-heading text-lg font-semibold tracking-tight">Recipes</h2>
             <Button className="h-10" disabled={ingredients.length === 0} onClick={() => setDialog({ type: 'recipe', preset: null })}><Plus className="size-4" aria-hidden="true" />Set up a recipe</Button>
           </div>
           {ingredients.length === 0 && <p className="text-sm text-muted-foreground">Add some ingredients first, then say which dishes use them.</p>}

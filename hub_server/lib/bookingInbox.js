@@ -26,11 +26,11 @@ function cloudFailure(what, error) {
   return CLOUD_FAILED;
 }
 
-const pageOf = row => (row ? { code: row.code, enabled: row.enabled === true } : null);
+const pageOf = row => (row ? { code: row.code, enabled: row.enabled === true, ...(row.hours ? { hours: row.hours } : {}) } : null);
 
 /** The restaurant's booking page, or null when it has never switched one on. */
 export async function readPage(client, restaurantId) {
-  const found = await client.from('booking_pages').select('code, enabled').eq('restaurant_id', restaurantId).maybeSingle();
+  const found = await client.from('booking_pages').select('code, enabled, hours').eq('restaurant_id', restaurantId).maybeSingle();
   if (found.error) return cloudFailure('read the page', found.error);
   return { ok: true, page: pageOf(found.data) };
 }
@@ -83,6 +83,16 @@ export async function newAddress(client, restaurantId, { random } = {}) {
     if (changed.error.code !== '23505') return cloudFailure('change the address', changed.error);
   }
   return cloudFailure('find a free address for the page', { message: 'every code drawn was taken' });
+}
+
+/** Save the page's opening hours (lib/openingHours.js, already checked), or null for any time. They go on the page, so it must exist. */
+export async function setHours(client, restaurantId, hours) {
+  const read = await readPage(client, restaurantId);
+  if (!read.ok) return read;
+  if (!read.page) return { ok: false, code: 'NO_PAGE', error: 'Turn on online booking first, then set its hours.' };
+  const saved = await client.from('booking_pages').update({ hours }).eq('restaurant_id', restaurantId);
+  if (saved.error) return cloudFailure('save the opening hours', saved.error);
+  return { ok: true, page: pageOf({ ...read.page, hours }) };
 }
 
 /**

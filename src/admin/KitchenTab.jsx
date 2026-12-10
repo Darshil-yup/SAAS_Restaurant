@@ -31,9 +31,9 @@ export function formatDuration(seconds) {
 
 function Tile({ label, value, hint }) {
   return (
-    <div className="rounded-xl border border-border bg-card px-4 py-3">
-      <div className="text-xs uppercase tracking-wide text-muted-foreground">{label}</div>
-      <div className="mt-1 text-2xl font-bold tabular-nums">{value}</div>
+    <div className="rounded-[14px] border border-border/70 bg-card px-5 py-4">
+      <div className="text-xs font-medium text-muted-foreground">{label}</div>
+      <div className="mt-1 font-heading text-3xl font-bold tracking-tight tabular-nums">{value}</div>
       {hint && <div className="text-xs text-muted-foreground">{hint}</div>}
     </div>
   );
@@ -96,11 +96,11 @@ function PerformanceReport() {
           </div>
 
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
-            <section className="rounded-xl border border-border bg-card p-4" aria-labelledby="by-station-h">
-              <h2 id="by-station-h" className="typography-title-md mb-2">By station</h2>
+            <section className="rounded-[14px] border border-border/70 bg-card p-5" aria-labelledby="by-station-h">
+              <h2 id="by-station-h" className="font-heading text-lg font-semibold tracking-tight mb-2">By station</h2>
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
+                  <tr className="border-b border-border text-left text-xs font-medium text-muted-foreground">
                     <th className="py-2 pr-2 font-medium">Station</th>
                     <th className="py-2 pr-2 text-right font-medium">Orders</th>
                     <th className="py-2 pr-2 text-right font-medium">Average</th>
@@ -120,12 +120,12 @@ function PerformanceReport() {
               </table>
             </section>
 
-            <section className="rounded-xl border border-border bg-card p-4" aria-labelledby="by-item-h">
-              <h2 id="by-item-h" className="typography-title-md mb-2">Slowest dishes</h2>
+            <section className="rounded-[14px] border border-border/70 bg-card p-5" aria-labelledby="by-item-h">
+              <h2 id="by-item-h" className="font-heading text-lg font-semibold tracking-tight mb-2">Slowest dishes</h2>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[420px] text-sm">
                   <thead>
-                    <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
+                    <tr className="border-b border-border text-left text-xs font-medium text-muted-foreground">
                       <th className="py-2 pr-2 font-medium">Dish</th>
                       <th className="py-2 pr-2 font-medium">Station</th>
                       <th className="py-2 pr-2 text-right font-medium">Orders</th>

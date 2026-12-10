@@ -60,10 +60,10 @@ export function LedgerRepair({ notify }) {
   const short = gap?.short === true;
 
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4" aria-labelledby="repair-h">
+    <section className="flex flex-col gap-3 rounded-[14px] border border-border/70 bg-card p-5" aria-labelledby="repair-h">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 id="repair-h" className="typography-title-md">Ledger check</h2>
+          <h2 id="repair-h" className="font-heading text-lg font-semibold tracking-tight">Ledger check</h2>
           <p className="text-xs text-muted-foreground">
             Compares this hub&rsquo;s bills with the cloud&rsquo;s copy. Anything already on the hub is left exactly as it is.
           </p>

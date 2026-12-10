@@ -26,9 +26,9 @@ if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
  * with a ROLE and a short-lived invite code, and they set their own PIN on a handset. Until they
  * do, the row has no hash at all and cannot sign in -- an invited person is not yet a credential.
  *
- * Roles are carried here and shown to reception. What a role may DO is §4.7's job (role-scoped
- * UIs and tokens); today every signed-in person can do what the handset allows, and the honest
- * thing is that this stores the answer rather than pretending to enforce it.
+ * Roles are carried here and shown to reception. One is enforced: a manager's PIN approves voids,
+ * refunds, cancelling the subscription and staff changes at reception (lib/managerPin.js). On a
+ * handset every signed-in person can still do what the handset allows, whatever their role.
  */
 
 // Fresh hubs need someone to log in as. Seeded once, editable via the
@@ -282,6 +282,48 @@ class WaiterStore {
     if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return rejection;
 
     return { ok: true, waiter: this.publicShape(waiter) };
+  }
+
+  /**
+   * Whether the restaurant has a manager to approve manager-only actions: one who has set a PIN, or one the owner has just reset
+   * and who has not set the new one yet. The second keeps the gate shut while they do (lib/pinResets.js); an owner's reset that
+   * nobody redeems lapses with its invite, so reception is never locked out for good by a code nobody used.
+   */
+  hasManager(now = new Date()) {
+    return this.waiters.some(w => normalizeRole(w.role) === 'manager' && w.active !== false
+      && (this.hasPin(w) || (w.owner_reset === true && new Date(w.invite_expires_at).getTime() > now.getTime())));
+  }
+
+  /**
+   * The owner's reset, collected from the cloud: the person with this name (any capitals) loses their PIN at once, becomes a
+   * manager, and can set a new PIN with the code the owner holds, whose sha256 is `codeHash`. Nobody of that name: a new manager.
+   */
+  resetByOwner({ name, codeHash }, now = new Date()) {
+    const cleanName = typeof name === 'string' ? name.trim().slice(0, 60) : '';
+    if (!cleanName) return { ok: false, error: 'The request has no name.', code: 'INVALID_NAME' };
+    if (!/^[0-9a-f]{64}$/.test(String(codeHash ?? ''))) return { ok: false, error: 'The request has no usable code.', code: 'INVALID_CODE' };
+
+    const invite = { role: 'manager', invite_hash: codeHash, invite_expires_at: new Date(now.getTime() + INVITE_TTL_MS).toISOString(), owner_reset: true };
+    const person = this.waiters.find(w => w.active !== false && w.name.toLowerCase() === cleanName.toLowerCase());
+    if (person) {
+      this.waiters = this.waiters.map(w => {
+        if (w.id !== person.id) return w;
+        const { pin_hash: _h, pin_salt: _s, pin_set_at: _t, ...rest } = w;
+        return { ...rest, ...invite };
+      });
+      this.save();
+      return { ok: true, added: false, waiter: { ...this.publicShape(person), role: 'manager' } };
+    }
+    const created = { id: 'w_' + crypto.randomBytes(4).toString('hex'), name: cleanName, ...invite, active: true, created_at: now.toISOString() };
+    this.waiters = [created, ...this.waiters];
+    this.save();
+    return { ok: true, added: true, waiter: this.publicShape(created) };
+  }
+
+  /** The active manager this PIN belongs to, or null. Reception types only the PIN, so every manager is tried. */
+  managerWithPin(pin) {
+    const hit = this.waiters.find(w => normalizeRole(w.role) === 'manager' && this.verify(w.id, pin).ok);
+    return hit ? this.publicShape(hit) : null;
   }
 
   getById(id) {

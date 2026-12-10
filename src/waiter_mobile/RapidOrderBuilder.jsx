@@ -168,8 +168,8 @@ export const RapidOrderBuilder = ({ selectedTableId, draftItems, onAddItem, onRe
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                 background: isEightySixd
                   ? 'var(--color-surface-soft)'
-                  : (qty > 0 ? 'var(--status-amber-bg)' : 'var(--color-canvas)'),
-                border: `1px solid ${qty > 0 ? 'var(--status-amber-border)' : 'var(--color-hairline)'}`,
+                  : (qty > 0 ? 'var(--kl-picked-bg, var(--status-amber-bg))' : 'var(--color-canvas)'),
+                border: `1px solid ${qty > 0 ? 'var(--kl-picked-border, var(--status-amber-border))' : 'var(--color-hairline)'}`,
                 borderRadius: 'var(--radius-md)', padding: '10px 14px',
                 boxShadow: 'var(--shadow-flat)',
                 opacity: isEightySixd ? 0.55 : 1,
@@ -190,9 +190,9 @@ export const RapidOrderBuilder = ({ selectedTableId, draftItems, onAddItem, onRe
                       <span title="Customizable — spice, extras, prep" style={{
                         display: 'inline-flex', alignItems: 'center', gap: 3, marginLeft: 6,
                         fontSize: '9px', color: 'var(--color-primary)', fontFamily: 'var(--font-mono)',
-                        background: 'var(--status-amber-bg)',
+                        background: 'var(--kl-picked-bg, var(--status-amber-bg))',
                         padding: '1px 5px', borderRadius: 'var(--radius-full)',
-                        border: '1px solid var(--status-amber-border)', verticalAlign: 'middle'
+                        border: '1px solid var(--kl-picked-border, var(--status-amber-border))', verticalAlign: 'middle'
                       }}>
                         <SlidersHorizontal size={9} /> CUSTOMIZE
                       </span>
@@ -274,7 +274,7 @@ export const RapidOrderBuilder = ({ selectedTableId, draftItems, onAddItem, onRe
                       onClick={handleAdd} disabled={!selectedTableId}
                       style={{
                         width: '28px', height: '28px', borderRadius: 'var(--radius-sm)',
-                        background: 'var(--color-primary)', color: '#ffffff', border: 'none',
+                        background: 'var(--color-primary)', color: 'var(--color-on-primary)', border: 'none',
                         display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700,
                         cursor: 'pointer'
                       }}

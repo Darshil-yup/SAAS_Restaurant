@@ -7,10 +7,12 @@ import { Field, ListSkeleton, Notice, TextInput } from '@/admin/ui';
 import { dishLine, hourRows, kpis, methodLine, money, moreDishes } from '@/admin/lib/sales';
 import { formatWhen, planLabel } from '@/admin/lib/plan';
 import { freshness, loadOwnerSnapshot } from './lib/ownerData';
+import { ManagerPinReset } from './ManagerPinReset';
 
 // The owner's view of the restaurant from anywhere (§3 owner console): sales, the till, stock, what guests said. It is
 // READ-ONLY, and the database makes it so: an owner's login can read their restaurant and change nothing (migration
-// 015), so nothing on this screen has a way to write and nothing here could be talked into one.
+// 015). The one exception is asking for a manager's PIN to be reset (ManagerPinReset, migration 026), which the
+// database lets an owner do and nothing else.
 //
 // It shows what the hub last sent the cloud, and says how long ago that was. A hub that is off, or has no internet,
 // leaves this page as old as its last upload, and the page says so rather than showing yesterday as today.
@@ -28,7 +30,7 @@ function Shell({ children, onSignOut, name }) {
             </div>
             <div className="min-w-0">
               <h1 className="typography-display-sm truncate" style={{ color: 'var(--color-ink)' }}>{name || 'Your restaurant'}</h1>
-              <p className="text-xs text-muted-foreground">Owner view · read-only</p>
+              <p className="text-xs text-muted-foreground">Owner view</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -243,6 +245,10 @@ function Dashboard({ client, onSignOut }) {
           )}
         </Section>
       </div>
+
+      <Section title="Manager PIN">
+        <ManagerPinReset client={client} restaurantId={restaurant.id} />
+      </Section>
 
       <Section title="What guests said">
         {errors.feedback ? <Notice tone="error">{errors.feedback}</Notice> : !snap.feedback ? null : snap.feedback.count === 0 ? (

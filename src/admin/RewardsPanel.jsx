@@ -71,10 +71,10 @@ export function RewardsPanel({ notify, onChange }) {
   };
 
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4" aria-labelledby="rewards-h">
+    <section className="flex flex-col gap-3 rounded-[14px] border border-border/70 bg-card p-5" aria-labelledby="rewards-h">
       <div className="flex items-center gap-2">
         <Gift className="size-4 text-muted-foreground" aria-hidden="true" />
-        <h2 id="rewards-h" className="typography-title-md">Rewards</h2>
+        <h2 id="rewards-h" className="font-heading text-lg font-semibold tracking-tight">Rewards</h2>
       </div>
 
       {!showForm ? (

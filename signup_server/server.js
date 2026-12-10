@@ -6,6 +6,7 @@ import { createClient } from '@supabase/supabase-js';
 import { validateSignup, provisionArgs, describeProvisioned, newProvisioningSecret, isOperator } from './lib/provision.js';
 import { createRazorpayApi } from './lib/razorpayApi.js';
 import { publicBookingRoutes, bookingPageRoutes, parseTrustProxy } from './lib/publicBooking.js';
+import { createTurnstile } from './lib/turnstile.js';
 import { opsRoutes, opsPageRoutes, opsEnabled } from './lib/opsRoutes.js';
 import { BILLABLE_PLANS, planIdFor, planForRazorpayPlanId, offeredPlans, validatePlan, isLive, canCancel, describeSubscription } from './lib/billing.js';
 import { internalAdminRoutes } from './lib/internalAdminRoutes.js';
@@ -59,7 +60,8 @@ export function createApp({
   minGapMs = 5000,
   distDir = DEFAULT_DIST,
   trustProxy = env.TRUST_PROXY,
-  internalAdminSecret = env.INTERNAL_ADMIN_SECRET || operatorToken
+  internalAdminSecret = env.INTERNAL_ADMIN_SECRET || operatorToken,
+  captcha = createTurnstile({ siteKey: env.TURNSTILE_SITE_KEY, secretKey: env.TURNSTILE_SECRET_KEY })
 } = {}) {
   const app = express();
 
@@ -72,8 +74,8 @@ export function createApp({
   app.use('/webhooks/razorpay', express.raw({ type: '*/*', limit: '1mb' }));
 
   // The public booking page's API (with a small body limit of its own, ahead of the general parser), and the page itself.
-  app.use('/public', publicBookingRoutes({ cloud, now }));
-  app.use(bookingPageRoutes({ distDir }));
+  app.use('/public', publicBookingRoutes({ cloud, now, captcha }));
+  app.use(bookingPageRoutes({ distDir, captcha }));
 
   // The operator console: read-only, behind its own token, and off unless that is set (lib/opsRoutes.js).
   // Its token is its own. If it were the one that creates restaurants, looking could not be given to anyone without giving that away.
@@ -418,6 +420,9 @@ if (process.argv[1] && /signup_server[\\/]server\.js$/.test(process.argv[1])) {
   const razorpay = createRazorpayApi({ keyId: process.env.RAZORPAY_KEY_ID, keySecret: process.env.RAZORPAY_KEY_SECRET });
   if (!razorpay.configured()) console.warn('⚠️ No RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET: subscriptions cannot be started.');
   const offered = offeredPlans(process.env);
+  if (!createTurnstile({ siteKey: process.env.TURNSTILE_SITE_KEY, secretKey: process.env.TURNSTILE_SECRET_KEY }).configured()) {
+    console.warn('⚠️ No TURNSTILE_SITE_KEY / TURNSTILE_SECRET_KEY: the booking page asks no captcha. Set both before publishing its address.');
+  }
   if (razorpay.configured() && offered.length === 0) console.warn('⚠️ No RAZORPAY_PLAN_PRO / RAZORPAY_PLAN_ENTERPRISE: there is no plan to subscribe to.');
   createApp({ cloud, razorpay }).listen(PORT, () => {
     console.log(`🔑 Operator service on :${PORT} (signup, subscriptions, Razorpay webhooks). Not for restaurants.`);

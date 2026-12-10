@@ -247,27 +247,27 @@ input, select, textarea { font-family: inherit; }
 
 .table-card {
   position: relative;
-  background: var(--color-canvas);
-  border: 1px solid var(--color-hairline);
-  border-radius: var(--radius-md);
-  padding: var(--spacing-sm);
+  background: var(--color-surface-card);
+  border: 1px solid color-mix(in srgb, var(--color-hairline) 70%, transparent);
+  border-radius: var(--kl-radius-card, 14px);
+  padding: 12px 8px;
   text-align: center;
   cursor: pointer;
   box-shadow: var(--shadow-flat);
   transition: box-shadow 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
 }
 
+/* Hover lifts with the one shadow tier; no colour change. */
 .table-card:hover {
-  box-shadow: var(--shadow-flat);
-  transform: translateY(-1px);
+  box-shadow: var(--shadow-card);
 }
 
 .table-card:active { transform: scale(0.98); }
 
 .table-card.selected {
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 2px rgba(255, 87, 34, 0.2);
-  background: var(--color-canvas);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 18%, transparent);
+  background: var(--color-surface-card);
 }
 
 .table-card .status-dot {
@@ -451,7 +451,7 @@ input, select, textarea { font-family: inherit; }
 
 .badge-count {
   background: var(--color-primary);
-  color: #ffffff;
+  color: var(--color-on-primary);
   font-family: var(--font-mono);
   font-weight: 700;
   font-size: 10px;
@@ -500,23 +500,25 @@ input, select, textarea { font-family: inherit; }
    ═══════════════════════════════════════════════════════════════ */
 
 .chip {
-  padding: 5px 12px;
+  min-height: 36px;
+  padding: 0 14px;
   border-radius: var(--radius-full);
   font-family: var(--font-body);
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 13px;
+  font-weight: 600;
   white-space: nowrap;
-  background: var(--color-surface-soft);
+  background: var(--color-surface-card);
   color: var(--color-muted);
-  border: 1px solid var(--color-hairline);
-  transition: all 0.15s ease;
+  border: 1px solid color-mix(in srgb, var(--color-hairline) 70%, transparent);
+  transition: background 0.15s ease, color 0.15s ease;
   cursor: pointer;
 }
 
+/* The chosen one in Brand Dark, as in the consoles' segmented pills. */
 .chip.active {
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-  border-color: var(--color-primary);
+  background: var(--segment-bg, #303841);
+  color: var(--segment-fg, #ffffff);
+  border-color: var(--segment-bg, #303841);
 }
 
 .chip-group {
@@ -591,10 +593,10 @@ input, select, textarea { font-family: inherit; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: var(--color-canvas);
-  border: 1px solid var(--color-hairline);
-  border-radius: var(--radius-md);
-  padding: 10px 14px;
+  background: var(--color-surface-card);
+  border: 1px solid color-mix(in srgb, var(--color-hairline) 70%, transparent);
+  border-radius: var(--kl-radius-card, 14px);
+  padding: 12px 14px;
   box-shadow: var(--shadow-flat);
   transition: all 0.15s ease;
 }
@@ -611,9 +613,9 @@ input, select, textarea { font-family: inherit; }
 }
 
 .qty-btn {
-  width: 28px;
-  height: 28px;
-  border-radius: var(--radius-sm);
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-full);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -629,7 +631,7 @@ input, select, textarea { font-family: inherit; }
 
 .qty-btn-plus {
   background: var(--color-primary);
-  color: #ffffff;
+  color: var(--color-on-primary);
   font-weight: 700;
 }
 
@@ -657,7 +659,7 @@ input, select, textarea { font-family: inherit; }
 
 .add-btn:not(:disabled) {
   background: var(--color-primary);
-  color: #ffffff;
+  color: var(--color-on-primary);
 }
 
 .add-btn:disabled {
@@ -738,9 +740,9 @@ input, select, textarea { font-family: inherit; }
 
 .bottom-nav {
   display: flex;
-  background: var(--color-canvas);
-  border-top: 1px solid var(--color-hairline);
-  padding: 12px 12px calc(14px + env(safe-area-inset-bottom, 0px));
+  background: var(--color-surface-card);
+  border-top: 1px solid color-mix(in srgb, var(--color-hairline) 70%, transparent);
+  padding: 10px 12px calc(12px + env(safe-area-inset-bottom, 0px));
   gap: 8px;
   position: sticky;
   bottom: 0;
@@ -756,34 +758,26 @@ input, select, textarea { font-family: inherit; }
   gap: 6px;
   padding: 12px 8px;
   min-height: 60px;
-  border-radius: var(--radius-md);
+  border-radius: var(--kl-radius-control, 14px);
   font-size: 12px;
   font-weight: 600;
   font-family: var(--font-body);
   color: var(--color-muted);
   background: transparent;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
   border: none;
   cursor: pointer;
   position: relative;
 }
 
-.bottom-nav-item:hover {
-  background: var(--color-surface-soft);
-  color: var(--color-ink);
-}
-
+/* No hover colour (brand rule); a press shrinks the tab a touch. */
 .bottom-nav-item:active {
-  background: var(--color-hairline);
+  transform: scale(0.97);
 }
 
 .bottom-nav-item.active {
-  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
   color: var(--color-primary);
-}
-
-.bottom-nav-item.active:hover {
-  background: color-mix(in srgb, var(--color-primary) 18%, transparent);
 }
 
 .nav-badge {
@@ -791,7 +785,7 @@ input, select, textarea { font-family: inherit; }
   top: 6px;
   right: calc(50% - 22px);
   background: var(--color-primary);
-  color: #ffffff;
+  color: var(--color-on-primary);
   font-size: 10px;
   font-weight: 700;
   border-radius: var(--radius-full);
@@ -803,7 +797,7 @@ input, select, textarea { font-family: inherit; }
 
 .bottom-nav-item.active .nav-badge {
   background: var(--color-primary);
-  color: #ffffff;
+  color: var(--color-on-primary);
 }
 
 .tab-bar {
@@ -833,7 +827,7 @@ input, select, textarea { font-family: inherit; }
 }
 
 .tab-btn.active {
-  color: #ffffff;
+  color: var(--color-on-primary);
   background: var(--color-primary);
 }
 
@@ -1371,7 +1365,7 @@ input, select, textarea { font-family: inherit; }
 
 .role-btn.active {
   background: var(--color-primary);
-  color: #ffffff;
+  color: var(--color-on-primary);
 }
 
 

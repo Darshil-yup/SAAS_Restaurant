@@ -334,7 +334,7 @@ export function BookingsTab({ notify }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-border/70 bg-card px-5 py-4">
         <div className="flex items-center gap-2">
           <Button variant="outline" className="size-10" aria-label="The day before" onClick={() => setDay(d => shiftDay(d, -1))}><ChevronLeft className="size-4" aria-hidden="true" /></Button>
           <div className="min-w-32 text-center">
@@ -353,9 +353,9 @@ export function BookingsTab({ notify }) {
       <BookingRequests notify={notify} onBooked={load} refreshKey={checkKey} />
 
       {reminders.length > 0 && (
-        <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4" aria-labelledby="reminders-h">
+        <section className="flex flex-col gap-3 rounded-[14px] border border-border/70 bg-card p-5" aria-labelledby="reminders-h">
           <div>
-            <h2 id="reminders-h" className="typography-title-md">Reminders to send ({reminders.length})</h2>
+            <h2 id="reminders-h" className="font-heading text-lg font-semibold tracking-tight">Reminders to send ({reminders.length})</h2>
             <p className="text-sm text-muted-foreground">Bookings in the next day that nobody has reminded. Send it from your phone, then say you did.</p>
           </div>
           <ul className="flex flex-col divide-y divide-border">
@@ -384,8 +384,8 @@ export function BookingsTab({ notify }) {
         </section>
       )}
 
-      <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4" aria-labelledby="queue-h">
-        <h2 id="queue-h" className="typography-title-md">At the door</h2>
+      <section className="flex flex-col gap-3 rounded-[14px] border border-border/70 bg-card p-5" aria-labelledby="queue-h">
+        <h2 id="queue-h" className="font-heading text-lg font-semibold tracking-tight">At the door</h2>
         {data.waitlist.length === 0 ? (
           <p className="text-sm text-muted-foreground">Nobody waiting.</p>
         ) : (
@@ -429,8 +429,8 @@ export function BookingsTab({ notify }) {
         )}
       </section>
 
-      <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4" aria-labelledby="diary-h">
-        <h2 id="diary-h" className="typography-title-md">Bookings</h2>
+      <section className="flex flex-col gap-3 rounded-[14px] border border-border/70 bg-card p-5" aria-labelledby="diary-h">
+        <h2 id="diary-h" className="font-heading text-lg font-semibold tracking-tight">Bookings</h2>
         {data.reservations.length === 0 ? (
           <EmptyState icon={CalendarDays} title={`Nothing booked for ${dayLabel(day).toLowerCase()}`}>
             Bookings taken here are checked against the real table layout, so the same table cannot be sold twice.

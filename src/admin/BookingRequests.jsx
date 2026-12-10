@@ -106,11 +106,11 @@ export function BookingRequests({ notify, onBooked, refreshKey = 0 }) {
   if (!requests.length && !told.length) return null;
 
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4" aria-labelledby="requests-h">
+    <section className="flex flex-col gap-3 rounded-[14px] border border-border/70 bg-card p-5" aria-labelledby="requests-h">
       {requests.length > 0 && (
         <>
           <div>
-            <h2 id="requests-h" className="typography-title-md">Requests from the booking page ({requests.length})</h2>
+            <h2 id="requests-h" className="font-heading text-lg font-semibold tracking-tight">Requests from the booking page ({requests.length})</h2>
             <p className="text-sm text-muted-foreground">Guests asked for these. Nothing is booked until you accept.</p>
             <p className="text-xs text-muted-foreground">
               {data.inbox_ok === false

@@ -77,7 +77,7 @@ export function SubscriptionPanel({ view, onChanged, notify }) {
   return (
     <section className="flex flex-col gap-2">
       <h2 className="text-sm font-semibold">Subscription</h2>
-      <div className="flex flex-col gap-3 rounded-xl border border-border bg-card px-4 py-3">
+      <div className="flex flex-col gap-3 rounded-[14px] border border-border/70 bg-card px-5 py-4">
         <div>
           <div className="flex items-center gap-2 font-medium">
             {dot && <span className="size-2 shrink-0 rounded-full" style={{ background: `var(--status-${dot}-text)` }} aria-hidden="true" />}

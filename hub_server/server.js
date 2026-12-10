@@ -53,10 +53,12 @@ import { createBillingClient, normalizeOperatorUrl } from './lib/billingClient.j
 import { requestMessages } from './lib/bookingRequests.js';
 import { pullInbox } from './lib/bookingInbox.js';
 import { createInboxRunner, withinMs } from './lib/bookingInboxRunner.js';
+import { pullPinResets } from './lib/pinResets.js';
 import { createHeartbeatRunner, makeCollector } from './lib/heartbeat.js';
 import { createCommandExecutor } from './lib/commandExecutor.js';
 import { bookingPageRoutes, pageMemory } from './lib/bookingPageRoutes.js';
 import { billingRoutes } from './lib/billingRoutes.js';
+import { requireManagerPin } from './lib/managerPin.js';
 import { deviceAuth, requireDevice, requireKitchenDevice, DEVICE_SCOPES, requireReception, requireReceptionFor, isReceptionRequest, extractToken, isLoopback, trustLocalAddress } from './lib/deviceAuth.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -68,6 +70,7 @@ const __dirname = path.dirname(__filename);
 // start-up, so both are always resolved by the time they are used.
 let PORT = Number(process.env.PORT ?? 4000);
 const app = express();
+const managerPin = what => requireManagerPin(what, { store: waiterStore, limiter: deviceAuth });
 const server = http.createServer(app);
 // One record per answered request, when structured logging or a collector is on (lib/log.js). Before everything else, so it sees every answer.
 if (activeLogging()?.requests) app.use(requestLogger());
@@ -1394,13 +1397,13 @@ app.get('/reconciliation/ledger.csv', receptionCash, (req, res) => {
 });
 
 // 7d. POST /invoices/:id/void — Reopen the underlying tickets and record why
-app.post('/invoices/:id/void', requireDevice, requireReceptionFor('Voiding a bill'), (req, res) => {
+app.post('/invoices/:id/void', requireDevice, requireReceptionFor('Voiding a bill'), managerPin('Voiding a bill'), (req, res) => {
   const pairing = hubConfig.getPairingInfo();
   const body = (req.body && typeof req.body === 'object') ? req.body : {};
 
   const result = invoiceStore.voidInvoice(req.params.id, pairing.restaurant_id, {
     reason: body.reason,
-    actor: body.actor
+    actor: req.approvedBy?.name ?? body.actor
   });
 
   if (!result.ok) {
@@ -1737,6 +1740,9 @@ const hubCloud = async () => {
 const inbox = createInboxRunner({ cloudSession: hubCloud, pull: cloud => pullInbox(cloud.client, cloud.rid, reservationStore) });
 const pullBookingInbox = inbox.run;
 
+// The owner's resets of a manager's PIN, from the owner view (lib/pinResets.js, migration 026): collected the same way.
+const pinResets = createInboxRunner({ cloudSession: hubCloud, pull: cloud => pullPinResets(cloud.client, cloud.rid, waiterStore), label: 'Manager PIN reset' });
+
 // The hub's report on itself (lib/heartbeat.js): every few minutes it tells the cloud it is alive and how its sync is doing, which is what
 // the operator console shows. Counts and times only; asked afresh each time, so a queue that grew is reported as grown.
 const HUB_STARTED_AT = new Date().toISOString();
@@ -1828,6 +1834,9 @@ app.put('/admin/waitlist/:id/status', requireReception, (req, res) => {
 //
 // The handset's own /waiters routes below are unchanged. These are the managing half: who is on
 // the list, what they are, how they get a PIN, and which devices may talk to this hub at all.
+// Once a manager exists, every change to the staff list needs their PIN: otherwise whoever is at reception could add
+// themselves as a manager and approve their own void.
+const staffPin = managerPin('Changing the staff list');
 const staffRefusal = (res, result) =>
   res.status({ NOT_FOUND: 404, DUPLICATE_NAME: 409, ALREADY_SET_UP: 409 }[result.code] || 400)
     .json({ success: false, error: result.error, code: result.code });
@@ -1843,31 +1852,31 @@ app.get('/admin/staff', requireReception, (req, res) => {
 
 // Creates the person and returns their invite code ONCE. Reception reads it to them; it is
 // stored only as a hash, so this screen is the only place it ever exists in full.
-app.post('/admin/staff', requireReception, (req, res) => {
+app.post('/admin/staff', requireReception, staffPin, (req, res) => {
   const result = waiterStore.invite({ name: req.body?.name, role: req.body?.role });
   if (!result.ok) return staffRefusal(res, result);
   res.status(201).json({ success: true, ...result });
 });
 
-app.post('/admin/staff/:id/reinvite', requireReception, (req, res) => {
+app.post('/admin/staff/:id/reinvite', requireReception, staffPin, (req, res) => {
   const result = waiterStore.reinvite(req.params.id);
   if (!result.ok) return staffRefusal(res, result);
   res.json({ success: true, ...result });
 });
 
-app.post('/admin/staff/:id/pin', requireReception, (req, res) => {
+app.post('/admin/staff/:id/pin', requireReception, staffPin, (req, res) => {
   const result = waiterStore.rotatePin(req.params.id, req.body?.pin);
   if (!result.ok) return staffRefusal(res, result);
   res.json({ success: true, waiter: result.waiter });
 });
 
-app.put('/admin/staff/:id/role', requireReception, (req, res) => {
+app.put('/admin/staff/:id/role', requireReception, staffPin, (req, res) => {
   const result = waiterStore.setRole(req.params.id, req.body?.role);
   if (!result.ok) return staffRefusal(res, result);
   res.json({ success: true, waiter: result.waiter });
 });
 
-app.delete('/admin/staff/:id', requireReception, (req, res) => {
+app.delete('/admin/staff/:id', requireReception, staffPin, (req, res) => {
   const result = waiterStore.deactivate(req.params.id);
   if (!result.ok) return staffRefusal(res, result);
   res.json({ success: true });
@@ -1930,7 +1939,7 @@ app.post('/waiters/login', requireDevice, (req, res) => {
 // Reception only. It used to need nothing but a device token, so any enrolled phone could create a
 // waiter with a PIN of its own choosing; the comment above said reception and the guard did not.
 // Reception's own Staff tab goes through /admin/staff, which sends an invite rather than a typed PIN.
-app.post('/waiters', requireReceptionFor('Adding staff'), (req, res) => {
+app.post('/waiters', requireReceptionFor('Adding staff'), staffPin, (req, res) => {
   const body = (req.body && typeof req.body === 'object') ? req.body : {};
   const limit = checkLimit(hubConfig.getEffectivePlan().plan, 'waiters', waiterStore.listActive().length);
   if (!limit.ok) {
@@ -1949,7 +1958,7 @@ app.post('/waiters', requireReceptionFor('Adding staff'), (req, res) => {
 
 // 7c-5. DELETE /waiters/:id — Deactivate (soft delete preserves ticket history)
 // Reception only, for the same reason: a handset could lock another waiter out in the middle of a shift.
-app.delete('/waiters/:id', requireReceptionFor('Removing staff'), (req, res) => {
+app.delete('/waiters/:id', requireReceptionFor('Removing staff'), staffPin, (req, res) => {
   const result = waiterStore.deactivate(req.params.id);
   if (!result.ok) {
     const status = result.code === 'NOT_FOUND' ? 404 : 400;
@@ -2066,13 +2075,13 @@ app.post('/invoices/:id/print-receipt', requireDevice, async (req, res) => {
 });
 
 // 7e-2. POST /invoices/:id/refund — Reverse a paid invoice (parent + all paid splits)
-app.post('/invoices/:id/refund', requireDevice, requireReceptionFor('Refunding a bill'), requireFeature(FEATURES.REFUNDS), (req, res) => {
+app.post('/invoices/:id/refund', requireDevice, requireReceptionFor('Refunding a bill'), requireFeature(FEATURES.REFUNDS), managerPin('Refunding a bill'), (req, res) => {
   const pairing = hubConfig.getPairingInfo();
   const body = (req.body && typeof req.body === 'object') ? req.body : {};
 
   const result = invoiceStore.refund(req.params.id, pairing.restaurant_id, {
     reason: body.reason,
-    actor: body.actor
+    actor: req.approvedBy?.name ?? body.actor
   });
 
   if (!result.ok) {
@@ -2358,6 +2367,7 @@ const billingClient = createBillingClient({
 app.use(billingRoutes({
   client: billingClient,
   guard: requireReceptionFor('Billing'),
+  approveCancel: managerPin('Cancelling the subscription'),
   refreshPlan: () => hubConfig.syncPlanFromCloud()
 }));
 
@@ -3029,6 +3039,8 @@ server.listen(PORT, '0.0.0.0', () => {
     // internet the requests simply wait in the cloud, and nothing else on the hub is affected.
     setTimeout(pullBookingInbox, Number(process.env.HUB_BOOKING_INBOX_FIRST_MS) || 5000).unref();
     setInterval(pullBookingInbox, Number(process.env.HUB_BOOKING_INBOX_MS) || 2 * 60 * 1000).unref();
+    setTimeout(pinResets.run, Number(process.env.HUB_BOOKING_INBOX_FIRST_MS) || 5000).unref();
+    setInterval(pinResets.run, Number(process.env.HUB_BOOKING_INBOX_MS) || 2 * 60 * 1000).unref();
 
     // Tell the cloud this hub is alive, now and every five minutes. Fail-soft: a report that does not get through is shown as one on
     // /sync-status and tried again, and nothing else on the hub is affected.

@@ -43,10 +43,18 @@ body {
 }
 
 .head { padding: 0.5rem 0 1rem; border-bottom: 2px solid var(--r-accent); margin-bottom: 1rem; }
+h1, h2 { font-family: var(--font-display, inherit); }
 h1 { margin: 0; font-size: 1.5rem; letter-spacing: -0.01em; line-height: 1.2; }
 .city { margin: 0.25rem 0 0; }
 .muted { color: var(--r-muted); }
 .explain { margin: 0 0 1.25rem; }
+
+.hours { margin: 0 0 1.25rem; padding: 0.75rem 1rem; border: 1px solid var(--r-line); border-radius: var(--kl-radius-card, 12px); background: var(--r-card); }
+.hours h2 { margin: 0 0 0.5rem; font-size: 1rem; }
+.hours dl { display: grid; grid-template-columns: auto 1fr; gap: 0.2rem 1rem; margin: 0; }
+.hours dt { font-weight: 600; }
+.hours dd { margin: 0; }
+.hours p { margin: 0.5rem 0 0; }
 
 .field { margin-bottom: 1rem; }
 label { display: block; margin-bottom: 0.3rem; font-weight: 600; font-size: 0.95rem; }
@@ -60,7 +68,7 @@ input, select, textarea {
   color: var(--r-ink);
   background: var(--r-card);
   border: 1px solid var(--r-line);
-  border-radius: 10px;
+  border-radius: var(--kl-radius-control, 10px);
 }
 textarea { min-height: 5.5rem; resize: vertical; }
 input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible {
@@ -71,10 +79,10 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 
 .hint { margin: 0.3rem 0 0; font-size: 0.85rem; color: var(--r-muted); }
 .error { margin: 0.3rem 0 0; font-size: 0.9rem; color: var(--r-error); }
-.banner { margin: 0 0 1rem; padding: 0.7rem 0.8rem; border: 1px solid var(--r-error); border-radius: 10px; }
+.banner { margin: 0 0 1rem; padding: 0.7rem 0.8rem; border: 1px solid var(--r-error); border-radius: var(--kl-radius-notice, 10px); }
 .privacy { margin: 0.9rem 0 0; font-size: 0.85rem; text-align: center; }
 
-button { font: inherit; cursor: pointer; border-radius: 10px; min-height: 48px; padding: 0.6rem 1.1rem; }
+button { font: inherit; cursor: pointer; border-radius: var(--kl-radius-control, 10px); min-height: 48px; padding: 0.6rem 1.1rem; }
 .primary { width: 100%; font-weight: 700; color: var(--r-accent-ink); background: var(--r-accent); border: 0; }
 .primary:disabled { opacity: 0.6; cursor: progress; }
 .secondary { color: var(--r-ink); background: transparent; border: 1px solid var(--r-line); }

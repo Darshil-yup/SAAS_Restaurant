@@ -1,6 +1,6 @@
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { ReservePage } from '@/reserve/ReservePage';
@@ -13,6 +13,10 @@ import { fakeHub, deferred } from '../helpers/fakeHub';
 
 const NOW = new Date(2026, 9, 23, 12, 0, 0);
 const LIMITS = { max_party: 20, min_notice_mins: 30, max_ahead_days: 60 };
+// The latest time a guest may ask for, and a minute past it: 60 days of elapsed time, so 12:00 on the clock again, or 11:00 where the
+// machine running the tests leaves summer time on the way.
+const LATEST = new Date(NOW.getTime() + 60 * 24 * 60 * 60 * 1000);
+const PAST_LATEST = new Date(LATEST.getTime() + 60 * 1000);
 const PAGE = { body: { success: true, restaurant: { name: 'Mejwani', city: 'Nagpur' }, limits: LIMITS } };
 const CODE = 'pagecode12';
 const INFO = `GET /public/booking/${CODE}`;
@@ -84,8 +88,8 @@ describe('what a guest has to fill in', () => {
     expect(checkRequest({ ...good, at: at(23, '12:29') }, LIMITS, NOW).errors.at).toMatch(/30 minutes/);
     expect(checkRequest({ ...good, at: at(23, '12:30') }, LIMITS, NOW).errors.at).toBeUndefined();
     expect(checkRequest({ ...good, at: at(23, '11:00') }, LIMITS, NOW).errors.at).toMatch(/30 minutes/);
-    expect(checkRequest({ ...good, at: '2026-12-22T12:00' }, LIMITS, NOW).errors.at).toBeUndefined();
-    expect(checkRequest({ ...good, at: '2026-12-22T12:01' }, LIMITS, NOW).errors.at).toMatch(/60 days/);
+    expect(checkRequest({ ...good, at: inputValue(LATEST) }, LIMITS, NOW).errors.at).toBeUndefined();
+    expect(checkRequest({ ...good, at: inputValue(PAST_LATEST) }, LIMITS, NOW).errors.at).toMatch(/60 days/);
     expect(checkRequest({ ...good, at: 'not a time' }, LIMITS, NOW).errors.at).toMatch(/day and time/i);
     expect(checkRequest({ ...good, at: at(24, '19:30') }, { ...LIMITS, min_notice_mins: 120 }, NOW).errors.at).toBeUndefined();
     expect(checkRequest({ ...good, at: at(23, '13:59') }, { ...LIMITS, min_notice_mins: 120 }, NOW).errors.at).toMatch(/2 hours|120 minutes/);
@@ -139,7 +143,7 @@ describe('the booking page', () => {
     expect(screen.getByLabelText('How many people')).toHaveValue('2');
     const when = screen.getByLabelText('Day and time');
     expect(when).toHaveAttribute('min', '2026-10-23T12:30');
-    expect(when).toHaveAttribute('max', '2026-12-22T12:00');
+    expect(when).toHaveAttribute('max', inputValue(LATEST));
     expect(screen.getByLabelText(/Anything we should know/)).toHaveAttribute('maxlength', '200');
   });
 
@@ -416,5 +420,165 @@ describe('the details a mutation pass found', () => {
     const phone = screen.getByLabelText('Phone number');
     expect(phone).toHaveAttribute('type', 'tel');
     expect(phone).toHaveAttribute('inputmode', 'tel');
+  });
+});
+
+// --- opening hours ---------------------------------------------------------------------------------------------------------
+// 23 October 2026 is a Friday. The restaurant takes Friday and Saturday evenings, Saturday lunch, and is closed on Saturday the 31st.
+
+describe('opening hours', () => {
+  const HOURS = { time_zone: 'Asia/Kolkata', days: { sun: [], mon: [], tue: [], wed: [], thu: [], fri: [['19:00', '23:00']], sat: [['12:00', '15:00'], ['19:00', '23:00']] }, closed: ['2026-10-31'] };
+  const WITH_HOURS = { body: { ...PAGE.body, hours: HOURS } };
+  const good = { guest_name: 'Asha Rao', phone: '98765 43210', party_size: '4', at: at(24, '19:30'), note: '' };
+
+  it('the form refuses a time the restaurant is shut, or a date it is closed, and allows the rest', () => {
+    expect(checkRequest(good, LIMITS, NOW, HOURS).errors.at).toBeUndefined();
+    expect(checkRequest({ ...good, at: at(24, '13:00') }, LIMITS, NOW, HOURS).errors.at).toBeUndefined();
+    expect(checkRequest({ ...good, at: at(24, '17:00') }, LIMITS, NOW, HOURS).errors.at).toMatch(/not taking bookings/);
+    expect(checkRequest({ ...good, at: at(26, '19:30') }, LIMITS, NOW, HOURS).errors.at).toMatch(/not taking bookings/);
+    expect(checkRequest({ ...good, at: at(31, '19:30') }, LIMITS, NOW, HOURS).errors.at).toMatch(/not taking bookings/);
+    expect(checkRequest({ ...good, at: at(26, '19:30') }, LIMITS, NOW).errors.at, 'no hours: any time').toBeUndefined();
+  });
+
+  it('the page lists the hours and the dates it is closed', async () => {
+    await ready({ [INFO]: WITH_HOURS });
+    const hours = screen.getByRole('region', { name: 'Opening hours' });
+    expect(within(hours).getByText('Saturday')).toBeInTheDocument();
+    expect(within(hours).getByText('12:00–15:00, 19:00–23:00')).toBeInTheDocument();
+    expect(within(hours).getAllByText('Closed')).toHaveLength(5);
+    expect(within(hours).getByText(/Closed on/)).toHaveTextContent('31 Oct');
+  });
+
+  it('a page with no hours shows none', async () => {
+    await ready();
+    expect(screen.queryByRole('region', { name: 'Opening hours' })).not.toBeInTheDocument();
+  });
+
+  it('a time outside the hours is refused on the page, in words, and nothing is sent', async () => {
+    const hub = await ready({ [INFO]: WITH_HOURS, [SEND]: SENT });
+    await fill({ when: at(24, '17:00') });
+    await send();
+    expect(screen.getByLabelText('Day and time')).toHaveAccessibleDescription(/not taking bookings/);
+    expect(hub.calls(SEND)).toHaveLength(0);
+  });
+});
+
+// --- a restaurant in another time zone --------------------------------------------------------------------------------------
+// A guest abroad, or a phone set to another zone, types the restaurant's time: "19:30" means half past seven where the restaurant is. The
+// restaurant here is in New York; NOW_NY is 18:00 there, 7 December 2026 (a Monday), whatever zone the test runs in.
+
+describe('a restaurant in another time zone', () => {
+  const NY = 'America/New_York';
+  const NOW_NY = new Date('2026-12-07T23:00:00Z');
+  const HOURS = { time_zone: NY, days: { sun: [], mon: [['18:00', '22:00']], tue: [], wed: [], thu: [], fri: [], sat: [] }, closed: [] };
+  const good = { guest_name: 'Asha Rao', phone: '98765 43210', party_size: '4', at: '2026-12-07T19:30', note: '' };
+  const phoneZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+  it("the time typed is the restaurant's clock: notice is counted from the restaurant's now, and it is sent as that moment", () => {
+    expect(checkRequest(good, LIMITS, NOW_NY, HOURS).errors.at).toBeUndefined();
+    expect(checkRequest({ ...good, at: '2026-12-07T18:10' }, LIMITS, NOW_NY, HOURS).errors.at).toMatch(/30 minutes/);
+    expect(checkRequest({ ...good, at: '2026-12-07T18:30' }, LIMITS, NOW_NY, HOURS).errors.at).toBeUndefined();
+    expect(requestBody(good, '', '', NY).at).toBe('2026-12-08T00:30:00.000Z');
+  });
+
+  it("the earliest and latest times are on the restaurant's clock, and the field says whose clock it is", async () => {
+    vi.setSystemTime(NOW_NY);
+    await ready({ [INFO]: { body: { ...PAGE.body, hours: HOURS } } });
+    const when = screen.getByLabelText('Day and time');
+    expect(when).toHaveAttribute('min', '2026-12-07T18:30');
+    expect(when).toHaveAttribute('max', '2027-02-05T18:00');
+    if (phoneZone !== NY) expect(when).toHaveAccessibleDescription(/Mejwani's local time \(Eastern Standard Time\)/);
+  });
+
+  it("sends the moment in the restaurant's zone", async () => {
+    vi.setSystemTime(NOW_NY);
+    const hub = await ready({ [INFO]: { body: { ...PAGE.body, hours: HOURS } }, [SEND]: SENT });
+    await fill({ when: '2026-12-07T19:30' });
+    await send();
+    await screen.findByRole('heading', { name: 'Request sent' });
+    expect(hub.calls(SEND)[0].body.at).toBe('2026-12-08T00:30:00.000Z');
+  });
+
+  it("says nothing about zones when the phone keeps the restaurant's time", async () => {
+    await ready({ [INFO]: { body: { ...PAGE.body, hours: { ...HOURS, time_zone: phoneZone } } } });
+    expect(screen.getByLabelText('Day and time')).not.toHaveAccessibleDescription(/local time/);
+  });
+});
+
+// --- the check that a guest is a person ------------------------------------------------------------------------------------
+// When the service asks for it, the page shows Cloudflare's widget and sends the token it gives. window.turnstile stands in for the
+// widget's script, which the page would otherwise load from Cloudflare.
+
+describe('the check that a guest is a person', () => {
+  const WITH_CAPTCHA = { body: { ...PAGE.body, captcha: { site_key: 'site-key-1' } } };
+  let widget;
+  beforeEach(() => {
+    widget = { opts: null, render: vi.fn((el, opts) => { widget.opts = opts; return 'w' + widget.render.mock.calls.length; }), remove: vi.fn() };
+    window.turnstile = widget;
+  });
+  afterEach(() => { delete window.turnstile; });
+
+  it('is not shown, and no token is sent, when the service does not ask for it', async () => {
+    const hub = await ready({ [SEND]: SENT });
+    await fill();
+    await send();
+    await screen.findByRole('heading', { name: 'Request sent' });
+    expect(widget.render).not.toHaveBeenCalled();
+    expect('captcha' in hub.calls(SEND)[0].body).toBe(false);
+  });
+
+  it('shows the widget with the page\'s site key, and will not send before it is done', async () => {
+    const hub = await ready({ [INFO]: WITH_CAPTCHA, [SEND]: SENT });
+    await waitFor(() => expect(widget.render).toHaveBeenCalledTimes(1));
+    expect(widget.opts.sitekey).toBe('site-key-1');
+    await fill();
+    await send();
+    expect(screen.getByRole('alert')).toHaveTextContent(/check that you are a person/);
+    expect(hub.calls(SEND)).toHaveLength(0);
+  });
+
+  it('sends the token the widget gave', async () => {
+    const hub = await ready({ [INFO]: WITH_CAPTCHA, [SEND]: SENT });
+    await waitFor(() => expect(widget.render).toHaveBeenCalled());
+    act(() => widget.opts.callback('token-1'));
+    await fill();
+    await send();
+    await screen.findByRole('heading', { name: 'Request sent' });
+    expect(hub.calls(SEND)[0].body.captcha).toBe('token-1');
+  });
+
+  it('a token that has run out is not sent', async () => {
+    const hub = await ready({ [INFO]: WITH_CAPTCHA, [SEND]: SENT });
+    await waitFor(() => expect(widget.render).toHaveBeenCalled());
+    act(() => widget.opts.callback('token-1'));
+    act(() => widget.opts['expired-callback']());
+    await fill();
+    await send();
+    expect(hub.calls(SEND)).toHaveLength(0);
+  });
+
+  it('a token the service turns down is said, and the check is asked again with a fresh widget', async () => {
+    const hub = await ready({ [INFO]: WITH_CAPTCHA, [SEND]: { status: 400, body: { success: false, code: 'CAPTCHA', error: 'Please complete the check that you are a person, then send again.' } } });
+    await waitFor(() => expect(widget.render).toHaveBeenCalled());
+    act(() => widget.opts.callback('token-1'));
+    await fill();
+    await send();
+    expect(await screen.findByRole('alert')).toHaveTextContent(/check that you are a person/);
+    await waitFor(() => expect(widget.render).toHaveBeenCalledTimes(2));
+    expect(widget.remove).toHaveBeenCalledWith('w1');
+    await send();
+    expect(hub.calls(SEND)).toHaveLength(1);
+    expect(screen.getByLabelText('Your name')).toHaveValue('Asha Rao');
+  });
+
+  it('a mistake in the form keeps the token, so the guest is not asked again for it', async () => {
+    const hub = await ready({ [INFO]: WITH_CAPTCHA, [SEND]: { status: 400, body: { success: false, code: 'INVALID_REQUEST', error: 'x', errors: [{ field: 'phone', message: 'Please give a phone number the restaurant can reach you on.' }] } } });
+    await waitFor(() => expect(widget.render).toHaveBeenCalled());
+    act(() => widget.opts.callback('token-1'));
+    await fill();
+    await send();
+    await screen.findByText(/Please give a phone number/);
+    expect(widget.render).toHaveBeenCalledTimes(1);
+    expect(hub.calls(SEND)[0].body.captcha).toBe('token-1');
   });
 });

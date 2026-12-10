@@ -45,6 +45,7 @@ body {
 }
 
 .head { padding: 0.5rem 0 1.25rem; border-bottom: 2px solid var(--d-accent); margin-bottom: 1.25rem; }
+h1, h2 { font-family: var(--font-display, inherit); }
 .head h1 { margin: 0; font-size: 1.6rem; letter-spacing: -0.01em; }
 
 h2 {
@@ -60,7 +61,7 @@ h2 {
 .item {
   background: var(--d-card);
   border: 1px solid var(--d-line);
-  border-radius: 0.75rem;
+  border-radius: var(--kl-radius-card, 0.75rem);
   padding: 0.75rem 0.875rem;
   margin-bottom: 0.625rem;
 }
@@ -105,7 +106,7 @@ h2 {
   min-height: 44px;
   padding: 0 1.25rem;
   border: 1px solid var(--d-accent);
-  border-radius: 0.5rem;
+  border-radius: var(--kl-radius-control, 0.5rem);
   background: transparent;
   color: var(--d-accent);
   font: inherit;
@@ -119,7 +120,7 @@ h2 {
   padding: 1rem;
   background: var(--d-card);
   border: 1px solid var(--d-line);
-  border-radius: 0.75rem;
+  border-radius: var(--kl-radius-card, 0.75rem);
 }
 .feedback h2 { margin: 0 0 0.75rem; color: var(--d-ink); text-transform: none; letter-spacing: 0; font-size: 1.05rem; }
 .feedback form { display: flex; flex-direction: column; gap: 0.75rem; }
@@ -143,7 +144,7 @@ h2 {
   width: 100%;
   padding: 0.625rem;
   border: 1px solid var(--d-line);
-  border-radius: 0.5rem;
+  border-radius: var(--kl-radius-control, 0.5rem);
   background: var(--d-bg);
   color: var(--d-ink);
   font: inherit;
@@ -155,9 +156,9 @@ h2 {
 .send {
   min-height: 48px;
   border: 0;
-  border-radius: 0.5rem;
+  border-radius: var(--kl-radius-control, 0.5rem);
   background: var(--d-accent);
-  color: #fff;
+  color: var(--d-accent-ink, #fff);
   font: inherit;
   font-weight: 600;
   font-size: 1rem;
@@ -183,7 +184,7 @@ h2 {
   min-height: 36px;
   margin-left: 0.5rem;
   border: 1px solid var(--d-accent);
-  border-radius: 0.5rem;
+  border-radius: var(--kl-radius-control, 0.5rem);
   background: transparent;
   color: var(--d-accent);
   font: inherit;
@@ -198,7 +199,7 @@ h2 {
   padding: 1rem;
   background: var(--d-card);
   border: 1px solid var(--d-line);
-  border-radius: 0.75rem;
+  border-radius: var(--kl-radius-card, 0.75rem);
 }
 .basket h2 { margin: 0 0 0.75rem; color: var(--d-ink); text-transform: none; letter-spacing: 0; font-size: 1.05rem; }
 
@@ -212,7 +213,7 @@ h2 {
   min-width: 44px;
   min-height: 44px;
   border: 1px solid var(--d-line);
-  border-radius: 0.5rem;
+  border-radius: var(--kl-radius-control, 0.5rem);
   background: transparent;
   color: var(--d-ink);
   font: inherit;

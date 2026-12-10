@@ -7,7 +7,7 @@
 //
 // Supported: select(columns, { count, head }), eq, in, gte, lte, or('col.op.value,...'), order, limit, range, maybeSingle,
 // upsert(rows, { onConflict, ignoreDuplicates }), insert(row), update(patch) (with .select(columns) to get the changed rows back),
-// delete(), and awaiting the result. `pgrestServiceClient` is the same thing as the `service_role`, which is what the operator
+// delete(), rpc(fn, args), and awaiting the result. `pgrestServiceClient` is the same thing as the `service_role`, which is what the operator
 // service holds: it bypasses row-level security but not table privileges, so a missing GRANT shows up here.
 // Errors come back as { message, code } the way PostgREST reports them. Everything runs as the signed-in user, so a write
 // the database would refuse is refused here too.
@@ -146,8 +146,22 @@ class Query {
   then(resolve, reject) { return this.run().then(resolve, reject); }
 }
 
+/** `client.rpc(fn, args)`, as supabase-js calls a database function: named arguments, rows back, errors as answers. */
+const rpcAs = (cloud, role, userId) => async (fn, args = {}) => {
+  const names = Object.keys(args);
+  const sql = `SELECT * FROM public.${ident(fn)}(${names.map((n, i) => `${ident(n)} => $${i + 1}`).join(', ')})`;
+  try {
+    return await cloud.as(role, userId, async () => {
+      const r = await cloud.pg.query(sql, names.map(n => args[n]));
+      return { data: r.rows.map(row => Object.fromEntries(Object.entries(row).map(([k, v]) => [k, plain(v)]))), error: null };
+    });
+  } catch (e) {
+    return { data: null, error: { message: e.message, code: e.code || 'PGRST000' } };
+  }
+};
+
 export function pgrestClient(cloud, userId) {
-  return { from: table => new Query(cloud, userId, table) };
+  return { from: table => new Query(cloud, userId, table), rpc: rpcAs(cloud, 'authenticated', userId) };
 }
 
 /** The same, signed in as the service role: the key the operator service holds. Row-level security does not apply to it; privileges do. */

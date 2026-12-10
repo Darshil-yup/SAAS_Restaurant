@@ -45,8 +45,8 @@ export function Regulars({ refreshKey = 0 }) {
   if (!guests) return null;
 
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4" aria-labelledby="regulars-h">
-      <h2 id="regulars-h" className="typography-title-md">Regulars</h2>
+    <section className="flex flex-col gap-3 rounded-[14px] border border-border/70 bg-card p-5" aria-labelledby="regulars-h">
+      <h2 id="regulars-h" className="font-heading text-lg font-semibold tracking-tight">Regulars</h2>
       {guests.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           Nobody has been here twice yet. This fills in as bookings and queue entries are seated.

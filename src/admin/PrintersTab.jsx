@@ -108,8 +108,8 @@ export function PrintersTab({ notify }) {
 
   return (
     <div className="grid gap-4 pt-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-      <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4" aria-labelledby="printers-h">
-        <h2 id="printers-h" className="typography-title-md">Configured printers</h2>
+      <section className="flex flex-col gap-3 rounded-[14px] border border-border/70 bg-card p-5" aria-labelledby="printers-h">
+        <h2 id="printers-h" className="font-heading text-lg font-semibold tracking-tight">Configured printers</h2>
         {printers.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             No printer is set up, so tickets and receipts show on screen only. Add one on the right.
@@ -142,8 +142,8 @@ export function PrintersTab({ notify }) {
         )}
       </section>
 
-      <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4" aria-labelledby="add-printer-h">
-        <h2 id="add-printer-h" className="typography-title-md">Add a printer</h2>
+      <section className="flex flex-col gap-3 rounded-[14px] border border-border/70 bg-card p-5" aria-labelledby="add-printer-h">
+        <h2 id="add-printer-h" className="font-heading text-lg font-semibold tracking-tight">Add a printer</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="What does it print?" htmlFor="p-role">
             <NativeSelect id="p-role" value={form.role} onChange={set('role')}>

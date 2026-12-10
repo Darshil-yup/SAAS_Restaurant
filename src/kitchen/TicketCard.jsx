@@ -1,6 +1,24 @@
+import { useEffect, useState } from 'react';
 import { visibleLines, stationStates, heldGroups, STATION_LABEL } from '../lib/ticketView';
 import { motion } from 'framer-motion';
-import { Check, Loader, Flame, StickyNote, Receipt } from 'lucide-react';
+import { Check, Loader, Flame, StickyNote, Receipt, Timer } from 'lucide-react';
+
+// How long a ticket may cook before its card starts to breathe in red.
+const LATE_MIN = 12;
+const WARN_MIN = 8;
+
+/** Minutes since `iso`, moving on by itself every half minute. */
+function useMinutesSince(iso) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(id);
+  }, []);
+  const at = new Date(iso).getTime();
+  return Number.isFinite(at) ? Math.max(0, Math.floor((now - at) / 60000)) : null;
+}
+
+const waitText = m => (m < 60 ? `${m} min` : m < 24 * 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : 'over a day');
 
 // One ticket on the rail. The ref is passed to the card because the rail animates tickets in and out with AnimatePresence
 // in "popLayout" mode, which needs to measure the element it is animating.
@@ -10,9 +28,13 @@ export function TicketCard({ ticket, stationFilter, allCheckedFor, shouldReduceM
     const states = stationStates(ticket);
     const held = heldGroups(ticket);
     const stationMode = stationFilter !== 'all';
+    const minutes = useMinutesSince(ticket.created_at);
+    const urgency = minutes === null ? 'ok' : minutes >= LATE_MIN ? 'late' : minutes >= WARN_MIN ? 'warn' : 'ok';
+    const ageTone = urgency === 'late' ? 'rust' : urgency === 'warn' ? 'amber' : 'green';
     return (
       <motion.div
         ref={ref}
+        className={urgency === 'late' ? 'kl-late' : undefined}
         layout={!shouldReduceMotion}
         initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -45, scale: 0.94, rotateX: -10 }}
         animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1, rotateX: 0 }}
@@ -24,29 +46,37 @@ export function TicketCard({ ticket, stationFilter, allCheckedFor, shouldReduceM
           mass: 0.8
         }}
         style={{
-          background: 'var(--color-canvas)',
-          border: '1px solid var(--color-hairline)',
-          borderRadius: 'var(--radius-md)',
-          padding: 'var(--spacing-base)',
+          background: 'var(--card)',
+          border: `1px solid ${urgency === 'late' ? 'var(--status-rust-border)' : 'color-mix(in srgb, var(--border) 70%, transparent)'}`,
+          borderRadius: 'var(--kl-radius-card, 14px)',
+          padding: '18px',
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
-          boxShadow: 'var(--shadow-flat)',
           transformOrigin: 'top center'
         }}
       >
         <div>
           {/* Ticket Header */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '1px solid var(--color-hairline)', paddingBottom: 'var(--spacing-sm)', marginBottom: 'var(--spacing-md)' }}>
-            <div>
-              <span className="typography-badge" style={{ color: 'var(--color-primary)', fontFamily: 'var(--font-mono)', textTransform: 'uppercase' }}>
-                TICKET #{ticket.ticket_number}
-              </span>
-              <div className="typography-display-sm" style={{ color: 'var(--color-ink)', marginTop: 'var(--spacing-xxs)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px', paddingBottom: '12px', marginBottom: '12px', borderBottom: '1px dashed var(--border)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
+              <span className="font-heading" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minWidth: '46px', height: '46px', padding: '0 8px', borderRadius: 'var(--radius-full, 9999px)', background: 'var(--accent)', color: 'var(--primary)', fontSize: '17px', fontWeight: 700 }}>
                 {ticket.table_name || 'Table'}
+              </span>
+              <div style={{ minWidth: 0 }}>
+                <span className="font-mono" style={{ color: 'var(--muted-foreground)', fontSize: '11px', fontWeight: 700, letterSpacing: '0.5px' }}>
+                  TICKET #{ticket.ticket_number}
+                </span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '3px' }}>
+                  {minutes !== null && (
+                    <span className="tabular-nums" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '12px', fontWeight: 600, padding: '2px 8px', borderRadius: 'var(--radius-full, 9999px)', background: `var(--status-${ageTone}-bg)`, color: `var(--status-${ageTone}-text)` }}>
+                      {urgency === 'late' ? <Flame size={11} /> : <Timer size={11} />} {waitText(minutes)}
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
-            <span className="typography-badge" style={{ background: ticket.synced_to_cloud ? 'var(--status-green-bg)' : 'var(--status-amber-bg)', color: ticket.synced_to_cloud ? 'var(--status-green-text)' : 'var(--status-amber-text)', padding: '3px 8px', borderRadius: 'var(--radius-full)', fontFamily: 'var(--font-mono)', border: `1px solid ${ticket.synced_to_cloud ? 'var(--status-green-border)' : 'var(--status-amber-border)'}`, display: 'inline-flex', alignItems: 'center', gap: 'var(--spacing-xs)' }}>
+            <span title={ticket.synced_to_cloud ? 'Saved to the cloud' : 'Waiting to reach the cloud'} style={{ background: ticket.synced_to_cloud ? 'var(--status-green-bg)' : 'var(--status-amber-bg)', color: ticket.synced_to_cloud ? 'var(--status-green-text)' : 'var(--status-amber-text)', padding: '3px 8px', borderRadius: 'var(--radius-full, 9999px)', fontSize: '11px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px', whiteSpace: 'nowrap' }}>
               {ticket.synced_to_cloud ? <><Check size={10} /> Synced</> : <><Loader size={10} className="spin" /> Queued</>}
             </span>
           </div>
@@ -90,8 +120,8 @@ export function TicketCard({ ticket, stationFilter, allCheckedFor, shouldReduceM
                   }}
                 >
                   <div style={{
-                    width: '18px', height: '18px', borderRadius: 'var(--radius-xs)',
-                    border: `1.5px solid ${isChecked ? 'var(--status-green-text)' : 'var(--color-hairline)'}`,
+                    width: '22px', height: '22px', borderRadius: 'var(--kl-radius-check, 9999px)', flexShrink: 0, transition: 'background 0.15s ease, border-color 0.15s ease',
+                    border: `1.5px solid ${isChecked ? 'var(--status-green-text)' : 'var(--muted-foreground)'}`,
                     background: isChecked ? 'var(--status-green-text)' : 'transparent',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                     color: 'var(--color-on-primary)', fontSize: '10px', fontWeight: 800
@@ -99,7 +129,7 @@ export function TicketCard({ ticket, stationFilter, allCheckedFor, shouldReduceM
                     {isChecked && <Check size={10} />}
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-                    <span className="typography-caption" style={{ color: 'var(--color-ink)' }}>
+                    <span style={{ color: 'var(--foreground)', fontSize: '15px', fontWeight: 500, lineHeight: 1.35 }}>
                       {item.qty > 1 && <strong style={{ color: 'var(--color-primary)' }}>{item.qty}× </strong>}
                       {item.name}
                       {item.variant_label && (
@@ -194,8 +224,8 @@ export function TicketCard({ ticket, stationFilter, allCheckedFor, shouldReduceM
         </div>
   
         {/* Bottom Action */}
-        <div style={{ borderTop: '1px solid var(--color-hairline)', paddingTop: 'var(--spacing-md)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
-          <span className="typography-badge" style={{ color: 'var(--color-muted)', flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        <div style={{ borderTop: '1px solid color-mix(in srgb, var(--border) 70%, transparent)', paddingTop: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+          <span style={{ color: 'var(--muted-foreground)', fontSize: '12px', flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             By {ticket.created_by_waiter || 'Waiter'}
           </span>
           <button
@@ -203,29 +233,32 @@ export function TicketCard({ ticket, stationFilter, allCheckedFor, shouldReduceM
             disabled={!ticket.table_id && ticket.table_id !== 0}
             title={`View bill for ${ticket.table_name || 'this table'}`}
             style={{
-              background: 'transparent',
-              color: 'var(--color-primary)',
-              border: '1px solid var(--color-hairline)',
-              padding: '6px 10px',
-              borderRadius: 'var(--radius-full)',
-              fontWeight: 700,
-              fontSize: '12px',
+              background: 'var(--secondary)',
+              color: 'var(--foreground)',
+              border: 'none',
+              height: '36px',
+              padding: '0 12px',
+              borderRadius: 'var(--radius-full, 9999px)',
+              fontWeight: 600,
+              fontSize: '13px',
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
-              gap: '4px'
+              gap: '5px'
             }}
           >
             <Receipt size={13} /> Bill
           </button>
           <motion.button
+            className={canMark ? 'kl-sheen' : undefined}
             whileTap={shouldReduceMotion || !canMark ? {} : { scale: 0.95 }}
             onClick={() => (stationMode ? handleStationReady(ticket, stationFilter) : handleMarkReady(ticket))}
             disabled={!canMark || lines.length === 0}
             style={{
-              background: canMark ? 'var(--status-green-text)' : 'var(--color-surface-soft)',
-              color: canMark ? 'var(--color-on-primary)' : 'var(--color-muted)',
-              border: `1px solid ${canMark ? 'var(--status-green-border)' : 'var(--color-hairline)'}`, padding: 'var(--spacing-sm) var(--spacing-md)', borderRadius: 'var(--radius-full)',
+              background: canMark ? 'var(--status-green-text)' : 'var(--secondary)',
+              color: canMark ? '#fff' : 'var(--muted-foreground)',
+              border: 'none', height: '36px', padding: '0 16px', borderRadius: 'var(--radius-full, 9999px)',
+              display: 'inline-flex', alignItems: 'center', gap: '5px',
               fontWeight: 700, fontSize: '13px', cursor: canMark ? 'pointer' : 'not-allowed'
             }}
           >

@@ -19,6 +19,7 @@ vi.mock('@/components/ThemeToggle', () => ({ ThemeToggle: () => null }));
 vi.mock('../../components/ThemeToggle', () => ({ ThemeToggle: () => null }));
 
 const { KitchenHubApp } = await import('../../kitchen_main.jsx');
+const { clearToken, setToken } = await import('../../services/hubAuth');
 
 const NOW = '2026-10-23T09:00:00.000Z';
 const DAL = { id: 'dal', name: 'Dal', qty: 2, station: 'hot', course: 1 };
@@ -74,6 +75,7 @@ beforeEach(() => {
   FakeSocket.all = [];
   vi.stubGlobal('WebSocket', FakeSocket);
   localStorage.clear();
+  clearToken(); // hubAuth keeps the token in memory too, so one test's enrolment would leak into the next
   board = [T1()];
   sync = { queued: 0, online: true, isSyncing: false };
 });
@@ -389,6 +391,19 @@ describe('the connection light', () => {
     await tick(3100);                                 // and it keeps trying
     socket().open();
     expect(screen.getByText('LAN WiFi Active')).toBeInTheDocument();
+  });
+
+  // A closed display used to reconnect three seconds later anyway: its own cleanup closed the socket, and the close
+  // handler scheduled the retry. In this file that ghost socket turned up in whichever test was running by then.
+  it('once the display is gone it does not reconnect', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    fakeHub(routes());
+    const { unmount } = render(<KitchenHubApp />);
+    await screen.findByText('Connecting…');
+    socket().open();
+    unmount();
+    await tick(10000);
+    expect(FakeSocket.all).toHaveLength(1);
   });
 
   it('after the grace period a dropped socket is red at once', async () => {
@@ -791,5 +806,69 @@ describe('the bill', () => {
       await u.click(screen.getByRole('button', { name: 'Print receipt' }));
       expect(await screen.findByText('✕ Printer error: Paper out')).toBeInTheDocument();
     });
+  });
+});
+
+// On the reception laptop the hub trusts the display as it is. Anywhere else -- a screen at the pass, a second
+// monitor on another machine -- the hub wants a device token, as it does from a station screen.
+describe('on a device other than the reception laptop', () => {
+  const TOKEN = 'k'.repeat(64);
+  const needsToken = reply => ({ init }) => (init.headers?.Authorization === `Bearer ${TOKEN}` ? reply() : { status: 401, body: { code: 'DEVICE_UNAUTHORISED' } });
+
+  it('the reception laptop sends no token, because it has none and needs none', async () => {
+    const hub = setup();
+    expect(await screen.findByText('TICKET #101')).toBeInTheDocument();
+    expect(hub.calls('GET /orders/active')[0].init.headers?.Authorization).toBeUndefined();
+    expect(socket().url).toBe('ws://localhost:4000/live');
+  });
+
+  it('a display that holds a token sends it with every request and on the live feed', async () => {
+    setToken(TOKEN);
+    const hub = setup();
+    expect(await screen.findByText('TICKET #101')).toBeInTheDocument();
+    for (const key of ['GET /orders/active', 'GET /pairing-info', 'GET /sync-status']) {
+      expect(hub.calls(key)[0].init.headers?.Authorization, key).toBe(`Bearer ${TOKEN}`);
+    }
+    expect(socket().url).toBe(`ws://localhost:4000/live?token=${TOKEN}`);
+  });
+
+  it('refused by the hub, it asks for the code, enrols as a kitchen screen and reads the board with its token', async () => {
+    const hub = setup({
+      'GET /orders/active': needsToken(() => ({ body: { tickets: board } })),
+      'POST /auth/device': { body: { device_token: TOKEN } }
+    });
+    const u = user();
+    await u.type(await screen.findByLabelText('Enrollment code'), 'abc234');
+    await u.click(screen.getByRole('button', { name: 'Connect' }));
+
+    expect(await screen.findByText('TICKET #101')).toBeInTheDocument();
+    expect(hub.calls('POST /auth/device')[0].body).toEqual({ enrollment_code: 'ABC234', device_label: 'Kitchen display', scope: 'kitchen' });
+    expect(screen.queryByLabelText('Enrollment code')).not.toBeInTheDocument();
+  });
+
+  it('a wrong code is refused in the hub\'s own words and the form stays', async () => {
+    setup({
+      'GET /orders/active': needsToken(() => ({ body: { tickets: board } })),
+      'POST /auth/device': { status: 401, body: { error: 'Invalid enrollment code.' } }
+    });
+    const u = user();
+    await u.type(await screen.findByLabelText('Enrollment code'), 'WRONG1');
+    await u.click(screen.getByRole('button', { name: 'Connect' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Invalid enrollment code.');
+    expect(screen.getByLabelText('Enrollment code')).toBeInTheDocument();
+  });
+
+  it('names the restaurant without "(undefined)": the hub keeps the pairing code for the reception laptop', async () => {
+    setToken(TOKEN);
+    setup({ 'GET /pairing-info': { body: { name: 'Mejwani', server_url: 'http://192.168.1.5:4000' } } });
+    expect(await screen.findByText('Mejwani')).toBeInTheDocument();
+    expect(screen.queryByText(/undefined/)).toBeNull();
+  });
+
+  it('a token the hub no longer accepts is dropped, and the display asks for the code again', async () => {
+    setToken('r'.repeat(64));
+    setup({ 'GET /orders/active': needsToken(() => ({ body: { tickets: board } })) });
+    expect(await screen.findByLabelText('Enrollment code')).toBeInTheDocument();
+    expect(localStorage.getItem('mejwani_hub_device_token')).toBeNull();
   });
 });

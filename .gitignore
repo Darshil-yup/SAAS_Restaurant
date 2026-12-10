@@ -74,3 +74,5 @@ hub_server/data/reports.json
 
 # Cloud retry quarantine queue
 hub_server/data/quarantine_sync_queue*.json
+# Hub install packages (npm run package:hub)
+release/

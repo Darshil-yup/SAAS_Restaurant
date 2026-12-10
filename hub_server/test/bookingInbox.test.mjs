@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { ReservationStore } from '../lib/reservationStore.js';
-import { newBookingCode, readPage, enablePage, disablePage, newAddress, pullInbox } from '../lib/bookingInbox.js';
+import { newBookingCode, readPage, enablePage, disablePage, newAddress, pullInbox, setHours } from '../lib/bookingInbox.js';
 import { memoryCloud } from './helpers/memoryCloud.mjs';
 
 // The hub's side of the public booking page (§4.6): turning the page on and off and giving it a new address, and collecting what guests
@@ -359,4 +359,26 @@ test('answered requests older than a week are forgotten as the inbox is collecte
   assert.equal(s.stateFor(RID).requests.length, 2);
   await pullInbox(cloudWith([]), RID, s, { now: NOW });
   assert.deepEqual(s.stateFor(RID).requests.map(r => r.cloud_id), ['c2'], 'the old one is gone, the recent one is remembered');
+});
+
+// --- opening hours ---------------------------------------------------------------------------------------------------------
+
+const HOURS = { time_zone: 'Asia/Kolkata', days: { sun: [], mon: [['19:00', '23:00']], tue: [], wed: [], thu: [], fri: [], sat: [] }, closed: [] };
+
+test('opening hours are kept on this restaurant\'s page, read back with it, and cleared with null', async () => {
+  const cloud = cloudWith([], [{ restaurant_id: RID, code: 'mine12345678', enabled: true }, { restaurant_id: OTHER, code: 'theirs123456', enabled: true }]);
+  const set = await setHours(cloud, RID, HOURS);
+  assert.deepEqual(set, { ok: true, page: { code: 'mine12345678', enabled: true, hours: HOURS } });
+  assert.deepEqual(await readPage(cloud, RID), set, 'what was written is what is read');
+  assert.equal(cloud.tables.booking_pages.find(p => p.restaurant_id === OTHER).hours, undefined, 'another restaurant\'s page is not touched');
+  assert.deepEqual(await setHours(cloud, RID, null), { ok: true, page: { code: 'mine12345678', enabled: true } });
+});
+
+test('hours need a page to put them on, and a cloud that fails says so plainly', async () => {
+  const none = await setHours(cloudWith(), RID, HOURS);
+  assert.deepEqual([none.ok, none.code], [false, 'NO_PAGE']);
+  const failing = cloudWith([], [{ restaurant_id: RID, code: 'mine12345678', enabled: true }], { update: { booking_pages: { message: 'relation exploded at 10.0.0.5' } } });
+  const r = await setHours(failing, RID, HOURS);
+  assert.deepEqual([r.ok, r.code], [false, 'CLOUD']);
+  assert.doesNotMatch(r.error, /10\.0\.0\.5/);
 });

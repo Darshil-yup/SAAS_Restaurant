@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { authFetch } from '../services/hubAuth';
-import { UserCircle2, KeyRound, RefreshCw, AlertTriangle } from 'lucide-react';
+import { KeyRound, RefreshCw, AlertTriangle } from 'lucide-react';
 
 /**
  * PIN-login step, sits between device enrolment and the floor grid.
@@ -112,16 +112,17 @@ export const WaiterLogin = ({ hubUrl, onLogin, currentRestaurant }) => {
 
   return (
     <div style={{
-      minHeight: '100vh', background: 'var(--color-canvas)', display: 'flex',
+      minHeight: '100vh', background: 'var(--secondary)', display: 'flex',
       flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-      padding: '24px', gap: '18px'
+      padding: '24px', gap: '20px'
     }}>
-      <div style={{ textAlign: 'center' }}>
-        <div style={{ fontSize: 28, marginBottom: 4 }}>🍽</div>
-        <div className="typography-title-md" style={{ color: 'var(--color-ink)' }}>
+      <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+        <img src="/logos/Logo-Default.svg" alt="Kullina" className="dark:hidden" style={{ height: 26, marginBottom: 14 }} />
+        <img src="/logos/Logo-White.svg" alt="Kullina" className="hidden dark:block" style={{ height: 26, marginBottom: 14 }} />
+        <div className="font-heading" style={{ color: 'var(--foreground)', fontSize: 24, fontWeight: 700, letterSpacing: '-0.3px' }}>
           {currentRestaurant?.name || 'Kullina POS'}
         </div>
-        <div className="typography-body-sm" style={{ color: 'var(--color-muted)' }}>
+        <div style={{ color: 'var(--muted-foreground)', fontSize: 14 }}>
           Sign in as your waiter to start taking orders
         </div>
       </div>
@@ -138,15 +139,18 @@ export const WaiterLogin = ({ hubUrl, onLogin, currentRestaurant }) => {
             <button
               key={w.id}
               onClick={() => { setSelected(w); setPin(''); setError(''); }}
+              className="transition-shadow hover:shadow-[var(--shadow-card)] active:scale-[0.99]"
               style={{
                 display: 'flex', alignItems: 'center', gap: 12,
-                padding: '12px 14px', borderRadius: 'var(--radius-md)',
-                background: '#fff', border: '1px solid var(--color-hairline)',
-                fontWeight: 700, fontSize: 15, color: 'var(--color-ink)',
+                padding: '10px 14px 10px 10px', borderRadius: 'var(--kl-radius-card, 14px)', minHeight: 60,
+                background: 'var(--card)', border: '1px solid color-mix(in srgb, var(--border) 70%, transparent)',
+                fontWeight: 600, fontSize: 16, color: 'var(--foreground)',
                 textAlign: 'left', cursor: 'pointer'
               }}
             >
-              <UserCircle2 size={20} style={{ color: 'var(--color-primary)' }} />
+              <span aria-hidden="true" className="font-heading" style={{ width: 40, height: 40, borderRadius: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--accent)', color: 'var(--primary)', fontWeight: 700, fontSize: 16, flexShrink: 0 }}>
+                {String(w.name || '?').trim().charAt(0).toUpperCase()}
+              </span>
               {w.name}
             </button>
           ))}
@@ -183,7 +187,7 @@ export const WaiterLogin = ({ hubUrl, onLogin, currentRestaurant }) => {
                 width: 240, padding: '14px', textAlign: 'center',
                 fontSize: 24, letterSpacing: '10px', fontFamily: 'var(--font-mono)',
                 border: `1px solid ${error ? 'var(--status-rust-border)' : 'var(--color-hairline)'}`,
-                borderRadius: 'var(--radius-md)', color: 'var(--color-ink)', background: '#fff'
+                borderRadius: 'var(--kl-radius-control, 14px)', color: 'var(--foreground)', background: 'var(--card)'
               }}
             />
           ) : (
@@ -201,7 +205,7 @@ export const WaiterLogin = ({ hubUrl, onLogin, currentRestaurant }) => {
                 width: 200, padding: '14px', textAlign: 'center',
                 fontSize: 28, letterSpacing: '18px', fontFamily: 'var(--font-mono)',
                 border: `1px solid ${error ? 'var(--status-rust-border)' : 'var(--color-hairline)'}`,
-                borderRadius: 'var(--radius-md)', color: 'var(--color-ink)', background: '#fff'
+                borderRadius: 'var(--kl-radius-control, 14px)', color: 'var(--foreground)', background: 'var(--card)'
               }}
             />
           )}
@@ -242,7 +246,7 @@ export const WaiterLogin = ({ hubUrl, onLogin, currentRestaurant }) => {
               fontSize: 28, letterSpacing: '18px', fontFamily: 'var(--font-mono)',
               border: `1px solid ${error ? 'var(--status-rust-border)' : 'var(--color-hairline)'}`,
               borderRadius: 'var(--radius-md)', color: 'var(--color-ink)',
-              background: '#fff'
+              background: 'var(--card)'
             }}
           />
           <button
@@ -261,7 +265,7 @@ export const WaiterLogin = ({ hubUrl, onLogin, currentRestaurant }) => {
       {error && (
         <div style={{
           background: 'var(--status-rust-bg)', color: 'var(--status-rust-text)',
-          border: '1px solid var(--status-rust-border)', padding: '8px 12px', borderRadius: 8,
+          border: '1px solid var(--status-rust-border)', padding: '8px 12px', borderRadius: 'var(--kl-radius-notice, 8px)',
           fontSize: 12, display: 'flex', alignItems: 'center', gap: 6, maxWidth: 360
         }}>
           <AlertTriangle size={14} /> {error}

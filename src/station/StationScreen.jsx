@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, KeyRound, Loader2, Volume2, VolumeX, WifiOff } from 'lucide-react';
+import { Check, ChefHat, Loader2, Volume2, VolumeX, WifiOff } from 'lucide-react';
+import { EnrollForm } from '../components/EnrollForm';
+import { LiveDot } from '../components/dash';
 import { authFetch, authWsUrl, captureTokenFromUrl, clearToken, consumePendingEnrollmentCode, enrollWithCode } from '../services/hubAuth';
 import { hubBase } from '../admin/api';
 import {
@@ -9,10 +11,9 @@ import { playChime, unlockAudio } from './lib/chime';
 
 // One station's screen, on a tablet at the hot line, the cold line or the bar (M2 · per-station KDS).
 //
-// It is its own page rather than a filter on the Kitchen Display for two reasons. The Kitchen Display
-// sends no device token, so on any device other than the reception laptop its first request is a 401
-// and the live feed is refused -- a station could not be a separate tablet at all. And a station should
-// not carry the display's billing, table-clearing and station switcher: one station, one button.
+// It is its own page rather than a filter on the Kitchen Display because a station should not carry the
+// display's billing, table-clearing and station switcher: one station, one button. (The display, too, now
+// enrols with a kitchen token when it is opened anywhere but the reception laptop.)
 //
 // What is shown comes from ./lib/board (pure, tested). The hub is the authority on a ticket's state.
 
@@ -30,37 +31,6 @@ const URGENCY_STYLE = {
   late: { color: 'var(--status-rust-text)', border: 'var(--status-rust-border)' }
 };
 
-function EnrollForm({ station, onEnroll, busy, error }) {
-  const [code, setCode] = useState('');
-  return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-4 px-6">
-      <div className="flex items-center gap-3">
-        <KeyRound className="size-7" aria-hidden="true" />
-        <h1 className="typography-display-sm">{STATION_LABEL[station]} screen</h1>
-      </div>
-      <p className="text-sm text-muted-foreground">
-        This tablet needs to be connected to the hub once. Scan the code for this station from the Kitchen tab on the reception laptop, or type the code shown on the Kitchen Display.
-      </p>
-      <form onSubmit={e => { e.preventDefault(); if (code.trim() && !busy) onEnroll(code.trim().toUpperCase()); }} className="flex flex-col gap-3">
-        <label htmlFor="station-code" className="text-sm font-medium">Enrollment code</label>
-        <input
-          id="station-code"
-          autoFocus
-          autoCapitalize="characters"
-          autoComplete="off"
-          value={code}
-          onChange={e => setCode(e.target.value)}
-          className="h-14 rounded-lg border border-input bg-background px-4 text-center text-xl uppercase tracking-widest outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-        />
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        <button type="submit" disabled={!code.trim() || busy} className="inline-flex h-14 items-center justify-center gap-2 rounded-lg text-base font-semibold disabled:opacity-50" style={{ background: 'var(--color-primary)', color: 'var(--color-on-primary)' }}>
-          {busy && <Loader2 className="size-5 animate-spin" aria-hidden="true" />}Connect
-        </button>
-      </form>
-    </main>
-  );
-}
-
 function TicketCard({ entry, station, now, fresh, busy, onReady }) {
   const { ticket, since, lines } = entry;
   const minutes = minutesSince(since, now);
@@ -71,31 +41,35 @@ function TicketCard({ entry, station, now, fresh, busy, onReady }) {
   return (
     <article
       aria-label={`Ticket ${ticket.ticket_number}, ${ticket.table_name || 'no table'}`}
-      className="flex flex-col gap-3 rounded-xl border-2 bg-card p-4"
-      style={{ borderColor: fresh ? 'var(--color-primary)' : style.border, boxShadow: fresh ? '0 0 0 3px var(--status-amber-bg)' : undefined }}
+      className={`flex flex-col gap-4 rounded-[14px] border-2 bg-card p-5 ${fresh ? 'kl-fresh' : urgency === 'late' ? 'kl-late' : ''}`}
+      style={{ borderColor: fresh ? 'var(--color-primary)' : urgency === 'ok' ? 'color-mix(in srgb, var(--border) 70%, transparent)' : style.border }}
     >
-      <header className="flex items-baseline justify-between gap-3">
-        <div className="flex items-baseline gap-3">
-          <span className="text-3xl font-bold tabular-nums">#{ticket.ticket_number}</span>
-          <span className="text-xl font-semibold">{ticket.table_name}</span>
+      <header className="flex items-center justify-between gap-3 border-b border-dashed border-border pb-4">
+        <div className="flex items-center gap-3">
+          <span className="flex h-14 min-w-14 items-center justify-center rounded-full bg-accent px-3 font-heading text-2xl font-bold text-primary">{ticket.table_name}</span>
+          <span className="font-heading text-3xl font-bold tabular-nums">#{ticket.ticket_number}</span>
         </div>
-        <span className="text-lg font-semibold tabular-nums" style={{ color: style.color }} aria-label={`Waiting ${formatWait(minutes)}`}>
+        <span
+          className="inline-flex items-center rounded-full px-3 py-1 text-lg font-semibold tabular-nums"
+          style={{ color: style.color, background: urgency === 'ok' ? 'var(--secondary)' : `var(--status-${urgency === 'late' ? 'rust' : 'amber'}-bg)` }}
+          aria-label={`Waiting ${formatWait(minutes)}`}
+        >
           {formatWait(minutes)}
         </span>
       </header>
 
       {ticket.note && (
-        <p className="rounded-lg px-3 py-2 text-base font-medium" style={{ background: 'var(--status-amber-bg)', color: 'var(--status-amber-text)' }}>
+        <p className="rounded-[12px] px-4 py-2.5 text-base font-medium" style={{ background: 'var(--status-amber-bg)', color: 'var(--status-amber-text)' }}>
           {ticket.note}
         </p>
       )}
 
-      <ul className="flex flex-col gap-2">
+      <ul className="flex flex-col gap-2.5">
         {lines.map(({ item, idx, group }) => {
           const d = describeLine(item);
           return (
             <li key={idx} className="flex items-baseline gap-3 text-xl">
-              <span className="w-10 shrink-0 text-right font-bold tabular-nums">{d.qty}×</span>
+              <span className="w-10 shrink-0 text-right font-heading font-bold text-primary tabular-nums">{d.qty}×</span>
               <span className="min-w-0 flex-1">
                 <span className="font-semibold">{d.name}</span>
                 {d.size && <span className="text-muted-foreground"> · {d.size}</span>}
@@ -112,8 +86,8 @@ function TicketCard({ entry, station, now, fresh, busy, onReady }) {
         onClick={() => onReady(ticket)}
         disabled={busy}
         aria-label={`Mark ticket ${ticket.ticket_number} ready at the ${STATION_LABEL[station]}`}
-        className="inline-flex h-16 items-center justify-center gap-2 rounded-lg text-lg font-bold disabled:opacity-60"
-        style={{ background: 'var(--color-primary)', color: 'var(--color-on-primary)' }}
+        className="mt-auto inline-flex h-16 items-center justify-center gap-2 rounded-full text-lg font-bold transition-transform active:scale-[0.98] disabled:opacity-60"
+        style={{ background: 'var(--color-primary)', color: 'var(--color-on-primary)', border: 'none' }}
       >
         {busy ? <Loader2 className="size-6 animate-spin" aria-hidden="true" /> : <Check className="size-6" aria-hidden="true" />}
         Ready
@@ -283,38 +257,56 @@ export function StationScreen({ station }) {
     return <main className="flex min-h-screen items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" aria-label="Loading" /></main>;
   }
   if (auth === 'enroll') {
-    return <EnrollForm station={station} onEnroll={enroll} busy={enrollBusy} error={enrollError} />;
+    return (
+      <EnrollForm
+        title={`${STATION_LABEL[station]} screen`}
+        hint="This tablet needs to be connected to the hub once. Scan the code for this station from the Kitchen tab on the reception laptop, or type the code shown on the Kitchen Display."
+        onEnroll={enroll} busy={enrollBusy} error={enrollError}
+      />
+    );
   }
 
   const entries = board(tickets, station, now);
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <header className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-5 py-3">
-        <div className="flex items-baseline gap-4">
-          <h1 className="text-3xl font-bold">{STATION_LABEL[station]}</h1>
-          <span className="text-lg text-muted-foreground" aria-live="polite">{entries.length === 0 ? 'Clear' : `${entries.length} waiting`}</span>
-        </div>
-        <div className="flex items-center gap-3">
-          <span
-            role="status"
-            className="inline-flex h-10 items-center gap-2 rounded-full border px-3 text-sm font-medium"
-            style={conn === 'live'
-              ? { background: 'var(--status-green-bg)', color: 'var(--status-green-text)', borderColor: 'var(--status-green-border)' }
-              : { background: 'var(--status-rust-bg)', color: 'var(--status-rust-text)', borderColor: 'var(--status-rust-border)' }}
-          >
-            {conn === 'live' ? <span className="size-2 rounded-full bg-current" aria-hidden="true" /> : <WifiOff className="size-4" aria-hidden="true" />}
-            {conn === 'live' ? 'Live' : conn === 'connecting' ? 'Connecting…' : 'Reconnecting…'}
-          </span>
-          <button
-            type="button"
-            onClick={toggleSound}
-            aria-pressed={sound}
-            aria-label={sound ? 'Turn the new-ticket sound off' : 'Turn the new-ticket sound on'}
-            className="inline-flex size-12 items-center justify-center rounded-lg border border-border"
-          >
-            {sound ? <Volume2 className="size-6" aria-hidden="true" /> : <VolumeX className="size-6" aria-hidden="true" />}
-          </button>
+    <div className="min-h-screen bg-secondary text-foreground">
+      <header className="sticky top-0 z-10 border-b border-border/70 bg-card/85 backdrop-blur">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+          <div className="flex items-center gap-4">
+            <img src="/logos/Logo-Default.svg" alt="Kullina" className="h-6 w-auto dark:hidden" />
+            <img src="/logos/Logo-White.svg" alt="Kullina" className="hidden h-6 w-auto dark:block" />
+            <span className="h-6 w-px bg-border" aria-hidden="true" />
+            <h1 className="font-heading text-3xl font-bold tracking-tight">{STATION_LABEL[station]}</h1>
+            <span
+              className="inline-flex h-9 items-center rounded-full px-3.5 text-base font-semibold tabular-nums"
+              style={entries.length === 0 ? { background: 'var(--secondary)', color: 'var(--muted-foreground)' } : { background: 'var(--accent)', color: 'var(--primary)' }}
+              aria-live="polite"
+            >
+              {entries.length === 0 ? 'Clear' : `${entries.length} waiting`}
+            </span>
+          </div>
+          <div className="flex items-center gap-3">
+            <span
+              role="status"
+              className="inline-flex h-10 items-center gap-2 rounded-full border px-3.5 text-sm font-semibold"
+              style={conn === 'live'
+                ? { background: 'var(--status-green-bg)', color: 'var(--status-green-text)', borderColor: 'var(--status-green-border)' }
+                : { background: 'var(--status-rust-bg)', color: 'var(--status-rust-text)', borderColor: 'var(--status-rust-border)' }}
+            >
+              {conn === 'live' ? <LiveDot tone="currentColor" /> : <WifiOff className="size-4" aria-hidden="true" />}
+              {conn === 'live' ? 'Live' : conn === 'connecting' ? 'Connecting…' : 'Reconnecting…'}
+            </span>
+            <button
+              type="button"
+              onClick={toggleSound}
+              aria-pressed={sound}
+              aria-label={sound ? 'Turn the new-ticket sound off' : 'Turn the new-ticket sound on'}
+              className="inline-flex size-12 items-center justify-center rounded-full"
+              style={{ background: sound ? 'var(--accent)' : 'var(--card)', color: sound ? 'var(--primary)' : 'var(--foreground)', border: '1px solid var(--border)' }}
+            >
+              {sound ? <Volume2 className="size-6" aria-hidden="true" /> : <VolumeX className="size-6" aria-hidden="true" />}
+            </button>
+          </div>
         </div>
       </header>
 
@@ -325,11 +317,16 @@ export function StationScreen({ station }) {
       )}
       {error && <p role="alert" className="px-5 py-2 text-center text-base font-medium" style={{ background: 'var(--status-amber-bg)', color: 'var(--status-amber-text)' }}>{error}</p>}
 
-      <main className="p-4">
+      <main className="p-5">
         {entries.length === 0 ? (
-          <p className="py-24 text-center text-2xl text-muted-foreground">Nothing waiting for the {STATION_LABEL[station].toLowerCase()}.</p>
+          <div className="flex flex-col items-center gap-5 py-24">
+            <span className="kl-float flex size-20 items-center justify-center rounded-full bg-accent text-primary" aria-hidden="true">
+              <ChefHat className="size-9" />
+            </span>
+            <p className="text-center font-heading text-2xl font-semibold text-muted-foreground">Nothing waiting for the {STATION_LABEL[station].toLowerCase()}.</p>
+          </div>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid items-start gap-5 sm:grid-cols-2 xl:grid-cols-3">
             {entries.map(entry => (
               <TicketCard
                 key={entry.ticket.id}

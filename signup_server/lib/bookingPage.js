@@ -1,4 +1,5 @@
 import { normalizePhone } from '../../hub_server/lib/guestContact.js';
+import { isOpenAt } from '../../hub_server/lib/openingHours.js';
 
 // What a stranger may ask of a restaurant through the public booking page (§4.6), and how often. Pure, so each rule is tested on its own.
 //
@@ -33,9 +34,9 @@ const CONTROLS = /[\u0000-\u001f\u007f]/g;
 /**
  * A guest's request, checked. Returns `{ ok: true, request }` with exactly the columns that are stored (nothing the guest added),
  * or `{ ok: false, errors }` naming every field at fault, in the order of the form, so a guest fixes it in one go.
- * `at` is the form's name for the time and `requested_for` the column's.
+ * `at` is the form's name for the time and `requested_for` the column's. `hours` are the restaurant's opening hours, already checked, or null.
  */
-export function validateGuestRequest(body, { now = new Date(), limits = BOOKING_LIMITS } = {}) {
+export function validateGuestRequest(body, { now = new Date(), limits = BOOKING_LIMITS, hours = null } = {}) {
   const input = body || {};   // anything else that arrives has none of these fields, and is refused field by field
   const errors = [];
   const request = {};
@@ -60,6 +61,7 @@ export function validateGuestRequest(body, { now = new Date(), limits = BOOKING_
   if (!Number.isFinite(at)) errors.push({ field: 'at', message: 'Please choose a day and time.' });
   else if (at < now.getTime() + limits.minNoticeMins * MIN) errors.push({ field: 'at', message: `Please choose a time at least ${limits.minNoticeMins} minutes from now. To book sooner, phone the restaurant.` });
   else if (at > now.getTime() + limits.maxAheadDays * DAY) errors.push({ field: 'at', message: `Requests can be made up to ${limits.maxAheadDays} days ahead.` });
+  else if (!isOpenAt(hours, new Date(at))) errors.push({ field: 'at', message: 'The restaurant is not taking bookings at that time. Please choose a time within its opening hours, or phone them.' });
   else request.requested_for = new Date(at).toISOString();
 
   const note = typeof input.note === 'string' ? input.note.replace(CONTROLS, ' ').trim() : '';

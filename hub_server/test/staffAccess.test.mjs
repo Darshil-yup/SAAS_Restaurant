@@ -188,14 +188,16 @@ before(async () => {
 });
 after(() => { hub?.stop(); remote?.stop(); });
 
-const call = (h, p, { method = 'GET', body, token } = {}) =>
+const call = (h, p, { method = 'GET', body, token, headers } = {}) =>
   fetch(`${h.base}${p}`, {
     method,
-    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...headers },
     body: body === undefined ? undefined : JSON.stringify(body)
   });
 const api = (p, opts) => call(hub, p, opts);
 const json = async res => res.json();
+// The first test makes Asha a manager with this PIN; from then on every staff change needs it (managerPin.test.mjs).
+const ASHA = { 'X-Manager-Pin': '7391' };
 
 test('hub: reception invites someone, they redeem on a handset, and only then can they sign in', async () => {
   const created = await api('/admin/staff', { method: 'POST', body: { name: 'Asha', role: 'manager' } });
@@ -225,21 +227,21 @@ test('hub: a wrong invite code is refused and never says which codes exist', asy
 });
 
 test('hub: reception rotates a PIN and the old one stops working at once', async () => {
-  const { waiter, invite_code } = await json(await api('/admin/staff', { method: 'POST', body: { name: 'Bhavna' } }));
+  const { waiter, invite_code } = await json(await api('/admin/staff', { method: 'POST', body: { name: 'Bhavna' }, headers: ASHA }));
   await api('/waiters/redeem-invite', { method: 'POST', body: { code: invite_code, pin: '7391' } });
 
-  assert.equal((await api('/admin/staff/' + waiter.id + '/pin', { method: 'POST', body: { pin: '8502' } })).status, 200);
+  assert.equal((await api('/admin/staff/' + waiter.id + '/pin', { method: 'POST', body: { pin: '8502' }, headers: ASHA })).status, 200);
   assert.equal((await api('/waiters/login', { method: 'POST', body: { waiter_id: waiter.id, pin: '7391' } })).status, 401);
   assert.equal((await api('/waiters/login', { method: 'POST', body: { waiter_id: waiter.id, pin: '8502' } })).status, 200);
 
-  const weak = await api('/admin/staff/' + waiter.id + '/pin', { method: 'POST', body: { pin: '1111' } });
+  const weak = await api('/admin/staff/' + waiter.id + '/pin', { method: 'POST', body: { pin: '1111' }, headers: ASHA });
   assert.equal(weak.status, 400);
   assert.equal((await json(weak)).code, 'WEAK_PIN');
 });
 
 test('hub: reception changes a role, and the staff list shows who is still to set a PIN', async () => {
-  const { waiter } = await json(await api('/admin/staff', { method: 'POST', body: { name: 'Chetan' } }));
-  assert.equal((await api(`/admin/staff/${waiter.id}/role`, { method: 'PUT', body: { role: 'kitchen' } })).status, 200);
+  const { waiter } = await json(await api('/admin/staff', { method: 'POST', body: { name: 'Chetan' }, headers: ASHA }));
+  assert.equal((await api(`/admin/staff/${waiter.id}/role`, { method: 'PUT', body: { role: 'kitchen' }, headers: ASHA })).status, 200);
 
   const list = await json(await api('/admin/staff'));
   const chetan = list.staff.find(s => s.id === waiter.id);

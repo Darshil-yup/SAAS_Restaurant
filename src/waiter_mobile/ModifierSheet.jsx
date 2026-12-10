@@ -177,9 +177,9 @@ export const ModifierSheet = ({ row, currency = '₹', onConfirm, onClose }) => 
                   {required ? (
                     <span style={{
                       fontSize: '10px', fontWeight: 700, color: 'var(--color-primary)',
-                      background: 'var(--status-amber-bg)',
+                      background: 'var(--kl-picked-bg, var(--status-amber-bg))',
                       padding: '1px 6px', borderRadius: 'var(--radius-full)',
-                      border: '1px solid var(--status-amber-border)',
+                      border: '1px solid var(--kl-picked-border, var(--status-amber-border))',
                       fontFamily: 'var(--font-mono)'
                     }}>
                       REQUIRED
@@ -214,7 +214,7 @@ export const ModifierSheet = ({ row, currency = '₹', onConfirm, onClose }) => 
                           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                           padding: '10px 14px',
                           borderRadius: 'var(--radius-sm)',
-                          background: isPicked ? 'var(--status-amber-bg)' : 'var(--color-canvas)',
+                          background: isPicked ? 'var(--kl-picked-bg, var(--status-amber-bg))' : 'var(--color-canvas)',
                           border: `1px solid ${isPicked ? 'var(--color-primary)' : 'var(--color-hairline)'}`,
                           color: 'var(--color-ink)',
                           cursor: disabled ? 'not-allowed' : 'pointer',
@@ -229,7 +229,7 @@ export const ModifierSheet = ({ row, currency = '₹', onConfirm, onClose }) => 
                             border: `1.5px solid ${isPicked ? 'var(--color-primary)' : 'var(--color-hairline)'}`,
                             background: isPicked ? 'var(--color-primary)' : 'transparent',
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
-                            color: '#fff', flexShrink: 0
+                            color: 'var(--color-on-primary)', flexShrink: 0
                           }}>
                             {isPicked && <Check size={12} strokeWidth={3} />}
                           </div>

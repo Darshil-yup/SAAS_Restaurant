@@ -1,5 +1,42 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { NOTE_MAX, checkRequest, codeFromPath, inputValue, requestBody } from './lib/form';
+import { describeHours } from '../../hub_server/lib/openingHours.js';
+
+// Cloudflare's widget, loaded only on a page that asks for it, and once. The operator service's page headers let in this script and its frame.
+const TURNSTILE_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+let turnstileLoading = null;
+function loadTurnstile() {
+  if (window.turnstile) return Promise.resolve(window.turnstile);
+  turnstileLoading ??= new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = TURNSTILE_SRC;
+    script.async = true;
+    script.onload = () => (window.turnstile ? resolve(window.turnstile) : reject(new Error('no widget')));
+    script.onerror = () => { turnstileLoading = null; reject(new Error('blocked')); };
+    document.head.appendChild(script);
+  });
+  return turnstileLoading;
+}
+
+/** The check that the guest is a person. `round` draws a fresh widget (a token is good once); `onToken` gets the token, or '' when there is none. */
+function HumanCheck({ siteKey, round, onToken }) {
+  const box = useRef(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let id = null;
+    let gone = false;
+    onToken('');
+    loadTurnstile().then(widget => {
+      if (gone || !box.current) return;
+      id = widget.render(box.current, { sitekey: siteKey, callback: onToken, 'expired-callback': () => onToken(''), 'error-callback': () => onToken('') });
+    }).catch(() => { if (!gone) setFailed(true); });
+    return () => { gone = true; if (id !== null) window.turnstile?.remove(id); };
+  }, [siteKey, round, onToken]);
+  if (failed) return <p role="alert" className="error">The check that you are a person did not load. Please reload the page, or phone the restaurant.</p>;
+  return <div className="field human" ref={box} />;
+}
+
+const formatDay = date => new Date(`${date}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
 // The page where a guest asks a restaurant for a table (§4.6), opened from an address on a card or a screen, on the guest's own phone.
 //
@@ -34,6 +71,8 @@ export function ReservePage() {
   const [sending, setSending] = useState(false);
   const [serverErrors, setServerErrors] = useState({});
   const [banner, setBanner] = useState(null);
+  const [token, setToken] = useState('');
+  const [round, setRound] = useState(0);
 
   const load = useCallback(async () => {
     setPhase('loading');
@@ -82,13 +121,20 @@ export function ReservePage() {
     );
   }
 
-  const checked = checkRequest(form, limits);
+  const checked = checkRequest(form, limits, new Date(), page.hours ?? null);
+  const hours = describeHours(page.hours ?? null);
+  const siteKey = page.captcha?.site_key ?? null;
   const shown = { ...(tried ? checked.errors : {}), ...serverErrors };
   const set = key => e => {
     setForm(f => ({ ...f, [key]: e.target.value }));
     setServerErrors(s => { if (!s[key]) return s; const { [key]: _gone, ...rest } = s; return rest; });
   };
   const now = Date.now();
+  const zone = page.hours?.time_zone ?? null;
+  // Said only when the phone's clock reads differently from the restaurant's; zones are compared by the time they show, as one zone has many names.
+  const zoneHint = zone && inputValue(new Date(now), zone) !== inputValue(new Date(now))
+    ? `Times are ${name}'s local time (${new Intl.DateTimeFormat('en-GB', { timeZone: zone, timeZoneName: 'long' }).formatToParts(now).find(p => p.type === 'timeZoneName').value}).`
+    : null;
 
   const submit = async event => {
     event.preventDefault();
@@ -96,15 +142,18 @@ export function ReservePage() {
     setTried(true);
     setBanner(null);
     if (!checked.ok) return;
+    if (siteKey && !token) { setBanner('Please complete the check that you are a person, then send again.'); return; }
     setSending(true);
     try {
       const res = await fetch(`/public/booking/${code}/requests`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(requestBody(form, trap))
+        body: JSON.stringify(requestBody(form, trap, token, zone))
       });
       const body = await res.json().catch(() => ({}));
       if (res.ok) { setPhase('sent'); return; }
+      // The service has spent the token unless it stopped at a mistake in the form, so the guest is asked again.
+      if (siteKey && body.code !== 'INVALID_REQUEST') setRound(r => r + 1);
       if (res.status === 404) { setPhase('unavailable'); return; }
       if (res.status === 400 && Array.isArray(body.errors)) {
         setServerErrors(Object.fromEntries(body.errors.map(e => [e.field, e.message])));
@@ -127,6 +176,16 @@ export function ReservePage() {
 
       <p className="explain">This is a request, not a booking. {name} will reply on WhatsApp or by phone to confirm.</p>
 
+      {hours && (
+        <section className="hours" aria-labelledby="hours-h">
+          <h2 id="hours-h">Opening hours</h2>
+          <dl>
+            {hours.days.map(([day, text]) => <React.Fragment key={day}><dt>{day}</dt><dd>{text}</dd></React.Fragment>)}
+          </dl>
+          {hours.closed.length > 0 && <p className="muted">Closed on {hours.closed.map(formatDay).join(', ')}.</p>}
+        </section>
+      )}
+
       <form onSubmit={submit} noValidate>
         <Field id="rq-name" label="Your name" error={shown.guest_name}>
           <input type="text" name="guest_name" autoComplete="name" value={form.guest_name} onChange={set('guest_name')} />
@@ -139,13 +198,13 @@ export function ReservePage() {
             {Array.from({ length: limits.max_party }, (_, i) => i + 1).map(n => <option key={n} value={String(n)}>{n}</option>)}
           </select>
         </Field>
-        <Field id="rq-at" label="Day and time" error={shown.at}>
+        <Field id="rq-at" label="Day and time" error={shown.at} hint={zoneHint}>
           <input
             type="datetime-local"
             name="at"
             value={form.at}
-            min={inputValue(new Date(now + limits.min_notice_mins * MIN))}
-            max={inputValue(new Date(now + limits.max_ahead_days * DAY))}
+            min={inputValue(new Date(now + limits.min_notice_mins * MIN), zone)}
+            max={inputValue(new Date(now + limits.max_ahead_days * DAY), zone)}
             onChange={set('at')}
           />
         </Field>
@@ -157,6 +216,8 @@ export function ReservePage() {
         <div className="trap" aria-hidden="true">
           <label>Website <input type="text" name="website" tabIndex={-1} autoComplete="off" value={trap} onChange={e => setTrap(e.target.value)} /></label>
         </div>
+
+        {siteKey && <HumanCheck siteKey={siteKey} round={round} onToken={setToken} />}
 
         {banner && <p role="alert" className="error banner">{banner}</p>}
         <button type="submit" className="primary" disabled={sending}>{sending ? 'Sending…' : 'Send request'}</button>

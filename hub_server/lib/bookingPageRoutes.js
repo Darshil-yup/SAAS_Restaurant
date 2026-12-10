@@ -1,6 +1,7 @@
 import express from 'express';
 
-import { readPage, enablePage, disablePage, newAddress } from './bookingInbox.js';
+import { readPage, enablePage, disablePage, newAddress, setHours } from './bookingInbox.js';
+import { localTime, validateHours } from './openingHours.js';
 import { CLOUD_DOWN, withinMs } from './bookingInboxRunner.js';
 
 // The screen's way to the public booking page (§4.6): see where it stands, switch it on or off, give it a new address. Thin by design: the
@@ -14,14 +15,15 @@ const CLOUD_BUT_UNREACHED = 'The hub could not reach the cloud, so this is what 
 /** What the hub last saw of its page, kept in its own config beside everything else it remembers (`config` is the hub's config store). */
 export const pageMemory = config => ({
   get: () => config.getPairingInfo().booking_page || null,
-  set: page => config.saveConfig({ ...config.getPairingInfo(), booking_page: page ? { code: page.code, enabled: page.enabled } : null })
+  set: page => config.saveConfig({ ...config.getPairingInfo(), booking_page: page ? { code: page.code, enabled: page.enabled, ...(page.hours ? { hours: page.hours } : {}) } : null })
 });
 
 /**
  * `cloudSession()` is the hub's own cloud session (`{ rid, client }`) or null; `operatorUrl()` the operator service's address or null;
  * `memory` is `{ get(), set(page) }` for what the hub last saw. `pageOps` and the two waits are parameters so tests can stand in for the cloud.
+ * `timeZone()` is the restaurant's: the hub runs on the reception laptop, so its own clock's zone is the restaurant's.
  */
-export function bookingPageRoutes({ guard, cloudSession, operatorUrl, memory, pageOps = { readPage, enablePage, disablePage, newAddress }, readMs = 4000, changeMs = 15000 }) {
+export function bookingPageRoutes({ guard, cloudSession, operatorUrl, memory, pageOps = { readPage, enablePage, disablePage, newAddress, setHours }, timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone, readMs = 4000, changeMs = 15000 }) {
   const router = express.Router();
 
   const view = (page, { reachable, message } = {}) => {
@@ -32,6 +34,7 @@ export function bookingPageRoutes({ guard, cloudSession, operatorUrl, memory, pa
       enabled: Boolean(page?.enabled),
       code: page?.code ?? null,
       url: base && page?.code ? `${base}/book/${page.code}` : null,
+      ...(page?.hours ? { hours: page.hours } : {}),
       ...(page?.code && !base ? { needs_operator_url: true } : {}),
       reachable,
       ...(message ? { message } : {})
@@ -69,6 +72,16 @@ export function bookingPageRoutes({ guard, cloudSession, operatorUrl, memory, pa
   });
 
   router.post('/admin/booking-page/new-address', guard, (req, res) => change(res, c => pageOps.newAddress(c.client, c.rid)));
+
+  // The times a guest may ask for (lib/openingHours.js), or null for any time. The zone is always the hub's own, whatever the screen sent.
+  router.put('/admin/booking-page/hours', guard, (req, res) => {
+    if (!req.body || !('hours' in req.body)) return res.status(400).json({ success: false, code: 'INVALID', error: 'Send the opening hours, or none for any time.' });
+    const zone = timeZone();
+    const given = req.body.hours;
+    const checked = validateHours(given && typeof given === 'object' && !Array.isArray(given) ? { ...given, time_zone: zone } : given, { today: localTime(new Date(), zone).date });
+    if (!checked.ok) return res.status(400).json({ success: false, code: 'INVALID', error: checked.error });
+    return change(res, c => pageOps.setHours(c.client, c.rid, checked.hours));
+  });
 
   return router;
 }

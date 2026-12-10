@@ -12,7 +12,7 @@ import express from 'express';
 /** Reasons the service could not be asked, for which the screen still loads and says so (rather than failing as a whole). */
 const UNREACHABLE = new Set(['OFFLINE', 'NO_CLOUD_SESSION', 'BILLING_UNAVAILABLE']);
 
-export function billingRoutes({ client, guard, refreshPlan = async () => {}, refreshTimeoutMs = 4000 }) {
+export function billingRoutes({ client, guard, approveCancel = (req, res, next) => next(), refreshPlan = async () => {}, refreshTimeoutMs = 4000 }) {
   const router = express.Router();
 
   const notConnected = res => res.status(503).json({ success: false, code: 'BILLING_NOT_CONFIGURED', error: 'Online billing is not connected on this hub.' });
@@ -50,7 +50,7 @@ export function billingRoutes({ client, guard, refreshPlan = async () => {}, ref
     answer(res, await client.changePlan(plan(req)), 200);
   });
 
-  router.post('/admin/billing/cancel', guard, async (req, res) => {
+  router.post('/admin/billing/cancel', guard, approveCancel, async (req, res) => {
     if (!client.configured()) return notConnected(res);
     answer(res, await client.cancel(), 200);
   });

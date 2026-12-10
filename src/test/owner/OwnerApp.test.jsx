@@ -60,7 +60,7 @@ function fakeClient({ session = null, tables = {}, failing = [], signIn = null }
         eq: () => api, order: () => api, or: () => api,
         limit: n => { q.max = n; return api; },
         range: (a, b) => { q.skip = a; q.max = b - a + 1; return api; },
-        insert: () => { state.writes.push([table, 'insert']); return api; },
+        insert: row => { state.writes.push([table, 'insert', row]); return api; },
         update: () => { state.writes.push([table, 'update']); return api; },
         upsert: () => { state.writes.push([table, 'upsert']); return api; },
         delete: () => { state.writes.push([table, 'delete']); return api; },
@@ -142,7 +142,7 @@ describe('owner view — the dashboard', () => {
   it('names the restaurant, its plan and its city', async () => {
     render(<OwnerApp client={signedIn()} />);
     expect(await screen.findByRole('heading', { name: 'Spice Garden' })).toBeInTheDocument();
-    expect(screen.getByText('Owner view · read-only')).toBeInTheDocument();
+    expect(screen.getByText('Owner view')).toBeInTheDocument();
     expect(screen.getByText('Pune · Pro plan, active')).toBeInTheDocument();
   });
 
@@ -258,10 +258,12 @@ describe('owner view — when something is wrong', () => {
   });
 
   it('a ledger too long to read at once says its figures may be short', async () => {
+    // Twenty thousand bills is deliberately a lot of work: about 0.6 s here, and CI's slower runners took longer than the default one-second wait
+    // (it failed there on Node 20 while passing on Node 22 in the same run). The wait fits the size of the input, not a fast machine.
     const many = Array.from({ length: 20000 }, (_, i) => bill(i));
     render(<OwnerApp client={signedIn({ tables: { invoices: many } })} />);
-    expect(await screen.findByText(/more bills than this page reads at once/)).toBeInTheDocument();
-  });
+    expect(await screen.findByText(/more bills than this page reads at once/, {}, { timeout: 15000 })).toBeInTheDocument();
+  }, 30000);
 
   it('refreshing reads the restaurant again', async () => {
     const client = signedIn();
@@ -274,7 +276,7 @@ describe('owner view — when something is wrong', () => {
 });
 
 describe('owner view — what it will not do', () => {
-  it('never writes anything, whatever is pressed', async () => {
+  it("writes nothing unless the owner resets a manager's PIN, whatever else is pressed", async () => {
     const client = signedIn();
     render(<OwnerApp client={client} />);
     await ready();
@@ -293,10 +295,78 @@ describe('owner view — what it will not do', () => {
     expect(client.state.selects.some(([t]) => t === 'staff_users')).toBe(false);
   });
 
-  it('has no control that edits anything: a sign-out, a refresh and the period buttons are all there is', async () => {
+  it('has no control that edits anything but the PIN reset: a sign-out, a refresh and the period buttons are the rest', async () => {
     render(<OwnerApp client={signedIn()} />);
     await ready();
     const names = screen.getAllByRole('button').map(b => b.textContent.trim()).filter(Boolean).sort();
-    expect(names).toEqual(['Refresh', 'This month', 'This week', 'Today', 'Sign out'].sort());
+    expect(names).toEqual(['Refresh', 'This month', 'This week', 'Today', 'Sign out', 'Reset PIN'].sort());
+  });
+});
+
+describe("owner view — resetting a manager's PIN", () => {
+  const sha256 = async text => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map(b => b.toString(16).padStart(2, '0')).join('');
+
+  it('sends the name and only the hash of a code it shows the owner once', async () => {
+    const client = signedIn();
+    render(<OwnerApp client={client} />);
+    await ready();
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText("Manager's name"), '  Meera ');
+    await user.click(screen.getByRole('button', { name: 'Reset PIN' }));
+
+    const shown = await screen.findByTestId('reset-code');
+    const code = shown.textContent;
+    expect(code).toMatch(/^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{8}$/);
+    const [[table, how, row]] = client.state.writes;
+    expect([table, how]).toEqual(['manager_pin_resets', 'insert']);
+    expect(row).toEqual({ restaurant_id: 'r1', manager_name: 'Meera', code_hash: await sha256(code) });
+    expect(JSON.stringify(row)).not.toContain(code);
+    expect(screen.getByText(/I have an invite code/)).toBeInTheDocument();
+  });
+
+  it('every reset gets its own code', async () => {
+    const client = signedIn();
+    render(<OwnerApp client={client} />);
+    await ready();
+    const user = userEvent.setup();
+    const codes = [];
+    for (const name of ['Meera', 'Kabir']) {
+      await user.clear(screen.getByLabelText("Manager's name"));
+      await user.type(screen.getByLabelText("Manager's name"), name);
+      await user.click(screen.getByRole('button', { name: 'Reset PIN' }));
+      await waitFor(() => expect(client.state.writes).toHaveLength(codes.length + 1));
+      codes.push((await screen.findByTestId('reset-code')).textContent);
+    }
+    expect(new Set(codes).size).toBe(2);
+  });
+
+  it("says how the recent resets went, in the hub's words", async () => {
+    const resets = [
+      { id: 'p1', manager_name: 'Meera', status: 'done', result: "Meera's old PIN no longer works. They set a new one with your code on a waiter handset.", created_at: ago(90), handled_at: ago(88) },
+      { id: 'p2', manager_name: 'Kabir', status: 'pending', result: null, created_at: ago(5), handled_at: null }
+    ];
+    const client = signedIn({ tables: { manager_pin_resets: resets } });
+    render(<OwnerApp client={client} />);
+    await ready();
+    expect(await screen.findByText(/Meera's old PIN no longer works/)).toBeInTheDocument();
+    expect(screen.getByText(/Kabir: waiting for the restaurant's laptop/)).toBeInTheDocument();
+    expect(client.state.selects.find(([t]) => t === 'manager_pin_resets')[1]).not.toMatch(/[*]|code_hash/);
+  });
+
+  it('a refused reset says so and shows no code', async () => {
+    const client = signedIn({ failing: ['manager_pin_resets'] });
+    render(<OwnerApp client={client} />);
+    await ready();
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText("Manager's name"), 'Meera');
+    await user.click(screen.getByRole('button', { name: 'Reset PIN' }));
+    expect(await screen.findByText(/The reset was not sent/)).toBeInTheDocument();
+    expect(screen.queryByTestId('reset-code')).not.toBeInTheDocument();
+  });
+
+  it('needs a name', async () => {
+    render(<OwnerApp client={signedIn()} />);
+    await ready();
+    expect(screen.getByRole('button', { name: 'Reset PIN' })).toBeDisabled();
   });
 });

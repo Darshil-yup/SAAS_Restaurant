@@ -4,8 +4,12 @@ import { ChefHat, Zap, X } from 'lucide-react';
 import { AnimatePresence, useReducedMotion } from 'framer-motion';
 import QRCodeLib from 'qrcode';
 import { installCrashReporter } from './services/crashReporter';
-import { getHubUrl } from './services/hubAuth';
+import { authFetch, authWsUrl, clearToken, enrollWithCode, getHubUrl } from './services/hubAuth';
+import { EnrollForm } from './components/EnrollForm';
 import './index.css';
+import './admin/vanilla.css'; // EXPERIMENT: neutral colours; delete this line to undo
+import './admin/playfair.css'; // EXPERIMENT: Playfair for headings; delete this line to undo
+import './admin/corners.css'; // EXPERIMENT: hard corners; delete this line to undo
 import { STATION_LABEL, onStationBoard, stationCounts, initialStation } from './lib/ticketView';
 import { mergeTicketInto, ticketKey } from './lib/kitchenBill';
 import { applyLiveMessage, markedReady, statusAfterClose, statusAfterGrace } from './lib/kitchenBoard';
@@ -17,6 +21,7 @@ import { TicketCard } from './kitchen/TicketCard';
 import { BillModal } from './kitchen/BillModal';
 import { PrintPreview } from './kitchen/PrintPreview';
 import { ReadyTickets } from './kitchen/ReadyTickets';
+import { ManagerPinPrompt } from './components/ManagerPinPrompt';
 
 installCrashReporter({ source: 'kds' });
 
@@ -57,6 +62,10 @@ const KitchenHubApp = () => {
     } catch { /* not worth failing the screen over */ }
   };
   const [actionError, setActionError] = useState('');
+  // Off the reception laptop the hub wants a device token; without one (or with a revoked one) this asks for the code.
+  const [needsEnrol, setNeedsEnrol] = useState(false);
+  const [enrolBusy, setEnrolBusy] = useState(false);
+  const [enrolError, setEnrolError] = useState('');
 
 
   const hubHost = getHubUrl();
@@ -64,7 +73,7 @@ const KitchenHubApp = () => {
   // 1. Fetch Pairing & QR Info
   const fetchPairing = async () => {
     try {
-      const res = await fetch(`${hubHost}/pairing-info`);
+      const res = await authFetch(`${hubHost}/pairing-info`);
       if (res.ok) {
         const data = await res.json();
         setPairingInfo(data);
@@ -76,7 +85,7 @@ const KitchenHubApp = () => {
 
   const fetchQr = async () => {
     try {
-      const res = await fetch(`${hubHost}/qr`);
+      const res = await authFetch(`${hubHost}/qr`);
       if (res.ok) {
         const data = await res.json();
         setQrCodeUrl(data.qr_code);
@@ -98,7 +107,8 @@ const KitchenHubApp = () => {
   // 2. Fetch Active Tickets
   const fetchActiveTickets = async () => {
     try {
-      const res = await fetch(`${hubHost}/orders/active`);
+      const res = await authFetch(`${hubHost}/orders/active`);
+      if (res.status === 401) { clearToken(); setNeedsEnrol(true); return; }
       if (res.ok) {
         const data = await res.json();
         setTickets(data.tickets || []);
@@ -113,7 +123,7 @@ const KitchenHubApp = () => {
   // 3. Fetch Sync Status
   const fetchSyncStatus = async () => {
     try {
-      const res = await fetch(`${hubHost}/sync-status`);
+      const res = await authFetch(`${hubHost}/sync-status`);
       if (res.ok) {
         const data = await res.json();
         setSyncStatus(data);
@@ -139,10 +149,13 @@ const KitchenHubApp = () => {
     const wsHost = hubHost.replace(/^http:/, 'ws:').replace(/^https:/, 'wss:');
     const wsUrl = `${wsHost}/live`;
     let ws;
+    // Set by the cleanup: closing the socket there fires onclose, which must not schedule a reconnect for a page that is gone.
+    let closed = false;
+    let retry;
 
     const connectWs = () => {
       try {
-        ws = new WebSocket(wsUrl);
+        ws = new WebSocket(authWsUrl(wsUrl)); // re-read each time, so a token got by enrolling is used on the next reconnect
 
         ws.onopen = () => {
           missedWsFailuresRef.current = 0;
@@ -164,9 +177,10 @@ const KitchenHubApp = () => {
         };
 
         ws.onclose = () => {
+          if (closed) return;
           missedWsFailuresRef.current += 1;
           setWsConnStatus(statusAfterClose({ failures: missedWsFailuresRef.current, inGracePeriod: isGracePeriodRef.current }));
-          setTimeout(connectWs, 3000);
+          retry = setTimeout(connectWs, 3000);
         };
 
         ws.onerror = () => {
@@ -191,8 +205,10 @@ const KitchenHubApp = () => {
     }, 10000);
 
     return () => {
+      closed = true;
       clearTimeout(graceTimer);
-      if (ws) { ws.onclose = null; ws.close(); }
+      clearTimeout(retry);
+      if (ws) ws.close();
       clearInterval(interval);
     };
   }, []);
@@ -206,7 +222,7 @@ const KitchenHubApp = () => {
   // Mark ticket ready
   const handleMarkReady = async (ticket) => {
     try {
-      const res = await fetch(`${hubHost}/orders/${ticket.id || ticket.ticket_number}/ready`, {
+      const res = await authFetch(`${hubHost}/orders/${ticket.id || ticket.ticket_number}/ready`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' }
       });
@@ -224,7 +240,7 @@ const KitchenHubApp = () => {
   const kitchenAction = async (path, afterOk) => {
     setActionError('');
     try {
-      const res = await fetch(`${hubHost}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      const res = await authFetch(`${hubHost}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
         mergeTicket(data.ticket);
@@ -249,6 +265,18 @@ const KitchenHubApp = () => {
   const bill = useBill({ hubHost, fetchActiveTickets });
   const { openBill } = bill;
 
+  // A kitchen-scope token, as a station screen gets: the board and its buttons, not the bill.
+  const enrol = async code => {
+    setEnrolBusy(true);
+    setEnrolError('');
+    const r = await enrollWithCode(hubHost, code, 'Kitchen display', { scope: 'kitchen' });
+    setEnrolBusy(false);
+    if (!r.ok) { setEnrolError(r.error); return; }
+    setNeedsEnrol(false);
+    fetchPairing();
+    fetchActiveTickets();
+  };
+
   const toggleCheck = (ticketId, idx) => {
     const key = `${ticketId}_${idx}`;
     setCheckedItems(p => ({ ...p, [key]: !p[key] }));
@@ -263,24 +291,34 @@ const KitchenHubApp = () => {
   const boardTickets = activeTickets.filter(t => onStationBoard(t, stationFilter));
   const counts = stationCounts(activeTickets);
 
+  if (needsEnrol) {
+    return (
+      <EnrollForm
+        title="Kitchen Display"
+        hint="This screen is not the reception laptop, so it needs to be connected to the hub once. Type the enrollment code shown on the Kitchen Display at reception."
+        onEnroll={enrol} busy={enrolBusy} error={enrolError}
+      />
+    );
+  }
+
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--color-canvas)', color: 'var(--color-ink)', fontFamily: 'var(--font-body)', padding: 'var(--spacing-lg)' }}>
+    <div className="min-h-screen bg-secondary px-4 pb-8 text-foreground sm:px-6" style={{ fontFamily: 'var(--font-body)' }}>
       {/* Top Navigation / Header */}
       <KdsHeader pairingInfo={pairingInfo} shouldReduceMotion={shouldReduceMotion} wsConnStatus={wsConnStatus} syncStatus={syncStatus} fetchActiveTickets={fetchActiveTickets} fetchSyncStatus={fetchSyncStatus} />
 
       {/* Main Grid: Left side pairing card, Right side live KOT tickets */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(280px, 320px) 1fr', gap: 'var(--spacing-lg)', alignItems: 'start' }}>
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(280px,320px)_1fr]">
 
         {/* Left Column: Waiter Pairing QR Code & Details */}
         <PairingPanel qrCodeUrl={qrCodeUrl} pairingInfo={pairingInfo} hubHost={hubHost} enrollmentCode={enrollmentCode} activeTickets={activeTickets} readyTickets={readyTickets} />
 
         {/* Right Column: Live KOT Rail (SIGNATURE MOTION MOMENT: TICKET PRINT-IN) */}
-        <div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--spacing-base)' }}>
-            <h2 className="typography-display-sm" style={{ margin: 0, color: 'var(--color-ink)' }}>
+        <div className="min-w-0 order-first lg:order-none">
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+            <h2 className="font-heading text-[28px] leading-tight font-bold tracking-tight">
               {stationFilter === 'all' ? 'Live Order Tickets' : STATION_LABEL[stationFilter]} ({boardTickets.length})
             </h2>
-            <span className="typography-badge" style={{ color: 'var(--color-muted)', fontFamily: 'var(--font-mono)', display: 'flex', alignItems: 'center', gap: 'var(--spacing-xs)' }}>
+            <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
               <Zap size={12} /> Real-time KDS
             </span>
           </div>
@@ -290,26 +328,30 @@ const KitchenHubApp = () => {
           <StationTabs stationFilter={stationFilter} setStationFilter={setStationFilter} counts={counts} />
 
           {actionError && (
-            <div role="alert" style={{ background: 'var(--status-rust-bg)', color: 'var(--status-rust-text)', border: '1px solid var(--status-rust-border)', padding: '10px 12px', borderRadius: '8px', fontSize: '13px', marginBottom: 'var(--spacing-base)', display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
+            <div role="alert" style={{ background: 'var(--status-rust-bg)', color: 'var(--status-rust-text)', border: '1px solid var(--status-rust-border)', padding: '12px 16px', borderRadius: 'var(--kl-radius-notice, 12px)', fontSize: '14px', marginBottom: '16px', display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
               <span>{actionError}</span>
               <button onClick={() => setActionError('')} aria-label="Dismiss" style={{ background: 'transparent', border: 'none', color: 'inherit', cursor: 'pointer' }}><X size={14} /></button>
             </div>
           )}
 
           {loading ? (
-            <div style={{ padding: '40px', textAlign: 'center', color: 'var(--color-muted)' }}>Loading active KOTs...</div>
+            <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))' }} aria-label="Loading active KOTs...">
+              {[1, 2, 3].map(i => <div key={i} className="skeleton h-60 rounded-[14px]" />)}
+            </div>
           ) : boardTickets.length === 0 ? (
-            <div className="empty-state empty-state-lg">
-              <ChefHat size={40} style={{ color: 'var(--color-muted)', marginBottom: 'var(--spacing-md)' }} />
-              <div className="typography-title-md" style={{ color: 'var(--color-ink)' }}>
+            <div className="flex flex-col items-center rounded-[14px] border border-border/70 bg-card px-6 py-16 text-center">
+              <span className="kl-float mb-4 flex size-16 items-center justify-center rounded-full bg-accent text-primary">
+                <ChefHat size={30} />
+              </span>
+              <div className="font-heading text-xl font-semibold">
                 {stationFilter === 'all' ? 'Kitchen Rail Clear' : `${STATION_LABEL[stationFilter]} is clear`}
               </div>
-              <div className="typography-caption-sm" style={{ marginTop: 'var(--spacing-xs)', color: 'var(--color-muted)' }}>
+              <div className="mt-1 text-sm text-muted-foreground">
                 Orders placed on waiter phones will pop up here in real time.
               </div>
             </div>
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 'var(--spacing-base)' }}>
+            <div className="grid items-start gap-4" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))' }}>
               <AnimatePresence mode="popLayout">
                 {boardTickets.map(ticket => (
                   <TicketCard
@@ -352,6 +394,7 @@ if (mountPoint) {
   ReactDOM.createRoot(mountPoint).render(
     <React.StrictMode>
       <KitchenHubApp />
+      <ManagerPinPrompt />
     </React.StrictMode>
   );
 }

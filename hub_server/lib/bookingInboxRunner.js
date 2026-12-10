@@ -14,7 +14,7 @@ export function withinMs(promise, ms) {
   return Promise.race([promise, new Promise(resolve => { timer = setTimeout(() => resolve(null), ms); timer.unref?.(); })]).finally(() => clearTimeout(timer));
 }
 
-export function createInboxRunner({ cloudSession, pull, now = () => new Date() }) {
+export function createInboxRunner({ cloudSession, pull, now = () => new Date(), label = 'Booking inbox' }) {
   let running = null;
   let last = { at: null, ok: null };
   const failed = () => { last = { at: last.at, ok: false }; return CLOUD_DOWN; };
@@ -29,7 +29,7 @@ export function createInboxRunner({ cloudSession, pull, now = () => new Date() }
         last = { at: result.ok ? now().toISOString() : last.at, ok: result.ok };
         return result;
       } catch (err) {
-        console.warn('⚠️ Booking inbox check failed:', err.message);
+        console.warn(`⚠️ ${label} check failed:`, err.message);
         return failed();
       } finally {
         running = null;
