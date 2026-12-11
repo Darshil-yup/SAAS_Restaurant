@@ -128,6 +128,8 @@ SAAS_Restaurant/
 
 ## 🛠️ Quick Start Guide
 
+> Want to test the super admin console and the operator service? See [docs/TRY_THE_ADMIN_WORKFLOW.md](docs/TRY_THE_ADMIN_WORKFLOW.md).
+
 ### Prerequisites
 - **Node.js**: v18.0.0 or higher
 - **Local Wi-Fi Network**: Both laptop and waiter mobile phones connected to the same local Wi-Fi router.
