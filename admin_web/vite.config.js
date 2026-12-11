@@ -71,6 +71,6 @@ export default defineConfig(({ command, mode }) => {
     publicDir: false,
     resolve: { alias: { '@': path.resolve(here, '..', 'src') } },
     build: { outDir: 'dist', emptyOutDir: true, sourcemap: false },
-    server: { port: 5174, host: true, fs: { allow: [path.resolve(here, '..')] } }
+    server: { port: 5174, host: true, allowedHosts: ['.trycloudflare.com'], fs: { allow: [path.resolve(here, '..')] } }
   };
 });
