@@ -9,6 +9,7 @@
     "signup": "node signup_server/server.js",
     "admin": "node admin_api/server.js",
     "admin:web": "vite --config admin_web/vite.config.js",
+    "alerts": "node alert_worker/server.js",
     "build:admin": "vite build --config admin_web/vite.config.js",
     "cloud:check": "node hub_server/scripts/cloud-check.mjs",
     "build": "vite build",

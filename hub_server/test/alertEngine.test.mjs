@@ -83,6 +83,12 @@ test('evaluateTenantAlerts: hub_silent_service fires P1 inside service hours', (
   assert.match(p1.message, /not reported for 20 minutes during active service/);
 });
 
+test('evaluateTenantAlerts: a hub that has never reported is not silent, so nobody is alerted about it', () => {
+  const now = new Date('2026-10-27T14:00:00+05:30').getTime();
+  const tenant = { id: 'rest-new', name: 'Just Onboarded', plan_status: 'trialing', hub_seen_at: null, service_hours: { open: '00:00', close: '23:59' } };
+  assert.deepEqual(evaluateTenantAlerts(tenant, now), []);
+});
+
 test('evaluateTenantAlerts: flags service_hours_missing when silent with no service hours', () => {
   const now = new Date('2026-10-27T14:00:00+05:30').getTime();
   const tenant = {

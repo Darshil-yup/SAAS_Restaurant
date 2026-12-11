@@ -129,7 +129,9 @@ export function evaluateTenantAlerts(tenant, now = Date.now()) {
   // 2. Hub Silent During Service Hours (P1)
   const seenAt = parseTime(tenant.hub_seen_at);
   const quietMs = seenAt !== null ? now - seenAt : Infinity;
-  const isSilent = quietMs >= ALERT_CONFIG.hubLiveTimeoutMs;
+  // A hub that has never reported is not silent, it has not started: the console shows it as "never seen" and nobody is paged (docs/SUPER_ADMIN.md).
+  const neverSeen = seenAt === null;
+  const isSilent = !neverSeen && quietMs >= ALERT_CONFIG.hubLiveTimeoutMs;
 
   if (stays && isSilent) {
     const serviceCheck = isInServiceHours(now, tenant.service_hours);
@@ -157,7 +159,7 @@ export function evaluateTenantAlerts(tenant, now = Date.now()) {
   }
 
   // 3. Hub Silent Long (P2) - over 36h
-  if (stays && quietMs >= ALERT_CONFIG.hubSilentLongMs) {
+  if (stays && !neverSeen && quietMs >= ALERT_CONFIG.hubSilentLongMs) {
     const quietDays = Math.floor(quietMs / DAY);
     alerts.push({
       rule: ALERT_RULES.HUB_SILENT_LONG,

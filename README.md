@@ -128,7 +128,7 @@ SAAS_Restaurant/
 
 ## 🛠️ Quick Start Guide
 
-> Want to test the super admin console and the operator service? See [docs/TRY_THE_ADMIN_WORKFLOW.md](docs/TRY_THE_ADMIN_WORKFLOW.md).
+> Want to test the super admin console, the alert worker and the operator service? See [docs/TRY_THE_ADMIN_WORKFLOW.md](docs/TRY_THE_ADMIN_WORKFLOW.md). How the cloud side is deployed, and what is not finished: [docs/DEPLOYING_THE_ADMIN_SIDE.md](docs/DEPLOYING_THE_ADMIN_SIDE.md).
 
 ### Prerequisites
 - **Node.js**: v18.0.0 or higher
