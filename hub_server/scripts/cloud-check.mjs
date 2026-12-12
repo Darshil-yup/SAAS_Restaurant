@@ -7,7 +7,7 @@
 
 import dotenv from 'dotenv';
 import { createClient } from '@supabase/supabase-js';
-import { checkTables, migrationsToRun, roundTrip } from '../lib/cloudCheck.js';
+import { checkTables, migrationsToRun, roundTrip, CLOSED_BY_DESIGN, isProblem } from '../lib/cloudCheck.js';
 import { cloudSchema } from '../lib/sqlSchema.js';
 
 dotenv.config();
@@ -37,13 +37,14 @@ for (const f of findings) {
   const p = f.problem;
   if (p.kind === 'table') console.log(`  MISSING  ${f.table}: the table is not there`);
   else if (p.kind === 'column') console.log(`  MISSING  ${f.table}: ${f.missing.map(m => `${m.column} (${m.migration})`).join(', ') || p.column}`);
+  else if (p.kind === 'permission' && CLOSED_BY_DESIGN.has(f.table)) console.log(`  closed   ${f.table}: by design, only the admin functions can read it`);
   else if (p.kind === 'permission') console.log(`  DENIED   ${f.table}: this key may not read it`);
   else console.log(`  ERROR    ${f.table}: ${p.message}`);
 }
 
 const run = migrationsToRun(findings);
 const missingTables = findings.filter(f => f.problem?.kind === 'table').length;
-let failed = findings.some(f => !f.ok);
+let failed = findings.some(isProblem);
 if (run.length) console.log(`\nRun: ${run.join(', ')}`);
 if (missingTables) console.log('A missing table means the migration that creates it has not been run; see database/migrations/.');
 

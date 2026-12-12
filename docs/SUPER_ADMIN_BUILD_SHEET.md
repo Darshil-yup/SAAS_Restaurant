@@ -126,8 +126,8 @@ Size: S (≤½ day), M (1–2 days), L (3+ days). Phases 1–4 can be built and 
 
 | ID | Task | Owner |
 |---|---|---|
-| G0-1 | Run migrations `004`–`022` on a hosted Supabase project; run `npm run cloud:check`; record results. **In progress (2026-10-26): Aman is setting up the hosted project and credentials; not yet run.** | Human |
-| G0-2 | Razorpay test-mode run of start/switch/cancel and webhooks. **In progress (2026-10-26): Aman is setting up test-mode credentials; not yet run.** | Human |
+| G0-1 | Run migrations `004`–`022` on a hosted Supabase project; run `npm run cloud:check`; record results. **Done 2026-12-12 on project `kullina-admin-console` (ref `vszfitwuztmcltuzobco`, ap-south-1): every migration `001`–`032` is applied (record in `docs/PRODUCTION_BUILD_RECORD.md`). `npm run cloud:check`, read-only: all 33 cloud tables and their columns are present; six of them (`admin_users`, `tenant_events`, `admin_alerts`, three `compliance_*`) refuse the service key by design and show as "closed". Not checked by that tool: row-level security policies and unique indexes. A separate query compared the database to the migrations: 77 functions and 24 tables, none missing and none extra.** | Human |
+| G0-2 | Razorpay test-mode run of start/switch/cancel and webhooks. **Not run. 2026-12-11: the test key pair pasted for the hosted project was refused by Razorpay with 401, and payments were set aside for now. The operator service starts without working keys, so billing calls would fail.** | Human |
 | G0-3 | **GST audit (🚧, agent, read-only):** check the invoice generator for GSTIN, HSN/SAC per line, CGST/SGST vs IGST split, sequential invoice numbers (≤16 chars, FY-aware), and a tax summary. Output a gap report; fix is a separate PR. Constraint #4 is unverified until this passes. **Done 2026-10-26: `Darshil_docs/reports/report_2026-10-26_133000_gst_audit.md`; constraint #4 is not satisfied today (no GSTIN, no HSN/SAC, no IGST path, no FY-aware series, no credit note).** | Agent |
 | G0-4 | **LEDGER-1 analysis (🚧, agent, read-only):** confirm whether cloud invoice upserts lose prior content. Propose an append-only `invoice_events` with hash chain. Report only; do not implement without approval. **Done 2026-10-26: `Darshil_docs/reports/report_2026-10-26_134500_ledger_analysis.md`; cloud upserts do overwrite, and six hub fields are never sent. The `invoice_events` proposal was approved and built the same day: migration 022 (`Darshil_docs/reports/report_2026-10-26_150000_invoice_events.md`), so the admin console's tables start at `023`.** | Agent |
 | G0-5 | Answer decisions D1–D5 (§12). | Human |
@@ -150,19 +150,10 @@ Size: S (≤½ day), M (1–2 days), L (3+ days). Phases 1–4 can be built and 
 | ID | Task | Size |
 |---|---|---|
 | P2-1 | Tenant detail page: unified timeline over the spine (subscription, heartbeat anomalies, alerts, admin actions, notes), with "as of" stamps. **✅ 2026-10-27: `admin_tenant_timeline` RPC + `TenantTimeline.jsx` with cursored pagination, verified** | L |
-| P2-2 | Alert engine per §8 (rules, dedupe, state machine, escalation). **✅ 2026-10-27: `common/alertEngine.js`, quiet hours, P1/P2 evaluation, verified** | L |
-| P2-3 | Push channel adapter + acknowledgement links (§8). **✅ 2026-10-27: `admin_api/lib/notify/adapter.js` (HMAC token, Ntfy & Telegram adapters, one-tap ack), verified** | M |
+| P2-2 | Alert engine per §8 (rules, dedupe, state machine, escalation). **✅ 2026-10-27: `common/alertEngine.js`, quiet hours, P1/P2 evaluation, verified. ✅ 2026-12-11: `alert_worker/` (migration `032_alert_worker.sql`, its own database role) runs the engine every minute on the hosted project and opens and closes alerts by itself; seen end to end with a real hub (opened, then closed when the condition cleared). A hub that has never reported is not alerted on. Rules that need data that does not exist yet are not built.** | L |
+| P2-3 | Push channel adapter + acknowledgement links (§8). **✅ 2026-10-27: `admin_api/lib/notify/adapter.js` (HMAC token, Ntfy & Telegram adapters, one-tap ack), verified. Not connected: the alert worker does not call it, so nothing is paged yet (2026-12-11)** | M |
 | P2-4 | Alerts inbox UI. **✅ 2026-10-27: `AlertsInbox.jsx` with counters, filters, acknowledge & resolve dialogs, Console tab integration, verified** | M |
 | P2-5 | Watcher-of-the-watcher: the alert worker itself emits a heartbeat to an external uptime monitor. **✅ 2026-10-27: `pingExternalMonitor` adapter + tests** | S |
-### Phase 2 — Alerting and tenant timeline · 🟡 started 2026-10-27 (the engine is built; nothing sends yet)
-
-| ID | Task | Size |
-|---|---|---|
-| P2-1 | Tenant detail page: unified timeline over the spine (subscription, heartbeat anomalies, alerts, admin actions, notes), with "as of" stamps. | L **✅ 2026-10-28: migration `025_tenant_timeline.sql`, `GET /api/tenants/:id/timeline`, `common/eventWords.js` and the page's Timeline under a restaurant (`report_2026-10-28_170000_tenant_timeline.md`). Kinds filtered in the database; the inbox's restaurant names open the page. Notes are Phase 3; heartbeats are not events. Not run against a hosted project.** |
-| P2-2 | Alert engine per §8 (rules, dedupe, state machine, escalation). **✅ 2026-10-27: `common/alertRules.js`, `common/alertEngine.js`, migration `024_alerts.sql`, `alert_worker/lib/` (`report_2026-10-27_120000_alert_engine.md`). Six of the nine §8 rules are built; webhook failures, service/worker down, login anomaly and migration drift need data that does not exist yet. On PGlite and stand-ins; no entry point, nothing sends.** | L |
-| P2-3 | Push channel adapter + acknowledgement links (§8). **🚧 next. Needs a decision first: a one-tap link has no room for the 10-character reason I4 asks for (`docs/SUPER_ADMIN.md` §9).** | M |
-| P2-4 | Alerts inbox UI. **✅ 2026-10-27: `GET /api/alerts`, `POST /api/alerts/:id/ack` and `/resolve`, the page's Alerts place (`report_2026-10-27_160000_alerts_inbox.md`). Reason of 10+ characters at every layer (I4); looked at in a real browser. Not run against a hosted project.** | M |
-| P2-5 | Watcher-of-the-watcher: the alert worker itself emits a heartbeat to an external uptime monitor. | S |
 
 ### Phase 3 — Safe cloud writes · ✅ built & verified 2026-10-27 (migration 025, API routes, web actions UI & hermetic test suite)
 

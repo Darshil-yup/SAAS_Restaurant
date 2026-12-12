@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { classify, checkTables, migrationsToRun, roundTrip } from '../lib/cloudCheck.js';
+import { classify, checkTables, migrationsToRun, roundTrip, CLOSED_BY_DESIGN, isProblem } from '../lib/cloudCheck.js';
 import { cloudSchema } from '../lib/sqlSchema.js';
 
 // `npm run cloud:check` is how the cloud copy gets proven the day there is a real project. What can be
@@ -85,6 +85,20 @@ test('a key that may not read a table is reported as that, not as the table bein
   const findings = await checkTables(fakeProject({ deny: ['subscriptions'] }), SCHEMA);
   assert.equal(findings.find(f => f.table === 'subscriptions').problem.kind, 'permission');
   assert.deepEqual(migrationsToRun(findings), []);
+});
+
+test('a refusal on a table the migrations close to every role is the right answer, anywhere else it is a problem', async () => {
+  const closed = [...CLOSED_BY_DESIGN];
+  const findings = await checkTables(fakeProject({ deny: [...closed, 'subscriptions'] }), SCHEMA);
+  for (const t of closed) {
+    const f = findings.find(x => x.table === t);
+    assert.ok(f, `${t} is part of the cloud schema`);
+    assert.equal(isProblem(f), false, `${t} is closed on purpose`);
+  }
+  assert.equal(isProblem(findings.find(f => f.table === 'subscriptions')), true);
+  // a closed table that is not there at all is still a problem
+  const gone = await checkTables(fakeProject({ dropTables: ['admin_alerts'] }), SCHEMA);
+  assert.equal(isProblem(gone.find(f => f.table === 'admin_alerts')), true);
 });
 
 // --- the probe bill ---------------------------------------------------------------------------------

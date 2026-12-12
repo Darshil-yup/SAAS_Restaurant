@@ -26,6 +26,15 @@ export function classify(error, table) {
   return { kind: 'other', table, message: error.message ?? String(error) };
 }
 
+/** Tables the migrations close to every role, service key included: only the admin functions reach them. */
+export const CLOSED_BY_DESIGN = new Set([
+  'admin_users', 'tenant_events', 'admin_alerts',
+  'compliance_data_requests', 'compliance_authority_requests', 'compliance_access_reviews',
+]);
+
+/** True when a finding means the project is not ready. A refusal on a closed-by-design table is the right answer. */
+export const isProblem = f => !f.ok && !(f.problem?.kind === 'permission' && CLOSED_BY_DESIGN.has(f.table));
+
 /**
  * Asks the project for every column the migrations define on every table the hub or the operator service
  * writes to, one table at a time, with no rows. Returns one finding per table.

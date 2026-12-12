@@ -90,3 +90,18 @@ The installer above does this. (`pm2 startup` does not support Windows, which is
 | 3 | Mark Ready on Kitchen KDS | KDS ticket marks ready. Table 4 turns Blue ("Bill Ready") on phone | [ ] |
 | 4 | Disconnect Laptop Internet (WAN) | Keep router Wi-Fi active. Orders continue flowing LAN-side without error | [ ] |
 | 5 | Reconnect Internet (WAN) | Cloud sync indicator updates. Pending tickets sync silently to Supabase | [ ] |
+
+---
+
+## 5. The admin side (super admin console)
+
+The console, its API, the operator service and the alert worker are not part of the restaurant install above. They run on the operator's own machine or host and talk to the hosted Supabase project, never to a hub. Start with `docs/TRY_THE_ADMIN_WORKFLOW.md` (run it yourself, step by step) and `docs/DEPLOYING_THE_ADMIN_SIDE.md` (what runs where, and what is not finished). How the production project was built is in `docs/PRODUCTION_BUILD_RECORD.md`.
+
+Two settings the admin API and the alert worker refuse to start without:
+
+| Setting | What to do |
+|---|---|
+| Database address | Use the **session pooler** on port **5432** (Supabase → Connect → Session pooler), with the user `kullina_admin.<project ref>` for the API and `kullina_alerts.<project ref>` for the worker. This is the one that was tested; the transaction pooler (port 6543) was not tried. |
+| Supabase certificate | Both connect over strict TLS, so Node must trust Supabase's root certificate. Download it (Supabase → Settings → Database → SSL, "Supabase Root 2021 CA", `prod-ca-2021.crt`) and set `NODE_EXTRA_CA_CERTS` to its full path before starting the service. Without it the service stops with "self-signed certificate in certificate chain". |
+
+Do not turn TLS checks off to get past that error.
