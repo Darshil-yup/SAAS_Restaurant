@@ -17,7 +17,7 @@ requests from the local network ([DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md)).
 | Billing | **Run alongside the restaurant's existing billing.** Our invoices lack GSTIN, HSN/SAC and the tax split, so they are not valid Indian tax invoices yet. Use Kullina for orders, kitchen tickets and table status; the restaurant keeps issuing its own bills. |
 | Payment for Kullina | None. Give a complimentary plan (§2). Razorpay is not set up. |
 | Supabase plan | The organisation is on the **free plan**. Check Supabase's current terms: free projects may pause when idle and have no automatic backups. Either upgrade for the pilot or follow the daily backup in §5. |
-| Where the admin side runs | Your PC with the launcher (`kullina-start.ps1`, add `-Tunnel` to reach it from outside) or a small paid host. If it is your PC, alerts stop whenever the PC sleeps. |
+| Where the admin side runs | Your PC with the launcher (`scripts\kullina-start.ps1`, add `-Tunnel` to reach it from outside) or a small paid host. If it is your PC, alerts stop whenever the PC sleeps. |
 | Who is on site | Someone from us at the first full service, start to finish. |
 
 ---

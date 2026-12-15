@@ -60,6 +60,11 @@ npm run admin:web
 
 Expected: `Operator service on :4500`, `listening on :4600 as kullina_admin`, `running as kullina_alerts, every 60 s`, and Vite on `http://localhost:5174`.
 
+**Or start it all with one command:** `powershell -ExecutionPolicy Bypass -File scripts\kullina-start.ps1` (add `-Tunnel` for public
+addresses, `-Hub` for a test restaurant hub on 4596, `-Stop` to stop everything it started). It keeps the settings outside the repo, in
+`kullina-operator.env`, `kullina-admin.env` and `kullina-alerts.env` in your home folder (or `$env:KULLINA_ENV_DIR`); the top of the
+script says which keys go in each.
+
 ## 5. The workflow to test
 
 1. Open http://localhost:5174, sign in, scan the QR code with your authenticator app, and enter the code.
