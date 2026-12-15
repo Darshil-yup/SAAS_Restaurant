@@ -28,7 +28,8 @@ test('Windows installer files exist and are non-empty', () => {
   }
 });
 
-test('PowerShell scripts pass syntax parsing check', () => {
+// Windows PowerShell exists only on Windows; CI runs on Linux, so this runs on the Windows machines that ship the installer.
+test('PowerShell scripts pass syntax parsing check', { skip: process.platform !== 'win32' && 'Windows PowerShell is only on Windows' }, () => {
   const scripts = ['install-hub.ps1', 'uninstall-hub.ps1', 'status-hub.ps1'];
   
   for (const script of scripts) {
