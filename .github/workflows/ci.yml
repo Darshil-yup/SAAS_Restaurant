@@ -42,8 +42,10 @@ jobs:
       - name: Hub regression suite
         # Also puts the failing test names and their errors in the run's public annotations, because the raw log needs a sign-in.
         run: |
-          npm run test:hub > hub.log 2>&1 && { tail -n 12 hub.log; exit 0; }
+          # 11 minutes, under the job's 15, so a hang still reaches the annotation below instead of being killed silently.
+          timeout 660 npm run test:hub > hub.log 2>&1 && { tail -n 12 hub.log; exit 0; }
           msg=$(grep -E "^\s*(not ok|error:)" hub.log | head -40 | sed 's/^\s*//' | cut -c1-240 | tr '\n' '|')
+          [ -n "$msg" ] || msg="no failing test reported (cut off?). Last lines: $(tail -n 15 hub.log | cut -c1-200 | tr '\n' '|')"
           echo "::error title=Hub tests failed::$msg"
           exit 1
         env:
