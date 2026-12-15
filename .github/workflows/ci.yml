@@ -40,7 +40,12 @@ jobs:
         run: npm ci --no-audit --no-fund
 
       - name: Hub regression suite
-        run: npm run test:hub
+        # Also puts the failing test names and their errors in the run's public annotations, because the raw log needs a sign-in.
+        run: |
+          npm run test:hub > hub.log 2>&1 && { tail -n 12 hub.log; exit 0; }
+          msg=$(grep -E "^\s*(not ok|error:)" hub.log | head -40 | sed 's/^\s*//' | cut -c1-240 | tr '\n' '|')
+          echo "::error title=Hub tests failed::$msg"
+          exit 1
         env:
           # Deterministic order and time-based tests don't need a real timezone.
           TZ: UTC
