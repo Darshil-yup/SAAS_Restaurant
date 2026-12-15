@@ -12,8 +12,9 @@ import { initCourseState, markStationReady } from '../../../hub_server/lib/cours
 // itself is the hub's, and has its own tests.
 
 // The whole page renders in every test, and the first bill modal is the slowest thing in it. A machine busy with
-// something else should not turn a slow render into a failure, so waits get four seconds instead of one.
-configure({ asyncUtilTimeout: 4000 });
+// something else should not turn a slow render into a failure, so waits get fifteen seconds instead of one. (Four was
+// not enough when the whole suite ran at once on a shared runner; a passing test still returns as soon as it can.)
+configure({ asyncUtilTimeout: 15000 });
 
 vi.mock('@/components/ThemeToggle', () => ({ ThemeToggle: () => null }));
 vi.mock('../../components/ThemeToggle', () => ({ ThemeToggle: () => null }));
