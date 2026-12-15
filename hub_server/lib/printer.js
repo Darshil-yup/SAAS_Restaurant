@@ -160,6 +160,8 @@ export function renderReceipt(invoice, tenant = {}) {
   const name = tenant.name || 'Restaurant';
   const city = tenant.city ? [center(tenant.city, width)] : [];
   const phone = tenant.phone ? [center(`Ph: ${tenant.phone}`, width)] : [];
+  // A bill is headed "TAX INVOICE" only when the restaurant has told us its GSTIN; without one it is just a bill.
+  const gstin = tenant.gstin ? [center(`GSTIN: ${tenant.gstin}`, width), center('TAX INVOICE', width)] : [];
 
   const invHeader = center(`${invoice.invoice_number || 'PREVIEW'}`, width);
   const tableLine = center(`${invoice.table_name || ''} · ${formatDate(invoice.issued_at || Date.now())}`, width);
@@ -229,6 +231,13 @@ export function renderReceipt(invoice, tenant = {}) {
   for (const r of (invoice.tax_rows || [])) {
     summaryLines.push(summaryRow(`${r.label} (${r.rate_percent}%)`, r.amount));
   }
+  // The grand total is rounded to the rupee; show the difference so the printed rows add up to it.
+  const base = Number(invoice.taxable_base);
+  const taxTotal = Number(invoice.tax_total);
+  const roundOff = Number.isFinite(base) && Number.isFinite(taxTotal) && invoice.taxable_base != null
+    ? Math.round((Number(invoice.grand_total) - (base + taxTotal)) * 100) / 100
+    : 0;
+  if (roundOff !== 0) summaryLines.push(summaryRow('Round off', roundOff > 0 ? `+${roundOff.toFixed(2)}` : roundOff.toFixed(2)));
 
   const footer = [];
   if (invoice.payment_status === 'paid') {
@@ -246,6 +255,7 @@ export function renderReceipt(invoice, tenant = {}) {
     center(name, width),
     ...city,
     ...phone,
+    ...gstin,
     invHeader,
     tableLine,
     line(width, '='),
@@ -269,6 +279,7 @@ export function renderReceipt(invoice, tenant = {}) {
     escpos.size(1, 1), escpos.bold(false),
     ...(tenant.city ? [escpos.line(tenant.city)] : []),
     ...(tenant.phone ? [escpos.line(`Ph: ${tenant.phone}`)] : []),
+    ...(tenant.gstin ? [escpos.line(`GSTIN: ${tenant.gstin}`), escpos.bold(true), escpos.line('TAX INVOICE'), escpos.bold(false)] : []),
     escpos.line(invoice.invoice_number || 'PREVIEW'),
     escpos.line(`${invoice.table_name || ''} · ${formatDate(invoice.issued_at || Date.now())}`),
     escpos.rule(width, '='),

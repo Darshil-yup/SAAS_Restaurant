@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Loader2, Printer, RefreshCw, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { explainError, hubGet, hubSend } from './api';
+import { BillDetails } from './BillDetails';
 import { ConfirmDialog, Field, ListSkeleton, NativeSelect, Notice, TextInput } from './ui';
 
 // Printer setup for the reception laptop: see what is configured, print a test page, and add a
@@ -215,6 +216,8 @@ export function PrintersTab({ notify }) {
           </Button>
         </div>
       </section>
+
+      <BillDetails notify={notify} />
 
       <ConfirmDialog
         open={Boolean(removing)}

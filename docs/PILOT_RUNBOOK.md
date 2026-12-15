@@ -14,7 +14,7 @@ requests from the local network ([DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md)).
 
 | Decision | Default for the pilot |
 |---|---|
-| Billing | **Run alongside the restaurant's existing billing.** Our invoices lack GSTIN, HSN/SAC and the tax split, so they are not valid Indian tax invoices yet. Use Kullina for orders, kitchen tickets and table status; the restaurant keeps issuing its own bills. |
+| Billing | **Run alongside the restaurant's existing billing.** Our bills can now carry the restaurant's GSTIN under a "TAX INVOICE" heading and show the rounding, but they still have no HSN/SAC code, no place of supply, no financial-year invoice series and no credit note, and the tax rules were never checked by a CA ([the GST audit](../Darshil_docs/reports/report_2026-10-26_133000_gst_audit.md)). Until a CA signs off, use Kullina for orders, kitchen tickets and table status, and let the restaurant keep issuing its own legal bills. A restaurant on the composition scheme or without a GSTIN must not collect GST on a bill at all: leave the GSTIN empty. |
 | Payment for Kullina | None. Give a complimentary plan (§2). Razorpay is not set up. |
 | Supabase plan | The organisation is on the **free plan**. Check Supabase's current terms: free projects may pause when idle and have no automatic backups. Either upgrade for the pilot or follow the daily backup in §5. |
 | Where the admin side runs | Your PC with the launcher (`scripts\kullina-start.ps1`, add `-Tunnel` to reach it from outside) or a small paid host. If it is your PC, alerts stop whenever the PC sleeps. |
@@ -78,6 +78,7 @@ Anything that fails here gets fixed before the restaurant, not on the day.
 | ☐ | The restaurant's Wi-Fi is set to **Private** on the laptop (on Public, phones cannot reach the hub; the installer says so) |
 | ☐ | Give the laptop a fixed address on the router (DHCP reservation), so the waiter link does not change |
 | ☐ | Install the package (§1 step 2) and pair it with the pilot restaurant's code |
+| ☐ | Admin → Printers → **Bill details**: enter the restaurant's GSTIN if it has one (a mistyped number is refused). Print a test bill and check the heading and the number |
 | ☐ | Load the real menu and tables; the owner checks every price |
 | ☐ | Add staff: waiters with PINs, kitchen screens paired |
 | ☐ | Printers added and the test page prints from each |

@@ -22,6 +22,7 @@ import { invoiceStore } from './lib/invoiceStore.js';
 import { reconciliationStore } from './lib/reconciliationStore.js';
 import { paymentEvents, ledgerCsv } from './lib/reconciliation.js';
 import { renderKot, renderReceipt, renderTestPage, sendToPrinter } from './lib/printer.js';
+import { normaliseGstin } from './lib/gstin.js';
 import { listSystemPrinters } from './lib/usbPrinter.js';
 import { groupTicketByStation, STATION_LABELS } from './lib/kotRouting.js';
 import { withCourseState, firedItems, heldCourses } from './lib/courses.js';
@@ -899,6 +900,19 @@ app.put('/admin/guest-ordering', requireReception, (req, res) => {
   hubConfig.saveConfig({ ...hubConfig.getPairingInfo(), guest_ordering: on });
   console.warn(`📱 Guest ordering from the table QR is now ${on ? 'ON' : 'OFF'}.`);
   res.json({ success: true, ordering: on });
+});
+
+// The restaurant's GSTIN, printed on its bills. Reception-only; '' clears it. A GSTIN with a typo is refused here, because a
+// wrong number on a tax invoice is worse than none.
+app.get('/admin/business-details', requireReception, (req, res) => {
+  res.json({ success: true, gstin: hubConfig.getPairingInfo().gstin || '' });
+});
+app.put('/admin/business-details', requireReception, (req, res) => {
+  const checked = normaliseGstin(req.body?.gstin);
+  if (!checked.ok) return res.status(400).json({ success: false, code: 'BAD_GSTIN', error: checked.error });
+  hubConfig.saveConfig({ ...hubConfig.getPairingInfo(), gstin: checked.gstin });
+  console.warn(`🧾 GSTIN on bills is now ${checked.gstin || 'not set'}.`);
+  res.json({ success: true, gstin: checked.gstin });
 });
 
 // 5b-3. POST /public/feedback — a guest rates their meal (M4 · 4.5).
